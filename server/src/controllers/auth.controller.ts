@@ -1,0 +1,93 @@
+import type { Request, Response } from 'express';
+import { env } from '../config/env.js';
+import { Branch } from '../models/Branch.js';
+import { Worker, verifyPassword } from '../models/Worker.js';
+import { normalizePhone } from '../lib/phone.js';
+import {
+  clearOwnerSession,
+  clearStaffSession,
+  issueOwnerSession,
+  issueStaffSession,
+  type StaffSession,
+} from '../middleware/session.js';
+
+/* — owner — */
+
+/** The owner signs in with OWNER_PASSWORD. No phone number, no branch. */
+export function ownerLogin(req: Request, res: Response) {
+  const { password } = req.body as { password?: string };
+  if (!password || password !== env.ownerPassword) {
+    res.status(401).json({ error: 'Incorrect password' });
+    return;
+  }
+  const session = { role: 'owner' as const, name: 'Owner' };
+  issueOwnerSession(res, session);
+  res.json(session);
+}
+
+export function ownerLogout(_req: Request, res: Response) {
+  clearOwnerSession(res);
+  res.json({ ok: true });
+}
+
+export function ownerMe(req: Request, res: Response) {
+  res.json(req.owner);
+}
+
+/* — staff — */
+
+async function staffBody(session: StaffSession) {
+  const branch = await Branch.findOne({ id: session.branchId }, { _id: 0 }).lean();
+  return { ...session, branch };
+}
+
+/**
+ * Staff sign-in from the landing page: a phone number and a password open that
+ * worker's own branch, and only theirs.
+ *
+ * A wrong number and a wrong password return the same message — telling them
+ * apart would turn this form into a way to enumerate who works here.
+ */
+export async function staffLogin(req: Request, res: Response) {
+  const body = req.body as { phone?: string; password?: string };
+  const phone = normalizePhone(body.phone);
+  const password = typeof body.password === 'string' ? body.password : '';
+
+  const failed = () => res.status(401).json({ error: 'Phone number or password is incorrect.' });
+
+  if (!phone || !password) {
+    failed();
+    return;
+  }
+
+  const worker = await Worker.findOne({ phone }).lean();
+  if (!worker || !worker.active) {
+    failed();
+    return;
+  }
+
+  const ok = await verifyPassword(password, worker.passwordHash);
+  if (!ok) {
+    failed();
+    return;
+  }
+
+  const branch = await Branch.findOne({ id: worker.branchId }).lean();
+  if (!branch || branch.archived) {
+    res.status(403).json({ error: 'Your branch is not active. Ask the owner to reassign you.' });
+    return;
+  }
+
+  const session: StaffSession = { role: 'worker', name: worker.name, workerId: worker.id, branchId: worker.branchId };
+  issueStaffSession(res, session);
+  res.json(await staffBody(session));
+}
+
+export function staffLogout(_req: Request, res: Response) {
+  clearStaffSession(res);
+  res.json({ ok: true });
+}
+
+export async function staffMe(req: Request, res: Response) {
+  res.json(await staffBody(req.staff as StaffSession));
+}

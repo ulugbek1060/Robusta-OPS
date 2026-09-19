@@ -1,0 +1,55 @@
+import type { Order, OrderStatus } from '../types/order';
+import type { MenuItem } from '../types/menuItem';
+import type { Customer } from '../types/customer';
+import type { Branch } from '../types/branch';
+import { request, type PageParams } from './http';
+import { qs, type Page } from './paged';
+
+export type { PageParams };
+
+export interface AnalyticsSummary {
+  days: number;
+  revenue: number;
+  orders: number;
+  avgOrder: number;
+  unitsSold: number;
+  perChannel: Record<Order['channel'], { orders: number; revenue: number }>;
+  topItems: { name: string; units: number; revenue: number }[];
+  buckets: { date: string; revenue: number }[];
+}
+
+/**
+ * The inside of one branch — the queue, menu, customers and settings.
+ *
+ * Both apps use this: a worker against their own filial, the owner against
+ * whichever one they opened. Which branch that is comes from the session
+ * cookie or the active-branch header, never from these call sites. Sign-in
+ * itself lives in `staffApi` and `ownerApi`.
+ */
+export const api = {
+  listOrders: (params: PageParams & { status?: OrderStatus; channel?: string; days?: number; from?: string; to?: string } = {}) =>
+    request<Page<Order>>(`/admin/orders${qs({ ...params })}`),
+  /** The whole open queue, for the Live orders board. */
+  allOrders: () => request<Page<Order>>('/admin/orders?all=true').then((p) => p.docs),
+  createOrder: (payload: { channel: string; customerName: string; customerPhone: string; note?: string; lines: { menuItemId: string; qty: number }[] }) =>
+    request<Order>('/admin/orders', { method: 'POST', body: JSON.stringify(payload) }),
+  setOrderStatus: (id: string, status: OrderStatus) => request<Order>(`/admin/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+
+  listMenu: (params: PageParams & { scope?: string } = {}) => request<Page<MenuItem>>(`/admin/menu${qs({ ...params })}`),
+  allMenu: () => request<Page<MenuItem>>('/admin/menu?all=true&scope=all').then((p) => p.docs),
+  createMenuItem: (patch: Partial<MenuItem>) => request<MenuItem>('/admin/menu', { method: 'POST', body: JSON.stringify(patch) }),
+  updateMenuItem: (id: string, patch: Partial<MenuItem>) => request<MenuItem>(`/admin/menu/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  deleteMenuItem: (id: string) => request<{ ok: true }>(`/admin/menu/${id}`, { method: 'DELETE' }),
+
+  listCustomers: (params: PageParams = {}) => request<Page<Customer>>(`/admin/customers${qs({ ...params })}`),
+  allCustomers: () => request<Page<Customer>>('/admin/customers?all=true').then((p) => p.docs),
+  getCustomer: (id: string) => request<{ customer: Customer; orders: Order[] }>(`/admin/customers/${id}`),
+  updateCustomer: (id: string, patch: { name?: string; phone?: string; email?: string }) =>
+    request<Customer>(`/admin/customers/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  adjustPoints: (id: string, delta: number) => request<Customer>(`/admin/customers/${id}/points`, { method: 'POST', body: JSON.stringify({ delta }) }),
+
+  analyticsSummary: (days: number) => request<AnalyticsSummary>(`/admin/analytics/summary?days=${days}`),
+
+  getStore: () => request<Branch>('/admin/store'),
+  updateStore: (patch: Partial<Branch>) => request<Branch>('/admin/store', { method: 'PUT', body: JSON.stringify(patch) }),
+};

@@ -1,0 +1,87 @@
+import { request, requestForm, type PageParams } from './http';
+import { qs, type Page } from './paged';
+import type { Branch } from '../types/branch';
+import type { Ingredient, MenuItem } from '../types/menuItem';
+import type { Worker, WorkerRole } from '../types/worker';
+import type { OwnerSession } from '../types/session';
+
+export interface OwnerOverviewRow {
+  branch: Branch;
+  revenue30d: number;
+  orders30d: number;
+  openTickets: number;
+  workers: number;
+  menuItems: number;
+  customers: number;
+}
+
+export interface OwnerOverview {
+  days: number;
+  branches: OwnerOverviewRow[];
+  totals: { branches: number; revenue30d: number; orders30d: number; openTickets: number; workers: number };
+}
+
+export interface WorkerPayload {
+  name: string;
+  phone: string;
+  password?: string;
+  role: WorkerRole;
+  branchId: string;
+  active?: boolean;
+}
+
+/** What the owner's menu form sends. `null` clears an optional count. */
+export interface MenuPayload {
+  name: string;
+  category: MenuItem['category'];
+  price: number;
+  description: string;
+  roast: MenuItem['roast'];
+  origin: string;
+  caffeineMg: number | null;
+  calories: number | null;
+  prepMinutes: number | null;
+  ingredients: Ingredient[];
+  available: boolean;
+}
+
+/**
+ * The owner app's API — its own sign-in, plus branch, staff and menu
+ * management. The staff bundle never imports this module.
+ */
+export const ownerApi = {
+  login: (password: string) => request<OwnerSession>('/owner-auth/login', { method: 'POST', body: JSON.stringify({ password }) }),
+  logout: () => request<{ ok: true }>('/owner-auth/logout', { method: 'POST' }),
+  me: () => request<OwnerSession>('/owner-auth/me'),
+
+  overview: () => request<OwnerOverview>('/owner/overview'),
+
+  listBranches: (params: PageParams & { scope?: string } = {}) => request<Page<Branch>>(`/owner/branches${qs({ ...params })}`),
+  allBranches: () => request<Page<Branch>>('/owner/branches?all=true').then((p) => p.docs),
+  createBranch: (patch: Partial<Branch>) => request<Branch>('/owner/branches', { method: 'POST', body: JSON.stringify(patch) }),
+  updateBranch: (id: string, patch: Partial<Branch>) => request<Branch>(`/owner/branches/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  archiveBranch: (id: string) => request<Branch>(`/owner/branches/${id}`, { method: 'DELETE' }),
+
+  listWorkers: (params: PageParams & { branchId?: string } = {}) => request<Page<Worker>>(`/owner/workers${qs({ ...params })}`),
+  allWorkers: () => request<Page<Worker>>('/owner/workers?all=true').then((p) => p.docs),
+  createWorker: (payload: WorkerPayload) => request<Worker>('/owner/workers', { method: 'POST', body: JSON.stringify(payload) }),
+  updateWorker: (id: string, patch: Partial<WorkerPayload>) => request<Worker>(`/owner/workers/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  deleteWorker: (id: string) => request<{ ok: true }>(`/owner/workers/${id}`, { method: 'DELETE' }),
+
+  /* — the chain-wide menu — */
+  listMenu: (params: PageParams & { scope?: string; category?: string } = {}) => request<Page<MenuItem>>(`/owner/menu${qs({ ...params })}`),
+  allMenu: () => request<Page<MenuItem>>('/owner/menu?all=true&scope=all').then((p) => p.docs),
+  getMenuItem: (id: string) => request<MenuItem>(`/owner/menu/${id}`),
+  createMenuItem: (payload: MenuPayload) => request<MenuItem>('/owner/menu', { method: 'POST', body: JSON.stringify(payload) }),
+  updateMenuItem: (id: string, patch: Partial<MenuPayload> & { archived?: boolean }) =>
+    request<MenuItem>(`/owner/menu/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  deleteMenuItem: (id: string) => request<{ ok: true }>(`/owner/menu/${id}`, { method: 'DELETE' }),
+
+  /** Replaces the item's photo. The server deletes whatever it had before. */
+  uploadMenuImage: (id: string, file: File) => {
+    const body = new FormData();
+    body.append('image', file);
+    return requestForm<MenuItem>(`/owner/menu/${id}/image`, body);
+  },
+  removeMenuImage: (id: string) => request<MenuItem>(`/owner/menu/${id}/image`, { method: 'DELETE' }),
+};

@@ -1,0 +1,37 @@
+import { Router } from 'express';
+import { requireBranch } from '../middleware/session.js';
+import { wrap } from '../lib/asyncRoute.js';
+import { createOrder, getOrder, listOrders, updateOrderStatus } from '../controllers/orders.controller.js';
+import { createMenuItem, deleteMenuItem, listMenu, updateMenuItem } from '../controllers/menu.controller.js';
+import { adjustPoints, getCustomer, listCustomers, updateCustomer } from '../controllers/customers.controller.js';
+import { analyticsSummary } from '../controllers/analytics.controller.js';
+import { getStore, updateStore } from '../controllers/store.controller.js';
+
+/**
+ * The inside of one branch. `requireBranch` pins every route below to a single
+ * filial — a worker's own, or the one the owner is inspecting — so no handler
+ * here can read across branches.
+ */
+export const adminRouter = Router();
+
+adminRouter.use(requireBranch);
+
+adminRouter.get('/orders', wrap(listOrders));
+adminRouter.post('/orders', wrap(createOrder));
+adminRouter.get('/orders/:id', wrap(getOrder));
+adminRouter.patch('/orders/:id/status', wrap(updateOrderStatus));
+
+adminRouter.get('/menu', wrap(listMenu));
+adminRouter.post('/menu', wrap(createMenuItem));
+adminRouter.patch('/menu/:id', wrap(updateMenuItem));
+adminRouter.delete('/menu/:id', wrap(deleteMenuItem));
+
+adminRouter.get('/customers', wrap(listCustomers));
+adminRouter.get('/customers/:id', wrap(getCustomer));
+adminRouter.patch('/customers/:id', wrap(updateCustomer));
+adminRouter.post('/customers/:id/points', wrap(adjustPoints));
+
+adminRouter.get('/analytics/summary', wrap(analyticsSummary));
+
+adminRouter.get('/store', wrap(getStore));
+adminRouter.put('/store', wrap(updateStore));

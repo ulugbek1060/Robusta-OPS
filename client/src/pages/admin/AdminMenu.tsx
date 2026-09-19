@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import { PencilSimple, Plus, TrashSimple } from '@phosphor-icons/react';
+import { useAdmin } from './AdminContext';
+import { useUi } from '../../state/UiContext';
+import { api } from '../../lib/api';
+import { usd } from '../../lib/format';
+import type { MenuItem } from '../../types/menuItem';
+import MenuItemFormDialog from './MenuItemFormDialog';
+
+export default function AdminMenu() {
+  const { menu, refreshMenu, q, setQ } = useAdmin();
+  const { flash } = useUi();
+  const [dialogItem, setDialogItem] = useState<MenuItem | null | 'new'>(null);
+
+  const query = q.toLowerCase().trim();
+  const rows = menu.filter((m) => !m.archived && (!query || `${m.name} ${m.category}`.toLowerCase().includes(query)));
+
+  const toggleAvailable = async (item: MenuItem) => {
+    await api.updateMenuItem(item.id, { available: !item.available });
+    await refreshMenu();
+  };
+
+  const remove = async (item: MenuItem) => {
+    await api.deleteMenuItem(item.id);
+    await refreshMenu();
+    flash(`${item.name} removed from the menu`);
+  };
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search menu" style={{ width: 'auto', minWidth: 240 }} />
+        <button className="btn btn-primary" style={{ marginLeft: 'auto', gap: 7 }} onClick={() => setDialogItem('new')}>
+          <Plus />
+          New item
+        </button>
+      </div>
+
+      <div className="ad-scroll" style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', padding: '4px 16px 12px' }}>
+        <table className="table" style={{ minWidth: 680 }}>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Available</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <div style={{ fontSize: 14 }}>{item.name}</div>
+                  <div className="text-muted" style={{ fontSize: 12, maxWidth: 320 }}>
+                    {item.description}
+                  </div>
+                </td>
+                <td>
+                  <span className="tag tag-neutral">{item.category}</span>
+                </td>
+                <td style={{ fontSize: 14 }}>{usd(item.price)}</td>
+                <td>
+                  <button className={`tag ${item.available ? 'tag-teal' : 'tag-danger'}`} style={{ cursor: 'pointer', border: 0 }} onClick={() => toggleAvailable(item)}>
+                    {item.available ? 'Available' : 'Unavailable'}
+                  </button>
+                </td>
+                <td>
+                  <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+                    <button className="btn btn-ghost btn-icon" onClick={() => setDialogItem(item)} title="Edit">
+                      <PencilSimple />
+                    </button>
+                    <button className="btn btn-ghost btn-icon" onClick={() => remove(item)} title="Remove">
+                      <TrashSimple />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {rows.length === 0 && (
+          <div className="text-muted" style={{ padding: 40, textAlign: 'center', fontSize: 14 }}>
+            No menu items match that search.
+          </div>
+        )}
+      </div>
+
+      {dialogItem !== null && <MenuItemFormDialog item={dialogItem === 'new' ? null : dialogItem} onClose={() => setDialogItem(null)} />}
+    </div>
+  );
+}

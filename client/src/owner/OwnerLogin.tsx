@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import { LockKey, ArrowRight } from '@phosphor-icons/react';
+import { ownerApi } from '../lib/ownerApi';
+import type { OwnerSession } from '../types/session';
+
+/** The owner app's own sign-in — one password, no phone number. */
+export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSession) => void }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      onSignedIn(await ownerApi.login(password));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign-in failed');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <main style={{ width: 'min(400px, 100%)', margin: '0 auto', padding: '18vh 20px 80px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 26 }}>
+        <div
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 8,
+            background: 'var(--color-brand-espresso)',
+            display: 'grid',
+            placeItems: 'center',
+            color: '#fff',
+            fontFamily: 'var(--font-heading)',
+            fontSize: 14,
+          }}
+        >
+          R
+        </div>
+        <span style={{ fontFamily: 'var(--font-heading)', fontSize: 19, letterSpacing: '-0.02em' }}>Robusta</span>
+        <span className="text-muted" style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+          Owner
+        </span>
+      </div>
+
+      <h1 style={{ fontSize: 28, margin: '0 0 6px' }}>Owner sign-in</h1>
+      <p className="text-muted" style={{ fontSize: 14, marginBottom: 24 }}>
+        Manage every filial, its staff and its menu.
+      </p>
+
+      <form
+        onSubmit={submit}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+          background: 'var(--color-surface)',
+          borderRadius: 'var(--radius-lg)',
+          padding: 22,
+          boxShadow: 'var(--shadow-sm)',
+        }}
+      >
+        <div className="field">
+          <label>Owner password</label>
+          <div style={{ position: 'relative' }}>
+            <LockKey style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 15, opacity: 0.5 }} />
+            <input
+              className="input"
+              type="password"
+              autoFocus
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              style={{ paddingLeft: 32 }}
+            />
+          </div>
+        </div>
+
+        {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+
+        <button className="btn btn-primary btn-block" type="submit" disabled={submitting} style={{ padding: 12, gap: 8 }}>
+          {submitting ? 'Signing in…' : 'Open owner panel'}
+          {!submitting && <ArrowRight />}
+        </button>
+      </form>
+
+      <div style={{ marginTop: 18, fontSize: 13 }}>
+        <a href="/" className="btn btn-ghost" style={{ padding: 0 }}>
+          Staff sign-in instead
+        </a>
+      </div>
+    </main>
+  );
+}

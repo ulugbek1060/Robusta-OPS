@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react';
+import { api, type AnalyticsSummary } from '../../lib/api';
+import { CHANNEL_LABEL } from '../../lib/adminCalc';
+import { usd } from '../../lib/format';
+
+type RangeDays = 7 | 30 | 90;
+
+export default function AdminAnalytics() {
+  const [range, setRange] = useState<RangeDays>(30);
+  const [data, setData] = useState<AnalyticsSummary | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    api.analyticsSummary(range).then((s) => {
+      if (live) setData(s);
+    });
+    return () => {
+      live = false;
+    };
+  }, [range]);
+
+  if (!data) return <div className="text-muted">Loading…</div>;
+
+  const bMax = Math.max(...data.buckets.map((b) => b.revenue), 1);
+  const bucketCount = data.buckets.length;
+  const bw = 720 / bucketCount;
+  const bars = data.buckets.map((b, i) => {
+    const h = Math.max(2, Math.round((b.revenue / bMax) * 190));
+    return { x: Math.round(i * bw + bw * 0.16), y: 200 - h, w: Math.round(bw * 0.68), h, fill: i === bucketCount - 1 ? 'var(--color-accent)' : 'var(--color-neutral-700)' };
+  });
+  const chartTicks = data.buckets.filter((_, i) => i % Math.ceil(bucketCount / 4) === 0).map((b) => b.date.slice(5));
+
+  const topMax = data.topItems.length ? data.topItems[0].revenue : 1;
+  const channelMax = Math.max(...Object.values(data.perChannel).map((c) => c.revenue), 1);
+
+  const kpis = [
+    { label: `Revenue, ${range} days`, value: usd(data.revenue) },
+    { label: 'Completed tickets', value: String(data.orders) },
+    { label: 'Average ticket', value: usd(data.avgOrder) },
+    { label: 'Units sold', value: String(data.unitsSold) },
+  ];
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+        <select className="input" value={range} onChange={(e) => setRange(Number(e.target.value) as RangeDays)} style={{ width: 'auto' }}>
+          <option value={7}>Last 7 days</option>
+          <option value={30}>Last 30 days</option>
+          <option value={90}>Last 90 days</option>
+        </select>
+      </div>
+
+      <div className="ad-kpi" style={{ marginBottom: 16 }}>
+        {kpis.map((k) => (
+          <div key={k.label} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '18px 20px', boxShadow: 'var(--shadow-sm)' }}>
+            <div className="text-muted" style={{ fontSize: 12 }}>
+              {k.label}
+            </div>
+            <div style={{ fontFamily: 'var(--font-heading)', fontSize: 26, margin: '6px 0 2px', letterSpacing: '-0.02em' }}>{k.value}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="ad-two" style={{ marginBottom: 16 }}>
+        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
+            <h3 style={{ fontSize: 17, margin: 0 }}>Revenue, last {range} days</h3>
+            <span className="text-muted" style={{ fontSize: 12 }}>
+              {usd(data.revenue)} total
+            </span>
+          </div>
+          <svg viewBox="0 0 720 220" preserveAspectRatio="none" style={{ width: '100%', height: 220, display: 'block' }}>
+            {[0, 1, 2, 3].map((i) => (
+              <line key={i} x1={0} y1={10 + i * 63} x2={720} y2={10 + i * 63} stroke="var(--color-neutral-800)" strokeWidth={1} />
+            ))}
+            {bars.map((b, i) => (
+              <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={3} fill={b.fill} />
+            ))}
+          </svg>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
+            {chartTicks.map((t, i) => (
+              <span key={i} className="text-muted" style={{ fontSize: 11 }}>
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
+          <h3 style={{ fontSize: 17, margin: '0 0 14px' }}>Top sellers</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {data.topItems.map((t) => (
+              <div key={t.name}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 5 }}>
+                  <span>{t.name}</span>
+                  <span className="text-muted">{usd(t.revenue)}</span>
+                </div>
+                <div style={{ height: 5, borderRadius: 3, background: 'var(--color-neutral-900)' }}>
+                  <div style={{ height: 5, borderRadius: 3, background: 'var(--color-accent)', width: `${Math.round((t.revenue / topMax) * 100)}%` }} />
+                </div>
+                <div className="text-muted" style={{ fontSize: 11, marginTop: 4 }}>
+                  {t.units} sold
+                </div>
+              </div>
+            ))}
+            {data.topItems.length === 0 && <div className="text-muted" style={{ fontSize: 13 }}>No sales in this period yet.</div>}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
+        <h3 style={{ fontSize: 17, margin: '0 0 14px' }}>Revenue by channel</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {(Object.keys(data.perChannel) as (keyof typeof data.perChannel)[]).map((c) => {
+            const s = data.perChannel[c];
+            return (
+              <div key={c}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 5 }}>
+                  <span>{CHANNEL_LABEL[c]}</span>
+                  <span className="text-muted">
+                    {usd(s.revenue)} · {s.orders} tickets
+                  </span>
+                </div>
+                <div style={{ height: 5, borderRadius: 3, background: 'var(--color-neutral-900)' }}>
+                  <div style={{ height: 5, borderRadius: 3, background: 'var(--color-accent)', width: `${Math.round((s.revenue / channelMax) * 100)}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
