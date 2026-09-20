@@ -1,0 +1,82 @@
+enum OrderStatus {
+  newOrder('new'),
+  ready('ready'),
+  completed('completed'),
+  cancelled('cancelled');
+
+  const OrderStatus(this.wire);
+
+  /// Value used by the API, including the `status` query filter.
+  final String wire;
+
+  bool get isFinal => this == completed || this == cancelled;
+
+  static OrderStatus parse(String? s) =>
+      values.where((v) => v.wire == s).firstOrNull ?? newOrder;
+}
+
+class OrderLine {
+  const OrderLine({
+    required this.menuItemId,
+    required this.name,
+    required this.qty,
+    required this.price,
+    required this.lineTotal,
+  });
+
+  final String menuItemId;
+  final String name;
+  final int qty;
+  final double price;
+  final double lineTotal;
+
+  factory OrderLine.fromJson(Map<String, dynamic> j) => OrderLine(
+    menuItemId: j['menuItemId'] as String? ?? '',
+    name: j['name'] as String? ?? '',
+    qty: (j['qty'] as num?)?.toInt() ?? 0,
+    price: (j['price'] as num?)?.toDouble() ?? 0,
+    lineTotal: (j['lineTotal'] as num?)?.toDouble() ?? 0,
+  );
+}
+
+class Order {
+  const Order({
+    required this.id,
+    required this.branchId,
+    required this.branchName,
+    required this.status,
+    required this.lines,
+    required this.total,
+    required this.placedAt,
+    this.note,
+    this.readyAt,
+    this.completedAt,
+  });
+
+  final String id;
+  final String branchId;
+  final String branchName;
+  final OrderStatus status;
+  final List<OrderLine> lines;
+  final double total;
+  final String? note;
+  final DateTime? placedAt;
+  final DateTime? readyAt;
+  final DateTime? completedAt;
+
+  factory Order.fromJson(Map<String, dynamic> j) => Order(
+    id: j['id'].toString(),
+    branchId: j['branchId'] as String? ?? '',
+    branchName: j['branchName'] as String? ?? '',
+    status: OrderStatus.parse(j['status'] as String?),
+    lines: [
+      for (final l in j['lines'] as List? ?? const [])
+        OrderLine.fromJson(l as Map<String, dynamic>),
+    ],
+    total: (j['total'] as num?)?.toDouble() ?? 0,
+    note: j['note'] as String?,
+    placedAt: DateTime.tryParse(j['placedAt'] as String? ?? ''),
+    readyAt: DateTime.tryParse(j['readyAt'] as String? ?? ''),
+    completedAt: DateTime.tryParse(j['completedAt'] as String? ?? ''),
+  );
+}

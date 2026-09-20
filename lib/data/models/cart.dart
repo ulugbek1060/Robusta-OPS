@@ -1,0 +1,83 @@
+class CartLine {
+  const CartLine({
+    required this.menuItemId,
+    required this.name,
+    required this.price,
+    required this.qty,
+    required this.lineTotal,
+    this.imageUrl = '',
+  });
+
+  final String menuItemId;
+  final String name;
+  final double price;
+  final int qty;
+  final double lineTotal;
+  final String imageUrl;
+
+  factory CartLine.fromJson(Map<String, dynamic> j) => CartLine(
+    menuItemId: j['menuItemId'] as String,
+    name: j['name'] as String? ?? '',
+    price: (j['price'] as num?)?.toDouble() ?? 0,
+    qty: (j['qty'] as num?)?.toInt() ?? 0,
+    lineTotal: (j['lineTotal'] as num?)?.toDouble() ?? 0,
+    imageUrl: j['imageUrl'] as String? ?? '',
+  );
+}
+
+enum RemovedReason { unavailable, notFound }
+
+/// A stored line that can no longer be sold. It stays in the server cart and comes back
+/// if the item returns to the menu.
+class RemovedLine {
+  const RemovedLine({
+    required this.menuItemId,
+    required this.name,
+    required this.reason,
+  });
+
+  final String menuItemId;
+  final String name;
+  final RemovedReason reason;
+
+  factory RemovedLine.fromJson(Map<String, dynamic> j) => RemovedLine(
+    menuItemId: j['menuItemId'] as String,
+    name: j['name'] as String? ?? '',
+    reason: j['reason'] == 'not_found'
+        ? RemovedReason.notFound
+        : RemovedReason.unavailable,
+  );
+}
+
+class Cart {
+  const Cart({
+    this.branchId,
+    this.lines = const [],
+    this.total = 0,
+    this.removed = const [],
+  });
+
+  final String? branchId;
+  final List<CartLine> lines;
+  final double total;
+  final List<RemovedLine> removed;
+
+  bool get isEmpty => lines.isEmpty;
+  int get itemCount => lines.fold(0, (sum, l) => sum + l.qty);
+
+  int qtyOf(String menuItemId) =>
+      lines.where((l) => l.menuItemId == menuItemId).firstOrNull?.qty ?? 0;
+
+  factory Cart.fromJson(Map<String, dynamic> j) => Cart(
+    branchId: j['branchId'] as String?,
+    lines: [
+      for (final l in j['lines'] as List? ?? const [])
+        CartLine.fromJson(l as Map<String, dynamic>),
+    ],
+    total: (j['total'] as num?)?.toDouble() ?? 0,
+    removed: [
+      for (final r in j['removed'] as List? ?? const [])
+        RemovedLine.fromJson(r as Map<String, dynamic>),
+    ],
+  );
+}

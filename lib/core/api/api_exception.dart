@@ -1,0 +1,66 @@
+import '../../data/models/cart.dart';
+
+/// Machine-readable `code` values from docs/mobile-api.md.
+abstract final class ApiCode {
+  static const otpIncorrect = 'OTP_INCORRECT';
+  static const otpExpired = 'OTP_EXPIRED';
+  static const profileIncomplete = 'PROFILE_INCOMPLETE';
+  static const cartEmpty = 'CART_EMPTY';
+  static const cartChanged = 'CART_CHANGED';
+  static const branchClosed = 'BRANCH_CLOSED';
+  static const branchUnavailable = 'BRANCH_UNAVAILABLE';
+
+  /// Client-side only: no response was received.
+  static const network = 'NETWORK';
+}
+
+class ApiException implements Exception {
+  ApiException({
+    required this.message,
+    this.statusCode,
+    this.code,
+    this.retryAfterSec,
+    this.attemptsLeft,
+    this.cart,
+  });
+
+  final String message;
+  final int? statusCode;
+  final String? code;
+
+  /// Present on `429`; from the body or the `Retry-After` header.
+  final int? retryAfterSec;
+
+  /// Present on `OTP_INCORRECT`.
+  final int? attemptsLeft;
+
+  /// Present on `CART_CHANGED` when an item became unavailable.
+  final Cart? cart;
+
+  bool get isNetwork => code == ApiCode.network;
+  bool get isUnauthorized => statusCode == 401;
+  bool get isRateLimited => statusCode == 429;
+
+  factory ApiException.fromResponse(
+    int status,
+    Object? body, {
+    String? retryAfterHeader,
+  }) {
+    final map = body is Map<String, dynamic> ? body : const <String, dynamic>{};
+    final cart = map['cart'];
+    return ApiException(
+      statusCode: status,
+      message: map['error'] as String? ?? 'Request failed ($status)',
+      code: map['code'] as String?,
+      retryAfterSec:
+          (map['retryAfterSec'] as num?)?.toInt() ??
+          int.tryParse(retryAfterHeader ?? ''),
+      attemptsLeft: (map['attemptsLeft'] as num?)?.toInt(),
+      cart: cart is Map<String, dynamic> ? Cart.fromJson(cart) : null,
+    );
+  }
+
+  @override
+  String toString() =>
+      'ApiException($statusCode${code != null ? ' $code' : ''}: $message)';
+}
