@@ -1,0 +1,101 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/models/menu.dart';
+import 'providers.dart';
+import 'session.dart';
+
+/// Overridden in `main()` once SharedPreferences has loaded.
+final prefsProvider = Provider<SharedPreferences>(
+  (_) => throw UnimplementedError('prefsProvider must be overridden'),
+);
+
+class OnboardedController extends Notifier<bool> {
+  static const _key = 'onboarded';
+
+  @override
+  bool build() => ref.read(prefsProvider).getBool(_key) ?? false;
+
+  void complete() {
+    state = true;
+    ref.read(prefsProvider).setBool(_key, true);
+  }
+}
+
+final onboardedProvider = NotifierProvider<OnboardedController, bool>(
+  OnboardedController.new,
+);
+
+/// Selected bottom-nav tab: 0 home, 1 cart, 2 saved, 3 profile.
+class TabIndex extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void go(int i) => state = i;
+}
+
+final tabIndexProvider = NotifierProvider<TabIndex, int>(TabIndex.new);
+
+/// Device-local favourites, kept per account. The API has no favourites endpoint.
+class FavoritesController extends Notifier<Set<String>> {
+  String get _key =>
+      'favorites_${ref.read(sessionProvider).profile?.id ?? 'guest'}';
+
+  @override
+  Set<String> build() {
+    ref.watch(sessionProvider.select((s) => s.profile?.id));
+    return (ref.read(prefsProvider).getStringList(_key) ?? const []).toSet();
+  }
+
+  void toggle(String menuItemId) {
+    final next = {...state};
+    if (!next.remove(menuItemId)) next.add(menuItemId);
+    state = next;
+    ref.read(prefsProvider).setStringList(_key, next.toList());
+  }
+}
+
+final favoritesProvider = NotifierProvider<FavoritesController, Set<String>>(
+  FavoritesController.new,
+);
+
+// ---- Menu -----------------------------------------------------------------
+
+/// The whole menu in one call. Categories and search are applied on the device.
+final menuProvider = FutureProvider<List<MenuItem>>(
+  (ref) => ref.watch(menuRepositoryProvider).fullMenu(),
+);
+
+final branchesProvider = FutureProvider<List<Branch>>(
+  (ref) => ref.watch(menuRepositoryProvider).branches(),
+);
+
+class MenuCategoryFilter extends Notifier<MenuCategory?> {
+  @override
+  MenuCategory? build() => null;
+
+  void set(MenuCategory? c) => state = c;
+}
+
+final menuCategoryProvider =
+    NotifierProvider<MenuCategoryFilter, MenuCategory?>(MenuCategoryFilter.new);
+
+class MenuSearch extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void set(String q) => state = q;
+}
+
+final menuSearchProvider = NotifierProvider<MenuSearch, String>(MenuSearch.new);
+
+bool matchesQuery(MenuItem i, String q) {
+  final needle = q.trim().toLowerCase();
+  if (needle.isEmpty) return true;
+  return [
+    i.name,
+    i.category?.label,
+    i.origin,
+    i.description,
+  ].whereType<String>().any((s) => s.toLowerCase().contains(needle));
+}

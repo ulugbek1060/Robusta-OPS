@@ -1,0 +1,181 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../state/app_state.dart';
+import '../../state/cart_state.dart';
+import '../../theme/app_theme.dart';
+import '../cart/cart_screen.dart';
+import '../favorites/favorites_screen.dart';
+import '../home/home_screen.dart';
+import '../profile/profile_screen.dart';
+
+/// Bottom padding that lets tab content scroll clear of the floating nav.
+const kNavClearance = 110.0;
+
+class MainShell extends ConsumerWidget {
+  const MainShell({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(tabIndexProvider);
+    return Scaffold(
+      extendBody: true,
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: index,
+            children: const [
+              HomeScreen(),
+              CartScreen(),
+              FavoritesScreen(),
+              ProfileScreen(),
+            ],
+          ),
+          const Positioned(
+            left: 16,
+            right: 16,
+            bottom: 0,
+            child: _FloatingNav(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FloatingNav extends ConsumerWidget {
+  const _FloatingNav();
+
+  static const _tabs = [
+    (Icons.home_rounded, Icons.home_outlined, 'Home'),
+    (Icons.shopping_bag_rounded, Icons.shopping_bag_outlined, 'Cart'),
+    (Icons.favorite_rounded, Icons.favorite_border_rounded, 'Saved'),
+    (Icons.person_rounded, Icons.person_outline_rounded, 'Profile'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(tabIndexProvider);
+    final count = ref.watch(
+      cartProvider.select((c) => c.value?.itemCount ?? 0),
+    );
+
+    return SafeArea(
+      minimum: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        height: 68,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: AppColors.forest,
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.forest.withValues(alpha: 0.28),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < _tabs.length; i++)
+              _NavItem(
+                selected: i == index,
+                icon: i == index ? _tabs[i].$1 : _tabs[i].$2,
+                label: _tabs[i].$3,
+                badge: i == 1 ? count : 0,
+                onTap: () => ref.read(tabIndexProvider.notifier).go(i),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.selected,
+    required this.icon,
+    required this.label,
+    required this.badge,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final IconData icon;
+  final String label;
+  final int badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected
+        ? AppColors.forest
+        : AppColors.cream.withValues(alpha: 0.85);
+    return Expanded(
+      flex: selected ? 22 : 12,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.cream : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Center(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 22, color: color),
+                    if (selected) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (badge > 0)
+                  Positioned(
+                    top: -8,
+                    right: selected ? -22 : -10,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 18),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.terracotta,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        '$badge',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

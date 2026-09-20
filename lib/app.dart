@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'features/auth/phone_screen.dart';
+import 'features/auth/profile_setup_screen.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/shell/main_shell.dart';
+import 'state/app_state.dart';
+import 'state/session.dart';
+import 'theme/app_theme.dart';
+import 'widgets/common.dart';
+
+class RobustaApp extends StatelessWidget {
+  const RobustaApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Robusta',
+    debugShowCheckedModeBanner: false,
+    theme: buildTheme(),
+    home: const AppGate(),
+  );
+}
+
+/// Chooses the screen from the session: the "Recommended app flow" in docs/mobile-api.md.
+class AppGate extends ConsumerStatefulWidget {
+  const AppGate({super.key});
+
+  @override
+  ConsumerState<AppGate> createState() => _AppGateState();
+}
+
+class _AppGateState extends ConsumerState<AppGate> {
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_boot);
+  }
+
+  Future<void> _boot() async {
+    setState(() => _error = null);
+    try {
+      await ref.read(sessionProvider.notifier).bootstrap();
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Signing out, or a 401 mid-session, must also close any screen pushed on top of the gate.
+    ref.listen(sessionProvider.select((s) => s.status), (prev, next) {
+      if (next != SessionStatus.signedIn) {
+        Navigator.of(context).popUntil((r) => r.isFirst);
+      }
+    });
+
+    final status = ref.watch(sessionProvider.select((s) => s.status));
+    final onboarded = ref.watch(onboardedProvider);
+
+    return switch (status) {
+      SessionStatus.unknown => Scaffold(
+        body: _error != null
+            ? ErrorRetry(error: _error!, onRetry: _boot)
+            : const Center(child: BeanDot(size: 56)),
+      ),
+      SessionStatus.signedOut =>
+        onboarded ? const PhoneScreen() : const OnboardingScreen(),
+      SessionStatus.needsProfile => const ProfileSetupScreen(),
+      SessionStatus.signedIn => const MainShell(),
+    };
+  }
+}

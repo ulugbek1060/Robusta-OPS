@@ -1,0 +1,150 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/api_exception.dart';
+import '../../data/models/profile.dart';
+import '../../state/providers.dart';
+import '../../state/session.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+import 'auth_layout.dart';
+
+class OtpScreen extends ConsumerStatefulWidget {
+  const OtpScreen({super.key, required this.phone, required this.initial});
+
+  final String phone;
+  final OtpRequestResult initial;
+
+  @override
+  ConsumerState<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends ConsumerState<OtpScreen> {
+  final _code = TextEditingController();
+  Timer? _ticker;
+  int _resendIn = 0;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _startCountdown(widget.initial.resendAfterSeconds);
+  }
+
+  void _startCountdown(int seconds) {
+    _ticker?.cancel();
+    setState(() => _resendIn = seconds);
+    if (seconds <= 0) return;
+    _ticker = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _resendIn--);
+      if (_resendIn <= 0) t.cancel();
+    });
+  }
+
+  Future<void> _verify() async {
+    final code = _code.text.trim();
+    if (code.length != 6 || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final session = await ref
+          .read(authRepositoryProvider)
+          .verifyOtp(widget.phone, code);
+      if (!mounted) return;
+      // Route on profileComplete, not isNewUser: someone may have quit before filling it in.
+      ref.read(sessionProvider.notifier).signedInWith(session);
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _code.clear();
+      setState(() {
+        _error = switch (e.code) {
+          ApiCode.otpIncorrect =>
+            'That code is not right.${e.attemptsLeft != null ? ' ${e.attemptsLeft} attempts left.' : ''}',
+          ApiCode.otpExpired => 'That code has expired. Request a new one.',
+          _ => errorText(e),
+        };
+      });
+      if (e.code == ApiCode.otpExpired) _startCountdown(0);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resend() async {
+    setState(() => _error = null);
+    try {
+      final r = await ref.read(authRepositoryProvider).requestOtp(widget.phone);
+      _startCountdown(r.resendAfterSeconds);
+      if (mounted) showMessage(context, 'New code sent.');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.isRateLimited) _startCountdown(e.retryAfterSec ?? 60);
+      setState(() => _error = errorText(e));
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _code.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthLayout(
+      showBack: true,
+      title: 'Check your texts',
+      subtitle: 'We sent a 6-digit code to ${widget.phone}.',
+      children: [
+        const FieldLabel('Code'),
+        TextField(
+          controller: _code,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          textAlign: TextAlign.center,
+          maxLength: 6,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: display(
+            30,
+            color: AppColors.forest,
+          ).copyWith(letterSpacing: 10),
+          onChanged: (v) {
+            setState(() => _error = null);
+            if (v.length == 6) _verify();
+          },
+          decoration: const InputDecoration(
+            counterText: '',
+            hintText: '••••••',
+          ),
+        ),
+        ErrorLine(_error),
+        const SizedBox(height: 24),
+        PillButton(
+          label: 'Verify',
+          onPressed: _code.text.length == 6 ? _verify : null,
+          loading: _busy,
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: TextButton(
+            onPressed: _resendIn > 0 ? null : _resend,
+            child: Text(
+              _resendIn > 0 ? 'Resend code in ${_resendIn}s' : 'Resend code',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

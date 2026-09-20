@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/models/menu.dart';
+import '../../state/app_state.dart';
+import '../../state/branch_state.dart';
+import '../../state/cart_state.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+
+/// Pick where to pick up. Changing branch moves an existing cart to the new one.
+Future<void> showBranchSheet(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _BranchSheet(),
+    );
+
+class _BranchSheet extends ConsumerWidget {
+  const _BranchSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final branches = ref.watch(branchesProvider);
+    final current = ref.watch(currentBranchProvider).value;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Pickup store', style: display(28)),
+            const SizedBox(height: 16),
+            Flexible(
+              child: branches.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (e, _) => ErrorRetry(
+                  error: e,
+                  onRetry: () => ref.invalidate(branchesProvider),
+                ),
+                data: (list) => ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) => _BranchTile(
+                    branch: list[i],
+                    selected: list[i].id == current?.id,
+                    onTap: () => _pick(context, ref, list[i]),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pick(BuildContext context, WidgetRef ref, Branch b) async {
+    ref.read(selectedBranchIdProvider.notifier).select(b.id);
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.of(context).pop();
+    try {
+      await ref.read(cartProvider.notifier).moveToBranch(b.id);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+    }
+  }
+}
+
+class _BranchTile extends StatelessWidget {
+  const _BranchTile({
+    required this.branch,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Branch branch;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.sage : AppColors.card,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: selected ? AppColors.green : AppColors.line,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      branch.name,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (branch.address.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          branch.address,
+                          style: const TextStyle(color: AppColors.muted),
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${branch.opensAt} – ${branch.closesAt}',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              _OpenChip(open: branch.isOpen),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OpenChip extends StatelessWidget {
+  const _OpenChip({required this.open});
+
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: open ? AppColors.green : AppColors.line,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      open ? 'Open' : 'Closed',
+      style: TextStyle(
+        color: open ? Colors.white : AppColors.muted,
+        fontWeight: FontWeight.w700,
+        fontSize: 12,
+      ),
+    ),
+  );
+}
