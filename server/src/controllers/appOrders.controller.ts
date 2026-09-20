@@ -4,12 +4,28 @@ import { Cart } from '../models/Cart.js';
 import { Customer } from '../models/Customer.js';
 import { Order, ORDER_STATUSES, type OrderDoc } from '../models/Order.js';
 import type { AppCustomerDoc } from '../models/AppCustomer.js';
+import type { Shopper } from '../middleware/customerSession.js';
 import { ORDER_ID_BASE } from '../config/orders.js';
 import { andFilters, paginate, readPageQuery } from '../lib/pagination.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
+import { isValidPhone, normalizePhone } from '../lib/phone.js';
+import { createWindowLimiter } from '../lib/rateLimit.js';
 import { cartView, round2 } from './appCart.controller.js';
 
 const MAX_NOTE = 300;
+const HOUR_MS = 60 * 60 * 1000;
+
+// A guest's name and phone are unverified, so a ticket from one costs the branch
+// real work on the strength of nothing. These cap that: per guest token, and per
+// address for someone minting fresh guest tokens to get around the first.
+const guestOrderLimiter = createWindowLimiter(5, HOUR_MS);
+const guestIpOrderLimiter = createWindowLimiter(20, HOUR_MS);
+
+/** Which tickets belong to the person asking — an account's, or a guest's. */
+function ownTickets(req: Request): { appCustomerId: string } | { guestId: string } {
+  const shopper = req.shopper as Shopper;
+  return shopper.kind === 'customer' ? { appCustomerId: shopper.id } : { guestId: shopper.id };
+}
 
 /** A ticket as the customer sees it — no other customer's data, no internals. */
 function orderView(o: OrderDoc, branchName: string | null) {
@@ -69,21 +85,46 @@ async function insertTicket(fields: Omit<OrderDoc, 'id' | 'placedAt' | 'status'>
 /**
  * Turns the cart into a ticket in the branch's own queue. It arrives with
  * channel 'app' and is handled by staff like any other ticket.
+ *
+ * A signed-in customer's ticket carries their profile name and verified phone
+ * and earns loyalty at that branch. A guest says who they are in the request
+ * (`name`, and optionally `phone`); nothing about that is verified, so a guest
+ * ticket is deliberately not tied to any branch loyalty record.
  */
 export async function placeOrder(req: Request, res: Response) {
-  const customer = req.appCustomer as AppCustomerDoc;
-  const rawNote = (req.body as { note?: unknown } | undefined)?.note;
-  if (rawNote !== undefined && typeof rawNote !== 'string') {
+  const shopper = req.shopper as Shopper;
+  const customer = req.appCustomer as AppCustomerDoc | undefined;
+  const body = (req.body ?? {}) as { note?: unknown; name?: unknown; phone?: unknown };
+
+  if (body.note !== undefined && typeof body.note !== 'string') {
     res.status(400).json({ error: 'note must be text.' });
     return;
   }
-  const note = (rawNote ?? '').trim();
+  const note = (body.note ?? '').trim();
   if (note.length > MAX_NOTE) {
     res.status(400).json({ error: `Note must be at most ${MAX_NOTE} characters.` });
     return;
   }
 
-  const cart = await Cart.findOne({ customerId: customer.id }).lean();
+  // Who the ticket is for.
+  let ticketName = customer?.fullName ?? '';
+  let ticketDigits = customer?.phone ?? '';
+  if (shopper.kind === 'guest') {
+    ticketName = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
+    if (ticketName.length < 2 || ticketName.length > 80) {
+      res.status(400).json({ error: 'Tell us your name (2–80 characters) so the barista can call it.', code: 'NAME_REQUIRED' });
+      return;
+    }
+    if (body.phone !== undefined && body.phone !== null && body.phone !== '') {
+      ticketDigits = normalizePhone(body.phone);
+      if (!isValidPhone(ticketDigits)) {
+        res.status(400).json({ error: 'Enter a valid phone number, or leave it out.' });
+        return;
+      }
+    }
+  }
+
+  const cart = await Cart.findOne({ customerId: shopper.id }).lean();
   if (!cart || cart.lines.length === 0) {
     res.status(400).json({ error: 'Your cart is empty.', code: 'CART_EMPTY' });
     return;
@@ -107,24 +148,37 @@ export async function placeOrder(req: Request, res: Response) {
     return;
   }
 
+  // Checked here, after everything that could be the customer's own mistake, so
+  // a refused order (closed branch, sold-out item) does not use up an allowance.
+  if (shopper.kind === 'guest') {
+    const perGuest = guestOrderLimiter.take(shopper.id);
+    const perIp = guestIpOrderLimiter.take(req.ip ?? 'unknown');
+    const blocked = !perGuest.ok ? perGuest : !perIp.ok ? perIp : null;
+    if (blocked && !blocked.ok) {
+      res.set('Retry-After', String(blocked.retryAfterSec));
+      res.status(429).json({ error: 'Too many orders. Sign in, or try again later.', retryAfterSec: blocked.retryAfterSec });
+      return;
+    }
+  }
+
   // Claim the cart before building the ticket. Only one of two simultaneous
   // taps (or a tap racing a cart edit) can delete the exact version that was
   // just priced, so the same cart cannot become two tickets.
-  const claimed = await Cart.findOneAndDelete({ customerId: customer.id, updatedAt: cart.updatedAt }).lean();
+  const claimed = await Cart.findOneAndDelete({ customerId: shopper.id, updatedAt: cart.updatedAt }).lean();
   if (!claimed) {
     res.status(409).json({ error: 'Your cart just changed. Review it and try again.', code: 'CART_CHANGED' });
     return;
   }
 
   try {
-    const branchCustomer = await branchCustomerFor(branch.id, customer.fullName, customer.phone);
+    const branchCustomer = customer ? await branchCustomerFor(branch.id, customer.fullName, customer.phone) : null;
     const order = await insertTicket({
       branchId: branch.id,
       channel: 'app',
       customerId: branchCustomer?.id,
-      appCustomerId: customer.id,
-      customerName: branchCustomer?.name || customer.fullName,
-      customerPhone: `+${customer.phone}`,
+      ...(customer ? { appCustomerId: customer.id } : { guestId: shopper.id }),
+      customerName: branchCustomer?.name || ticketName,
+      customerPhone: ticketDigits ? `+${ticketDigits}` : '',
       note,
       lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price })),
       total: view.total,
@@ -134,21 +188,28 @@ export async function placeOrder(req: Request, res: Response) {
     // The ticket was not created, so give the cart back — unless the person has
     // already started a new one, which then wins.
     await Cart.updateOne(
-      { customerId: customer.id },
-      { $setOnInsert: { branchId: claimed.branchId, lines: claimed.lines, updatedAt: claimed.updatedAt } },
+      { customerId: shopper.id },
+      {
+        $setOnInsert: {
+          branchId: claimed.branchId,
+          lines: claimed.lines,
+          updatedAt: claimed.updatedAt,
+          ...(claimed.expiresAt ? { expiresAt: claimed.expiresAt } : {}),
+        },
+      },
       { upsert: true }
     );
     throw err;
   }
 }
 
-/** The customer's own tickets across every branch, newest first. */
+/** The shopper's own tickets across every branch, newest first. */
 export async function listMyOrders(req: Request, res: Response) {
   const status =
     typeof req.query.status === 'string' && (ORDER_STATUSES as readonly string[]).includes(req.query.status)
       ? { status: req.query.status }
       : null;
-  const filter = andFilters({ appCustomerId: (req.appCustomer as AppCustomerDoc).id }, status);
+  const filter = andFilters(ownTickets(req), status);
 
   const page = await paginate<OrderDoc>(Order, filter, readPageQuery(req), { sort: { placedAt: -1, _id: -1 } });
   const names = await branchNames([...new Set(page.docs.map((o) => o.branchId))]);
@@ -156,7 +217,7 @@ export async function listMyOrders(req: Request, res: Response) {
 }
 
 export async function getMyOrder(req: Request, res: Response) {
-  const order = await Order.findOne({ id: req.params.id, appCustomerId: (req.appCustomer as AppCustomerDoc).id }, { _id: 0 }).lean();
+  const order = await Order.findOne({ id: req.params.id, ...ownTickets(req) }, { _id: 0 }).lean();
   if (!order) {
     res.status(404).json({ error: 'Order not found' });
     return;

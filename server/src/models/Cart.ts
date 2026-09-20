@@ -15,15 +15,22 @@ const cartLineSchema = new Schema(
 
 const cartSchema = new Schema(
   {
-    // One cart per app customer, and it belongs to a single branch — an order
-    // is a ticket at one filial.
+    // One cart per shopper, and it belongs to a single branch — an order is a
+    // ticket at one filial. Despite the name this holds either an app account id
+    // or a guest id; both are UUIDs, so they cannot collide. (The field keeps its
+    // name because renaming it would strand the unique index on existing data.)
     customerId: { type: String, required: true, unique: true },
     branchId: { type: String, required: true },
     lines: { type: [cartLineSchema], default: [] },
     updatedAt: { type: Date, required: true, default: () => new Date() },
+    // Set on guest carts only, so an abandoned one cleans itself up. Carts of
+    // signed-in customers have no such field and never expire.
+    expiresAt: { type: Date },
   },
   { versionKey: false }
 );
+
+cartSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export type CartDoc = InferSchemaType<typeof cartSchema>;
 

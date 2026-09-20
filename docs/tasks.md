@@ -104,11 +104,21 @@
       order is placed at a branch, find or create that branch's Customer by phone and set
       `Order.customerId` to it, so points are credited exactly as they are today.
 
+    4.5 Guest mode (added later: "it should work without authentication")
+    - The app works with no account. `POST /api/app/auth/guest` (no credentials) returns a
+      `role: 'guest'` token; cart, orders and tracking accept it, and `GET /api/app/session` says
+      whether a token is a guest or a customer. Menu and branches stay fully open.
+    - A guest gives `name` (+ optional `phone`) at checkout. Unverified, so guest tickets earn no
+      branch loyalty; guests are rate limited (5 orders/hour, 20/hour per IP) and guest carts expire.
+    - Signing up while holding a guest token carries the guest's cart and orders into the account.
+    - Profile, logout and account deletion stay customer-only (401 SIGN_IN_REQUIRED for a guest).
+
     Out of scope for this task: online payment, push notifications, and the mobile app UI itself.
 
     Done when
     - All endpoints above exist, validate their input, and return `{ error }` with the correct
       status codes (400 / 401 / 403 / 404 / 429).
+    - Guest mode works end to end with no sign-in: guest token → cart → order (name only) → tracking.
     - The full flow works with curl or Postman: request OTP → verify → fill profile → browse
       menu → fill cart → place order → the order appears in the branch's staff panel.
     - `npm run typecheck` passes.

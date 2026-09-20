@@ -26,6 +26,9 @@ const orderSchema = new Schema(
     // account, so the customer can list their own orders across branches.
     // `customerId` above stays the branch's loyalty record.
     appCustomerId: { type: String, index: true },
+    // Set instead of appCustomerId on tickets placed in guest mode. It moves to
+    // appCustomerId if that guest later signs in.
+    guestId: { type: String, index: true },
     customerName: { type: String, required: true },
     customerPhone: { type: String, default: '' },
     note: { type: String, default: '' },

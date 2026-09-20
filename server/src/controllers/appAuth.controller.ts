@@ -2,6 +2,8 @@ import { randomUUID } from 'crypto';
 import type { Request, Response } from 'express';
 import { AppCustomer } from '../models/AppCustomer.js';
 import { OtpCode } from '../models/OtpCode.js';
+import { Cart } from '../models/Cart.js';
+import { Order } from '../models/Order.js';
 import { isValidPhone, normalizePhone } from '../lib/phone.js';
 import { getSmsProvider } from '../lib/sms.js';
 import { createWindowLimiter } from '../lib/rateLimit.js';
@@ -14,7 +16,7 @@ import {
   hashCode,
   hashesMatch,
 } from '../lib/otp.js';
-import { CUSTOMER_TOKEN_TTL_SECONDS, signCustomerToken } from '../middleware/customerSession.js';
+import { CUSTOMER_TOKEN_TTL_SECONDS, newGuestId, readGuestId, signCustomerToken, signGuestToken } from '../middleware/customerSession.js';
 import { profileView } from './appProfile.controller.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -23,10 +25,49 @@ const HOUR_MS = 60 * 60 * 1000;
 // sweeping through many phone numbers is stopped here.
 const requestLimiter = createWindowLimiter(20, HOUR_MS);
 const verifyLimiter = createWindowLimiter(60, HOUR_MS);
+const guestLimiter = createWindowLimiter(30, HOUR_MS);
 
 function tooMany(res: Response, retryAfterSec: number, error: string) {
   res.set('Retry-After', String(retryAfterSec));
   res.status(429).json({ error, retryAfterSec });
+}
+
+/**
+ * Guest mode: a token with no sign-in at all. With it the app can keep a cart,
+ * place tickets and follow them — everything except the profile. It is meant to
+ * be requested once, on first launch, and stored. Cheap to ask for, so it is
+ * limited per address to stop it being used to mint carts in bulk.
+ */
+export async function startGuest(req: Request, res: Response) {
+  const check = guestLimiter.take(req.ip ?? 'unknown');
+  if (!check.ok) {
+    tooMany(res, check.retryAfterSec, 'Too many requests. Try again later.');
+    return;
+  }
+  const guestId = newGuestId();
+  res.json({ token: signGuestToken(guestId), tokenType: 'Bearer', expiresIn: CUSTOMER_TOKEN_TTL_SECONDS, kind: 'guest', guestId });
+}
+
+/**
+ * If the app verifies while holding a guest token, the guest's cart and past
+ * tickets move into the account, so signing up in the middle of checkout loses
+ * nothing. An account that already has a cart keeps it — the guest's is
+ * discarded rather than overwriting something the person built elsewhere.
+ * This is best-effort: a hiccup here must not fail the sign-in itself.
+ */
+async function adoptGuest(req: Request, customerId: string) {
+  const guestId = readGuestId(req);
+  if (!guestId) return;
+  try {
+    if (await Cart.exists({ customerId })) {
+      await Cart.deleteOne({ customerId: guestId });
+    } else {
+      await Cart.updateOne({ customerId: guestId }, { $set: { customerId }, $unset: { expiresAt: 1 } });
+    }
+    await Order.updateMany({ guestId }, { $set: { appCustomerId: customerId }, $unset: { guestId: 1 } });
+  } catch (err) {
+    console.error('[guest] could not carry the guest cart into the account', err);
+  }
 }
 
 /**
@@ -148,6 +189,8 @@ export async function verifyOtp(req: Request, res: Response) {
   );
   const customer = result.value;
   if (!customer) throw new Error('Could not load the account.');
+
+  await adoptGuest(req, customer.id);
 
   res.json({
     token: signCustomerToken(customer),

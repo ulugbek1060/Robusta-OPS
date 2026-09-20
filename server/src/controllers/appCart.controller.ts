@@ -2,10 +2,12 @@ import type { Request, Response } from 'express';
 import { Branch } from '../models/Branch.js';
 import { Cart, type CartDoc } from '../models/Cart.js';
 import { MenuItem } from '../models/MenuItem.js';
-import type { AppCustomerDoc } from '../models/AppCustomer.js';
+import type { Shopper } from '../middleware/customerSession.js';
 
 const MAX_LINES = 50;
 const MAX_QTY = 99;
+/** How long an untouched guest cart is kept; every edit pushes it out again. */
+const GUEST_CART_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface PricedLine {
   menuItemId: string;
@@ -63,7 +65,7 @@ export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null)
 }
 
 export async function getCart(req: Request, res: Response) {
-  const cart = await Cart.findOne({ customerId: (req.appCustomer as AppCustomerDoc).id }).lean();
+  const cart = await Cart.findOne({ customerId: (req.shopper as Shopper).id }).lean();
   res.json(await cartView(cart));
 }
 
@@ -72,7 +74,8 @@ export async function getCart(req: Request, res: Response) {
  * repeated ids are merged. An empty `lines` list empties the cart.
  */
 export async function putCart(req: Request, res: Response) {
-  const customerId = (req.appCustomer as AppCustomerDoc).id;
+  const shopper = req.shopper as Shopper;
+  const customerId = shopper.id;
   const body = (req.body ?? {}) as { branchId?: unknown; lines?: unknown };
 
   if (!Array.isArray(body.lines)) {
@@ -125,13 +128,21 @@ export async function putCart(req: Request, res: Response) {
 
   const cart = await Cart.findOneAndUpdate(
     { customerId },
-    { $set: { branchId, lines: [...merged].map(([menuItemId, qty]) => ({ menuItemId, qty })), updatedAt: new Date() } },
+    {
+      $set: {
+        branchId,
+        lines: [...merged].map(([menuItemId, qty]) => ({ menuItemId, qty })),
+        updatedAt: new Date(),
+        // A guest cart expires if abandoned; a customer's never does.
+        ...(shopper.kind === 'guest' ? { expiresAt: new Date(Date.now() + GUEST_CART_TTL_MS) } : {}),
+      },
+    },
     { upsert: true, new: true, lean: true }
   );
   res.json(await cartView(cart));
 }
 
 export async function clearCart(req: Request, res: Response) {
-  await Cart.deleteOne({ customerId: (req.appCustomer as AppCustomerDoc).id });
+  await Cart.deleteOne({ customerId: (req.shopper as Shopper).id });
   res.json(await cartView(null));
 }

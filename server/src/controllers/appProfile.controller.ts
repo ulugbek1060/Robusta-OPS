@@ -18,6 +18,19 @@ export function profileView(c: AppCustomerDoc) {
   };
 }
 
+/**
+ * "Who am I?" for either kind of token, so the app can tell a guest from a
+ * signed-in customer (and from an expired token, which is a 401) without
+ * guessing from a failed call.
+ */
+export async function getSession(req: Request, res: Response) {
+  if (req.appCustomer) {
+    res.json({ kind: 'customer', profile: profileView(req.appCustomer) });
+    return;
+  }
+  res.json({ kind: 'guest' });
+}
+
 export async function getMe(req: Request, res: Response) {
   res.json(profileView(req.appCustomer as AppCustomerDoc));
 }
