@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../../lib/api';
+import { playNewOrderChime } from '../../lib/chime';
 import type { Order, OrderStatus } from '../../types/order';
 import type { MenuItem } from '../../types/menuItem';
 import type { Customer } from '../../types/customer';
@@ -41,6 +42,16 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<Store | null>(null);
   const [q, setQ] = useState('');
 
+  // Which ticket ids this screen already knows, so the stream can tell a new
+  // ticket from an update without doing side effects inside setOrders.
+  const knownIds = useRef(new Set<string>());
+  useEffect(() => {
+    knownIds.current = new Set(orders.map((o) => o.id));
+  }, [orders]);
+  // Counter orders this screen is placing right now. The stream can deliver
+  // one before the POST returns; the barista who rang it up needs no chime.
+  const creating = useRef(0);
+
   // These fetch everything — they feed the live board, the KPI strip, the
   // counter-order picker and the customer grouping, all of which need the
   // whole set rather than a single page. The big tables page against the
@@ -65,11 +76,39 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     refreshStore().catch(() => undefined);
   }, [refreshOrders, refreshMenu, refreshCustomers, refreshStore]);
 
+  // Tickets placed elsewhere — the mobile app, another till — arrive over this
+  // stream. After a dropped connection the whole list is refetched, since any
+  // events sent while it was down are gone.
+  useEffect(() => {
+    const source = api.orderStream();
+    let dropped = false;
+    source.addEventListener('order', (e) => {
+      const order = JSON.parse((e as MessageEvent<string>).data) as Order;
+      if (order.status === 'new' && !knownIds.current.has(order.id) && creating.current === 0) playNewOrderChime();
+      knownIds.current.add(order.id);
+      setOrders((prev) => (prev.some((o) => o.id === order.id) ? prev.map((o) => (o.id === order.id ? order : o)) : [order, ...prev]));
+    });
+    source.onerror = () => {
+      dropped = true;
+    };
+    source.onopen = () => {
+      if (dropped) refreshOrders().catch(() => undefined);
+      dropped = false;
+    };
+    return () => source.close();
+  }, [refreshOrders]);
+
   const createOrder = useCallback(
     async (payload: { channel: string; customerName: string; customerPhone: string; note?: string; lines: { menuItemId: string; qty: number }[] }) => {
-      const order = await api.createOrder(payload);
-      setOrders((prev) => [order, ...prev]);
-      return order;
+      creating.current += 1;
+      try {
+        const order = await api.createOrder(payload);
+        // The stream may have delivered this ticket already.
+        setOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)]);
+        return order;
+      } finally {
+        creating.current -= 1;
+      }
     },
     []
   );

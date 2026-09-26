@@ -11,6 +11,7 @@ import { slugify, uniqueSlug } from '../lib/ids.js';
 import { isValidPhone, normalizePhone } from '../lib/phone.js';
 import { createWindowLimiter } from '../lib/rateLimit.js';
 import { cartView, round2 } from './appCart.controller.js';
+import { publishOrder } from '../lib/orderEvents.js';
 
 const MAX_NOTE = 300;
 const HOUR_MS = 60 * 60 * 1000;
@@ -183,6 +184,9 @@ export async function placeOrder(req: Request, res: Response) {
       lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price })),
       total: view.total,
     } as Omit<OrderDoc, 'id' | 'placedAt' | 'status'>);
+    // Puts the ticket on the branch's Live orders board straight away.
+    const { _id, ...ticket } = order.toObject();
+    publishOrder(ticket);
     res.status(201).json(orderView(order.toObject() as OrderDoc, branch.name));
   } catch (err) {
     // The ticket was not created, so give the cart back — unless the person has

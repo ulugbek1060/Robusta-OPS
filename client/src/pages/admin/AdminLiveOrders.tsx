@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { CheckCircle, X } from '@phosphor-icons/react';
+import { useState, useSyncExternalStore } from 'react';
+import { CheckCircle, SpeakerHigh, SpeakerSlash, X } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { CHANNEL_LABEL, isToday, minutesSince, orderItemsSummary } from '../../lib/adminCalc';
 import { usd } from '../../lib/format';
+import { enableSound, getSoundState, muteSound, subscribeSound } from '../../lib/chime';
 import type { Order } from '../../types/order';
 
 function TicketCard({ order, action }: { order: Order; action: { label: string; onClick: () => void } }) {
@@ -51,6 +52,27 @@ function TicketCard({ order, action }: { order: Order; action: { label: string; 
   );
 }
 
+/**
+ * Whether new tickets chime. Browsers block audio until the page is tapped, so
+ * after a reload this reads "Enable sound" until someone presses it (or touches
+ * the board anywhere); once on, pressing it again mutes.
+ */
+function SoundToggle() {
+  const state = useSyncExternalStore(subscribeSound, getSoundState);
+  if (state === 'on') {
+    return (
+      <button className="btn btn-ghost" onClick={muteSound} title="Mute the new-ticket chime">
+        <SpeakerHigh /> Sound on
+      </button>
+    );
+  }
+  return (
+    <button className={state === 'locked' ? 'btn btn-primary' : 'btn btn-secondary'} onClick={() => void enableSound()} title="Chime when a new ticket arrives">
+      <SpeakerSlash /> Enable sound
+    </button>
+  );
+}
+
 export default function AdminLiveOrders({ onCounterOrder }: { onCounterOrder: () => void }) {
   const { orders, setOrderStatus, q } = useAdmin();
   const { flash } = useUi();
@@ -86,6 +108,9 @@ export default function AdminLiveOrders({ onCounterOrder }: { onCounterOrder: ()
 
   return (
     <div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+        <SoundToggle />
+      </div>
       <div className="ad-kpi" style={{ marginBottom: 20 }}>
         {tiles.map((t) => (
           <div key={t.label} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '16px 18px', boxShadow: 'var(--shadow-sm)' }}>

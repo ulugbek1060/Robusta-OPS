@@ -2,7 +2,7 @@ import type { Order, OrderStatus } from '../types/order';
 import type { MenuItem } from '../types/menuItem';
 import type { Customer } from '../types/customer';
 import type { Branch } from '../types/branch';
-import { request, type PageParams } from './http';
+import { getActiveBranch, request, type PageParams } from './http';
 import { qs, type Page } from './paged';
 
 export type { PageParams };
@@ -31,6 +31,15 @@ export const api = {
     request<Page<Order>>(`/admin/orders${qs({ ...params })}`),
   /** The whole open queue, for the Live orders board. */
   allOrders: () => request<Page<Order>>('/admin/orders?all=true').then((p) => p.docs),
+  /**
+   * Live feed of this branch's tickets as they are placed or change status.
+   * EventSource cannot send headers, so the owner's branch goes in the query;
+   * a worker's comes from their cookie as usual.
+   */
+  orderStream: () => {
+    const branch = getActiveBranch();
+    return new EventSource(`/api/admin/orders/stream${branch ? `?branchId=${encodeURIComponent(branch)}` : ''}`, { withCredentials: true });
+  },
   createOrder: (payload: { channel: string; customerName: string; customerPhone: string; note?: string; lines: { menuItemId: string; qty: number }[] }) =>
     request<Order>('/admin/orders', { method: 'POST', body: JSON.stringify(payload) }),
   setOrderStatus: (id: string, status: OrderStatus) => request<Order>(`/admin/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),

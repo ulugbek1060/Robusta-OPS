@@ -6,6 +6,7 @@ import { CHANNELS, ORDER_ID_BASE, pointsForTotal } from '../config/orders.js';
 import { findOrCreateCustomer } from './customers.controller.js';
 import { branchFilter } from '../middleware/session.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
+import { publishOrder } from '../lib/orderEvents.js';
 
 interface CreateOrderLine {
   menuItemId: string;
@@ -124,6 +125,7 @@ export async function createOrder(req: Request, res: Response) {
     total,
   });
 
+  publishOrder(order.toObject());
   res.status(201).json(order);
 }
 
@@ -179,6 +181,9 @@ export async function updateOrderStatus(req: Request, res: Response) {
   if (next === 'completed' && existing.customerId) {
     await Customer.updateOne({ id: existing.customerId, branchId }, { $inc: { loyaltyPoints: pointsForTotal(existing.total) } });
   }
+
+  // Other screens on this branch (a second till, the owner's view) catch up.
+  publishOrder(order);
 
   res.json(order);
 }

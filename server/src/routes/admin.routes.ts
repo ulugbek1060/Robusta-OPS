@@ -6,6 +6,7 @@ import { createMenuItem, deleteMenuItem, listMenu, updateMenuItem } from '../con
 import { adjustPoints, getCustomer, listCustomers, updateCustomer } from '../controllers/customers.controller.js';
 import { analyticsSummary } from '../controllers/analytics.controller.js';
 import { getStore, updateStore } from '../controllers/store.controller.js';
+import { streamBranchOrders } from '../lib/orderEvents.js';
 
 /**
  * The inside of one branch. `requireBranch` pins every route below to a single
@@ -18,6 +19,8 @@ adminRouter.use(requireBranch);
 
 adminRouter.get('/orders', wrap(listOrders));
 adminRouter.post('/orders', wrap(createOrder));
+// Before '/orders/:id', or 'stream' would be read as a ticket id.
+adminRouter.get('/orders/stream', streamBranchOrders);
 adminRouter.get('/orders/:id', wrap(getOrder));
 adminRouter.patch('/orders/:id/status', wrap(updateOrderStatus));
 
