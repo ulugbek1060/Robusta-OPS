@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../data/models/cart.dart';
 import '../../state/app_state.dart';
-import '../../state/branch_state.dart';
 import '../../state/cart_state.dart';
 import '../../state/orders_state.dart';
+import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../branches/branch_sheet.dart';
@@ -21,8 +22,22 @@ class CartScreen extends ConsumerStatefulWidget {
 }
 
 class _CartScreenState extends ConsumerState<CartScreen> {
+  static const _nameKey = 'guest_name';
+  static const _phoneKey = 'guest_phone';
+
   final _note = TextEditingController();
+  late final TextEditingController _name;
+  late final TextEditingController _phone;
   bool _placing = false;
+  String? _nameError;
+
+  @override
+  void initState() {
+    super.initState();
+    final prefs = ref.read(prefsProvider);
+    _name = TextEditingController(text: prefs.getString(_nameKey));
+    _phone = TextEditingController(text: prefs.getString(_phoneKey));
+  }
 
   Future<void> _setQty(String id, int qty) async {
     try {
@@ -33,12 +48,32 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   }
 
   Future<void> _place() async {
-    setState(() => _placing = true);
+    // A guest names the pickup (2 to 80 characters); a signed-in customer's profile does it.
+    final guest = ref.read(sessionProvider).isGuest;
+    final name = _name.text.trim();
+    if (guest && (name.length < 2 || name.length > 80)) {
+      setState(() => _nameError = 'Your name needs 2 to 80 characters.');
+      return;
+    }
+    setState(() {
+      _placing = true;
+      _nameError = null;
+    });
     try {
       final order = await ref
           .read(cartProvider.notifier)
-          .placeOrder(note: _note.text);
+          .placeOrder(
+            note: _note.text,
+            name: guest ? name : null,
+            phone: guest ? _phone.text : null,
+          );
       _note.clear();
+      if (guest) {
+        // Remembered on this device only, so the next order is one tap.
+        final prefs = ref.read(prefsProvider);
+        prefs.setString(_nameKey, name);
+        prefs.setString(_phoneKey, _phone.text.trim());
+      }
       ref.invalidate(ordersProvider);
       if (!mounted) return;
       await Navigator.of(context).push(
@@ -56,9 +91,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           'That branch is closed right now. Pick another store or try later.',
         ApiCode.branchUnavailable =>
           'That branch is no longer available. Pick another store.',
+        ApiCode.branchRequired => 'Choose a pickup branch first.',
         ApiCode.cartEmpty => 'Your cart is empty.',
+        ApiCode.nameRequired => 'Add your name so the barista can call it.',
+        _ when e.isRateLimited && e.retryAfterSec != null =>
+          'You have ordered a lot lately. Try again in ${e.retryAfterSec}s.',
         _ => errorText(e),
       });
+      if (e.code == ApiCode.branchRequired) showBranchSheet(context);
     } finally {
       if (mounted) setState(() => _placing = false);
     }
@@ -67,6 +107,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   @override
   void dispose() {
     _note.dispose();
+    _name.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -87,8 +129,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   }
 
   Widget _content(Cart cart) {
-    final branch = ref.watch(currentBranchProvider).value;
-    final closed = branch != null && !branch.isOpen;
+    final branch = cart.branch;
+    final chosen = branch != null;
+    final closed = chosen && !branch.isOpen;
+    final guest = ref.watch(sessionProvider.select((s) => s.isGuest));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, kNavClearance),
@@ -114,7 +158,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pickup · ${branch?.name ?? '—'}',
+                      chosen ? 'Prepared at ${branch.name}' : 'Prepared at',
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
@@ -123,9 +167,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     Text(
                       closed
                           ? 'Closed right now'
-                          : (branch == null
-                                ? ''
-                                : 'Open until ${branch.closesAt}'),
+                          : (chosen
+                                ? 'Open until ${branch.closesAt}'
+                                : 'Choose a branch'),
                       style: TextStyle(
                         color: closed ? AppColors.terracotta : AppColors.muted,
                         fontSize: 13,
@@ -142,9 +186,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                 ),
-                child: const Text(
-                  'Change',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                child: Text(
+                  chosen ? 'Change' : 'Choose',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -157,6 +201,36 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           const SizedBox(height: 12),
         ],
         if (cart.lines.isNotEmpty) ...[
+          if (guest) ...[
+            const SizedBox(height: 8),
+            Text('NAME FOR THE ORDER', style: overline()),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _name,
+              maxLength: 80,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.name],
+              onChanged: (_) => setState(() => _nameError = null),
+              decoration: InputDecoration(
+                hintText: 'Jamshid',
+                counterText: '',
+                errorText: _nameError,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('PHONE (OPTIONAL)', style: overline()),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              autofillHints: const [AutofillHints.telephoneNumber],
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s()-]')),
+              ],
+              decoration: const InputDecoration(hintText: '+998 90 123 45 67'),
+            ),
+            const SizedBox(height: 16),
+          ],
           const SizedBox(height: 8),
           Text('NOTE FOR THE BARISTA', style: overline()),
           const SizedBox(height: 8),
@@ -202,7 +276,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           const SizedBox(height: 20),
           PillButton(
             label: 'Place order · ${money(cart.total)}',
-            onPressed: _place,
+            onPressed: cart.canOrder ? _place : null,
             loading: _placing,
           ),
         ],

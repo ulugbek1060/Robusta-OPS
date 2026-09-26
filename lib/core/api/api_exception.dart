@@ -5,10 +5,20 @@ abstract final class ApiCode {
   static const otpIncorrect = 'OTP_INCORRECT';
   static const otpExpired = 'OTP_EXPIRED';
   static const profileIncomplete = 'PROFILE_INCOMPLETE';
+
+  /// `401` on an account-only endpoint reached with a guest token. The guest token is still good.
+  static const signInRequired = 'SIGN_IN_REQUIRED';
+  static const nameRequired = 'NAME_REQUIRED';
   static const cartEmpty = 'CART_EMPTY';
   static const cartChanged = 'CART_CHANGED';
   static const branchClosed = 'BRANCH_CLOSED';
   static const branchUnavailable = 'BRANCH_UNAVAILABLE';
+
+  /// `PUT /cart/branch`: the branch id does not exist or was archived.
+  static const branchNotFound = 'BRANCH_NOT_FOUND';
+
+  /// `POST /orders`: the cart has no branch chosen yet.
+  static const branchRequired = 'BRANCH_REQUIRED';
 
   /// Client-side only: no response was received.
   static const network = 'NETWORK';

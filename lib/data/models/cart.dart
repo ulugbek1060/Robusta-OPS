@@ -1,3 +1,5 @@
+import 'menu.dart' show Branch;
+
 class CartLine {
   const CartLine({
     required this.menuItemId,
@@ -52,12 +54,17 @@ class RemovedLine {
 class Cart {
   const Cart({
     this.branchId,
+    this.branch,
     this.lines = const [],
     this.total = 0,
     this.removed = const [],
   });
 
   final String? branchId;
+
+  /// The chosen branch's details (name, hours, `isOpen`), or `null` when none is chosen yet,
+  /// or when the chosen one has since been archived. Set with `PUT /cart/branch`.
+  final Branch? branch;
   final List<CartLine> lines;
   final double total;
   final List<RemovedLine> removed;
@@ -65,11 +72,17 @@ class Cart {
   bool get isEmpty => lines.isEmpty;
   int get itemCount => lines.fold(0, (sum, l) => sum + l.qty);
 
+  /// At least one item, a branch chosen, and that branch open.
+  bool get canOrder => lines.isNotEmpty && (branch?.isOpen ?? false);
+
   int qtyOf(String menuItemId) =>
       lines.where((l) => l.menuItemId == menuItemId).firstOrNull?.qty ?? 0;
 
   factory Cart.fromJson(Map<String, dynamic> j) => Cart(
     branchId: j['branchId'] as String?,
+    branch: j['branch'] is Map<String, dynamic>
+        ? Branch.fromJson(j['branch'] as Map<String, dynamic>)
+        : null,
     lines: [
       for (final l in j['lines'] as List? ?? const [])
         CartLine.fromJson(l as Map<String, dynamic>),

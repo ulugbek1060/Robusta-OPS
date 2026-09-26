@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../state/app_state.dart';
 import '../../state/branch_state.dart';
 import '../../state/orders_state.dart';
+import '../../state/push_state.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../auth/profile_setup_screen.dart';
+import '../auth/sign_up_nudge.dart';
 import '../branches/branch_sheet.dart';
 import '../home/home_screen.dart' show initials;
 import '../orders/orders_screen.dart';
@@ -19,9 +21,10 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(sessionProvider.select((s) => s.profile));
+    final guest = ref.watch(sessionProvider.select((s) => s.isGuest));
     final orders = ref.watch(ordersProvider).value;
     final favorites = ref.watch(favoritesProvider).length;
-    final branch = ref.watch(currentBranchProvider).value;
+    final branch = ref.watch(currentBranchProvider);
     final since = profile?.createdAt?.year;
 
     return SafeArea(
@@ -42,14 +45,20 @@ class ProfileScreen extends ConsumerWidget {
                     CircleAvatar(
                       radius: 32,
                       backgroundColor: AppColors.sage,
-                      child: Text(
-                        initials(profile?.fullName ?? ''),
-                        style: const TextStyle(
-                          color: AppColors.forest,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 20,
-                        ),
-                      ),
+                      child: guest
+                          ? const Icon(
+                              Icons.person_outline_rounded,
+                              color: AppColors.forest,
+                              size: 30,
+                            )
+                          : Text(
+                              initials(profile?.fullName ?? ''),
+                              style: const TextStyle(
+                                color: AppColors.forest,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 20,
+                              ),
+                            ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -57,17 +66,19 @@ class ProfileScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            profile?.fullName ?? '',
+                            guest ? 'Guest' : profile?.fullName ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: display(24, color: AppColors.cream),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            [
-                              if (profile != null) '+${profile.phone}',
-                              if (since != null) 'since $since',
-                            ].join(' · '),
+                            guest
+                                ? 'Ordering without an account'
+                                : [
+                                    if (profile != null) '+${profile.phone}',
+                                    if (since != null) 'since $since',
+                                  ].join(' · '),
                             style: TextStyle(
                               color: AppColors.cream.withValues(alpha: 0.75),
                               fontSize: 14,
@@ -99,6 +110,15 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (guest) ...[
+            const SizedBox(height: 18),
+            const SignUpNudge(
+              title: 'Earn points on every order',
+              body:
+                  'Sign up with your number to collect points and keep your order history on every device. Your cart and past orders come with you.',
+              action: 'Sign up or sign in',
+            ),
+          ],
           const SizedBox(height: 18),
           Container(
             decoration: BoxDecoration(
@@ -107,21 +127,23 @@ class ProfileScreen extends ConsumerWidget {
             ),
             child: Column(
               children: [
-                _Row(
-                  icon: Icons.person_outline_rounded,
-                  label: 'Your details',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ProfileSetupScreen(editing: true),
+                if (!guest)
+                  _Row(
+                    icon: Icons.person_outline_rounded,
+                    label: 'Your details',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ProfileSetupScreen(editing: true),
+                      ),
                     ),
                   ),
-                ),
                 _Row(
                   icon: Icons.storefront_outlined,
                   label: 'Pickup store',
                   value: branch?.name,
                   onTap: () => showBranchSheet(context),
                 ),
+                _NotificationsRow(),
                 _Row(
                   icon: Icons.receipt_long_outlined,
                   label: 'Order history',
@@ -136,20 +158,22 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          PillButton(
-            label: 'Sign out',
-            style: PillStyle.outline,
-            onPressed: () => _signOut(context, ref),
-          ),
-          const SizedBox(height: 8),
-          Center(
-            child: TextButton(
-              onPressed: () => _deleteAccount(context, ref),
-              style: TextButton.styleFrom(foregroundColor: AppColors.muted),
-              child: const Text('Delete account'),
+          if (!guest) ...[
+            const SizedBox(height: 18),
+            PillButton(
+              label: 'Sign out',
+              style: PillStyle.outline,
+              onPressed: () => _signOut(context, ref),
             ),
-          ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton(
+                onPressed: () => _deleteAccount(context, ref),
+                style: TextButton.styleFrom(foregroundColor: AppColors.muted),
+                child: const Text('Delete account'),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -223,6 +247,62 @@ Future<bool?> _confirm(
     ],
   ),
 );
+
+/// Turns "order ready" pushes to this device on and off (`PUT`/`DELETE /push/token`).
+/// Shows off whenever a push could not arrive, including when the OS permission is
+/// missing — turning it on then asks for that permission.
+class _NotificationsRow extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final push = ref.watch(pushProvider);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 6, 12, 6),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 20,
+            backgroundColor: AppColors.sage,
+            child: Icon(
+              Icons.notifications_none_rounded,
+              size: 20,
+              color: AppColors.forest,
+            ),
+          ),
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Text(
+              'Order ready alerts',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+          Switch(
+            value: push.on,
+            activeThumbColor: AppColors.cream,
+            activeTrackColor: AppColors.green,
+            onChanged: (want) => _set(context, ref, want),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _set(BuildContext context, WidgetRef ref, bool want) async {
+    await ref.read(pushProvider.notifier).setEnabled(want);
+    if (!context.mounted) return;
+    // The only answer the app cannot act on: the OS is refusing, and only the
+    // system settings can change that.
+    if (want && !ref.read(pushProvider).granted) {
+      showMessage(
+        context,
+        'Allow notifications for Robusta in your phone settings to get these.',
+      );
+    }
+  }
+}
 
 class _Stat extends StatelessWidget {
   const _Stat({required this.value, required this.label});

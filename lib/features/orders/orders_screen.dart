@@ -7,7 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import 'order_detail_screen.dart';
 
-/// Step 7's history screen: `GET /orders`, newest first.
+/// Step 6's history screen: `GET /orders`, newest first.
 class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
@@ -31,7 +31,14 @@ class OrdersScreen extends ConsumerWidget {
                       color: AppColors.forest,
                     ),
                   ),
-                  Text('Order history', style: display(26)),
+                  Expanded(
+                    child: Text(
+                      'Order history',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: display(26),
+                    ),
+                  ),
                 ],
               ),
             ),

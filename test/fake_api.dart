@@ -81,8 +81,83 @@ const fakeMenu = [
 /// Serves just enough of docs/mobile-api.md for the UI to run without a server.
 class FakeApi implements HttpClientAdapter {
   final requests = <String>[];
+
+  /// Body of the last `POST /orders`.
+  Map? orderBody;
+
+  /// The device the server has an FCM token for, as `PUT /push/token` left it.
+  /// `null` before the first call and after `DELETE /push/token`.
+  Map? pushDevice;
   Map<String, int> cartLines = {};
+  String? cartBranchId;
   Map<String, dynamic>? order;
+
+  static const _branch = {
+    'id': 'old-town',
+    'name': 'Old Town',
+    'address': 'Mill Lane 1',
+    'phone': '',
+    'lat': 41.3,
+    'lng': 69.2,
+    'opensAt': '08:00',
+    'closesAt': '22:00',
+    'isOpen': true,
+  };
+
+  /// Mirrors the dev server: `POST /auth/otp/request` echoes this back as `devCode`,
+  /// and `POST /auth/otp/verify` accepts only this code.
+  String otpCode = '163549';
+
+  /// When true, `POST /auth/otp/verify` returns a brand-new account with no name or birth
+  /// date yet (`profileComplete: false`), as docs/mobile-profile-changes.md describes for a
+  /// first-time sign-up; `PUT /me/profile` then fills [_newProfile] in.
+  bool freshSignUp = false;
+
+  final _newProfile = {
+    'id': '2',
+    'phone': '998905550011',
+    'fullName': '',
+    'birthDate': null,
+    'profileComplete': false,
+    'createdAt': '2026-09-23T00:00:00Z',
+  };
+
+  static const _profile = {
+    'id': '1',
+    'phone': '998917778899',
+    'fullName': 'Mira Okonkwo',
+    'birthDate': '1998-05-14',
+    'profileComplete': true,
+    'createdAt': '2024-03-01T00:00:00Z',
+  };
+
+  /// Puts ticket #1271 in the store, as if it had been placed before this run —
+  /// `GET /orders` and `GET /orders/1271` then serve it without a checkout.
+  void seedOrder({String status = 'new'}) {
+    final item = fakeMenu.first;
+    final price = (item['price'] as num).toDouble();
+    order = {
+      'id': '1271',
+      'branchId': _branch['id'],
+      'branchName': _branch['name'],
+      'status': status,
+      'lines': [
+        {
+          'menuItemId': item['id'],
+          'name': item['name'],
+          'price': price,
+          'qty': 1,
+          'lineTotal': price,
+          'imageUrl': '',
+        },
+      ],
+      'total': price,
+      'note': null,
+      'placedAt': '2026-09-20T09:41:00Z',
+      'readyAt': null,
+      'completedAt': null,
+    };
+  }
 
   Map<String, dynamic> _cart() {
     final lines = [
@@ -101,7 +176,8 @@ class FakeApi implements HttpClientAdapter {
         }(),
     ];
     return {
-      'branchId': cartLines.isEmpty ? null : 'old-town',
+      'branchId': cartBranchId,
+      'branch': cartBranchId == null ? null : _branch,
       'lines': lines,
       'total': lines.fold<double>(0, (s, l) => s + (l['lineTotal'] as double)),
       'removed': [],
@@ -117,34 +193,64 @@ class FakeApi implements HttpClientAdapter {
     requests.add('${o.method} ${o.path}');
     Object? out;
     var status = 200;
+    final guest = o.headers['authorization'] == 'Bearer guest-tok';
     switch ('${o.method} ${o.path}') {
-      case 'GET /me':
+      case 'POST /auth/guest':
+        status = 201;
         out = {
-          'id': '1',
-          'phone': '998917778899',
-          'fullName': 'Mira Okonkwo',
-          'birthDate': null,
-          'gender': null,
-          'email': null,
-          'preferredBranchId': null,
-          'profileComplete': true,
-          'createdAt': '2024-03-01T00:00:00Z',
+          'token': 'guest-tok',
+          'tokenType': 'Bearer',
+          'expiresIn': 2592000,
+          'kind': 'guest',
+          'guestId': 'g-1',
         };
+      case 'GET /session' when o.headers['authorization'] == 'Bearer expired':
+        status = 401;
+        out = {'error': 'Token expired'};
+      case 'GET /session':
+        out = guest
+            ? {'kind': 'guest'}
+            : {'kind': 'customer', 'profile': _profile};
+      case 'GET /me':
+        out = _profile;
+      case 'POST /auth/otp/request':
+        out = {
+          'ok': true,
+          'expiresInSeconds': 120,
+          'resendAfterSeconds': 60,
+          'devCode': otpCode,
+        };
+      case 'POST /auth/otp/verify':
+        final data = o.data as Map;
+        if (data['code'] != otpCode) {
+          status = 400;
+          out = {
+            'error': 'Incorrect code',
+            'code': 'OTP_INCORRECT',
+            'attemptsLeft': 4,
+          };
+          break;
+        }
+        final profile = freshSignUp ? _newProfile : _profile;
+        out = {
+          'token': 'tok',
+          'tokenType': 'Bearer',
+          'expiresIn': 2592000,
+          'isNewUser': freshSignUp,
+          'profileComplete': profile['profileComplete'],
+          'profile': profile,
+        };
+      case 'PUT /me/profile':
+        final data = o.data as Map;
+        _newProfile['fullName'] = data['fullName'];
+        _newProfile['birthDate'] = data['birthDate'];
+        _newProfile['profileComplete'] =
+            (data['fullName'] as String?)?.trim().isNotEmpty == true &&
+            data['birthDate'] != null;
+        out = _newProfile;
       case 'GET /branches':
         out = {
-          'docs': [
-            {
-              'id': 'old-town',
-              'name': 'Old Town',
-              'address': 'Mill Lane 1',
-              'phone': '',
-              'lat': 41.3,
-              'lng': 69.2,
-              'opensAt': '08:00',
-              'closesAt': '22:00',
-              'isOpen': true,
-            },
-          ],
+          'docs': [_branch],
         };
       case 'GET /menu':
         out = {'docs': fakeMenu};
@@ -156,6 +262,29 @@ class FakeApi implements HttpClientAdapter {
           for (final l in data['lines'] as List)
             l['menuItemId'] as String: l['qty'] as int,
         };
+        // An empty cart has no branch either; an old-style call may still send one.
+        if (cartLines.isEmpty) {
+          cartBranchId = null;
+        } else if (data['branchId'] is String) {
+          cartBranchId = data['branchId'] as String;
+        }
+        out = _cart();
+      case 'PUT /cart/branch':
+        if (cartLines.isEmpty) {
+          status = 400;
+          out = {'error': 'Your cart is empty.', 'code': 'CART_EMPTY'};
+          break;
+        }
+        final branchId = (o.data as Map)['branchId'];
+        if (branchId != _branch['id']) {
+          status = 400;
+          out = {
+            'error': 'Choose a branch that exists.',
+            'code': 'BRANCH_NOT_FOUND',
+          };
+          break;
+        }
+        cartBranchId = branchId as String;
         out = _cart();
       case 'GET /orders':
         out = {
@@ -167,24 +296,65 @@ class FakeApi implements HttpClientAdapter {
           'hasNextPage': false,
         };
       case 'POST /orders':
+        if (cartBranchId == null) {
+          status = 400;
+          out = {
+            'error': 'Choose the branch that should prepare your order.',
+            'code': 'BRANCH_REQUIRED',
+          };
+          break;
+        }
+        orderBody = o.data as Map;
+        final name = orderBody!['name'];
+        if (guest && (name is! String || name.trim().length < 2)) {
+          status = 400;
+          out = {'error': 'Name required', 'code': 'NAME_REQUIRED'};
+          break;
+        }
         final cart = _cart();
         order = {
           'id': '1271',
-          'branchId': 'old-town',
-          'branchName': 'Old Town',
+          'branchId': cartBranchId,
+          'branchName': _branch['name'],
           'status': 'new',
           'lines': cart['lines'],
           'total': cart['total'],
-          'note': (o.data as Map)['note'],
+          'note': orderBody!['note'],
           'placedAt': '2026-09-20T09:41:00Z',
           'readyAt': null,
           'completedAt': null,
         };
         cartLines = {};
+        cartBranchId = null;
         status = 201;
         out = order;
       case 'GET /orders/1271':
         out = order;
+      case 'PUT /push/token':
+        // The same validation the server does, so a malformed device id or
+        // platform fails the test instead of passing quietly.
+        final data = o.data as Map;
+        final deviceId = data['deviceId'];
+        final token = data['token'];
+        if (deviceId is! String ||
+            !RegExp(r'^[A-Za-z0-9._:-]{8,200}$').hasMatch(deviceId) ||
+            token is! String ||
+            token.isEmpty ||
+            !['android', 'ios'].contains(data['platform'])) {
+          status = 400;
+          out = {'error': 'Send deviceId, token and platform.'};
+          break;
+        }
+        pushDevice = data;
+        out = {'ok': true};
+      case 'DELETE /push/token':
+        if ((o.data as Map?)?['deviceId'] != pushDevice?['deviceId']) {
+          status = 400;
+          out = {'error': 'Send the deviceId.'};
+          break;
+        }
+        pushDevice = null;
+        out = {'ok': true};
       default:
         return ResponseBody.fromString(
           jsonEncode({'error': 'not found'}),

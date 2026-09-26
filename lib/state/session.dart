@@ -6,70 +6,110 @@ import 'providers.dart';
 
 /// Where the "Recommended app flow" in docs/mobile-api.md says the user belongs.
 enum SessionStatus {
-  /// Launch: a stored token is being checked with `GET /me`.
+  /// Launch, or between tokens: a stored token is being checked, or a guest token fetched.
   unknown,
 
-  /// No token, or it expired: phone + OTP screens.
-  signedOut,
+  /// Browsing and ordering with a guest token. No account, no profile, no points.
+  guest,
 
   /// Signed in but `profileComplete` is false: profile screen.
   needsProfile,
 
-  /// Home / menu.
+  /// Signed in with a complete profile.
   signedIn,
 }
 
 class SessionState {
-  const SessionState(this.status, [this.profile]);
+  const SessionState(this.status, {this.profile, this.guestId});
 
   final SessionStatus status;
   final Profile? profile;
+
+  /// Only known for a guest token fetched in this run; not returned by `GET /session`.
+  final String? guestId;
+
+  bool get isGuest => status == SessionStatus.guest;
+
+  /// The token can use the cart and orders: a guest, or a customer with a complete profile.
+  bool get canShop =>
+      status == SessionStatus.guest || status == SessionStatus.signedIn;
+
+  /// Changes whenever the token belongs to someone else, so per-person data reloads.
+  String? get identity => profile?.id ?? guestId;
 }
 
 class SessionController extends Notifier<SessionState> {
+  Future<void>? _fetchingGuest;
+
   @override
   SessionState build() => const SessionState(SessionStatus.unknown);
 
-  /// Step 1 of the flow. Call once at launch.
+  /// Steps 1 and 2 of the flow. Call at launch, and again whenever the status falls back to
+  /// [SessionStatus.unknown] (the token was revoked, or the user signed out).
   Future<void> bootstrap() async {
-    if (!await ref.read(authRepositoryProvider).hasToken) {
-      state = const SessionState(SessionStatus.signedOut);
-      return;
-    }
+    final auth = ref.read(authRepositoryProvider);
+    if (!await auth.hasToken) return _becomeGuest();
     try {
-      _setProfile(await ref.read(profileRepositoryProvider).me());
+      final info = await auth.session();
+      state = info.profile == null
+          ? const SessionState(SessionStatus.guest)
+          : _withProfile(info.profile!);
     } on ApiException catch (e) {
-      // 401 already cleared the token and moved us to signedOut. Any other failure
-      // (offline, 5xx) must not sign the user out: rethrow so the UI can offer a retry.
+      // A 401 means the token expired: forget it (the client already did) and start over as a guest.
+      // Any other failure (offline, 5xx) must not throw the session away: rethrow so the UI can offer a retry.
       if (!e.isUnauthorized) rethrow;
+      await _becomeGuest();
     }
   }
 
+  /// `POST /auth/guest`, once. Concurrent callers share the request.
+  Future<void> _becomeGuest() {
+    final inFlight = _fetchingGuest;
+    if (inFlight != null) return inFlight;
+    final fetch = () async {
+      final guest = await ref.read(authRepositoryProvider).guest();
+      state = SessionState(SessionStatus.guest, guestId: guest.guestId);
+    }().whenComplete(() => _fetchingGuest = null);
+    return _fetchingGuest = fetch;
+  }
+
   /// After a successful `POST /auth/otp/verify`. Route on `profileComplete`, not `isNewUser`.
-  void signedInWith(AuthSession session) => _setProfile(session.profile);
+  void signedInWith(AuthSession session) =>
+      state = _withProfile(session.profile);
 
-  Future<void> saveProfile(ProfileInput input) async =>
-      _setProfile(await ref.read(profileRepositoryProvider).save(input));
+  Future<void> saveProfile(ProfileInput input) async => state = _withProfile(
+    await ref.read(profileRepositoryProvider).save(input),
+  );
 
+  /// Revokes the account's tokens, then falls back to `unknown` so the gate fetches a fresh guest token.
   Future<void> signOut() async {
     try {
       await ref.read(authRepositoryProvider).logout();
     } finally {
-      state = const SessionState(SessionStatus.signedOut);
+      state = const SessionState(SessionStatus.unknown);
     }
   }
 
   Future<void> deleteAccount() async {
     await ref.read(profileRepositoryProvider).deleteAccount();
-    state = const SessionState(SessionStatus.signedOut);
+    state = const SessionState(SessionStatus.unknown);
   }
 
-  /// A request returned 401 after sign-in: clear everything and return to the phone screen.
-  void expired() => state = const SessionState(SessionStatus.signedOut);
+  /// A request returned 401: the token expired or was revoked and is already cleared.
+  /// The gate sees `unknown` and gets a new guest token.
+  void expired() => state = const SessionState(SessionStatus.unknown);
 
-  void _setProfile(Profile p) => state = SessionState(
+  /// A cart/order call returned `403 PROFILE_INCOMPLETE` although the cached profile looked
+  /// complete (e.g. a rule change on the server, like docs/mobile-profile-changes.md making
+  /// birth date required). Falls back to the profile screen; the token is still good.
+  void profileIncomplete() {
+    final p = state.profile;
+    if (p != null) state = SessionState(SessionStatus.needsProfile, profile: p);
+  }
+
+  SessionState _withProfile(Profile p) => SessionState(
     p.profileComplete ? SessionStatus.signedIn : SessionStatus.needsProfile,
-    p,
+    profile: p,
   );
 }
 

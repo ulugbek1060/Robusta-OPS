@@ -281,11 +281,15 @@ class RoundIconButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.color = AppColors.forest,
+    this.size = 44,
+    this.iconSize = 22,
   });
 
   final IconData icon;
   final VoidCallback onTap;
   final Color color;
+  final double size;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -295,9 +299,9 @@ class RoundIconButton extends StatelessWidget {
       customBorder: const CircleBorder(),
       onTap: onTap,
       child: SizedBox(
-        width: 44,
-        height: 44,
-        child: Icon(icon, size: 22, color: color),
+        width: size,
+        height: size,
+        child: Icon(icon, size: iconSize, color: color),
       ),
     ),
   );

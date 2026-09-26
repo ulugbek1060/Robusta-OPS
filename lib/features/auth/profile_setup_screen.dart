@@ -7,7 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import 'auth_layout.dart';
 
-/// Step 3 of the flow ("Make it yours"), and the edit-profile screen when [editing].
+/// Shown after sign-up while `profileComplete` is false ("Make it yours"), and the edit-profile screen when [editing].
 /// `PUT /me/profile` replaces every field, so editing starts from the saved values.
 class ProfileSetupScreen extends ConsumerStatefulWidget {
   const ProfileSetupScreen({super.key, this.editing = false});
@@ -20,9 +20,7 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   late final TextEditingController _name;
-  late final TextEditingController _email;
   String? _birthDate;
-  Gender? _gender;
   bool _busy = false;
   String? _error;
 
@@ -31,9 +29,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     super.initState();
     final p = ref.read(sessionProvider).profile;
     _name = TextEditingController(text: p?.fullName ?? '');
-    _email = TextEditingController(text: p?.email ?? '');
     _birthDate = p?.birthDate;
-    _gender = p?.gender;
   }
 
   Future<void> _pickDate() async {
@@ -54,13 +50,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    final email = _email.text.trim();
+    final birthDate = _birthDate;
     String? problem;
     if (name.length < 2 || name.length > 80) {
       problem = 'Your name needs 2 to 80 characters.';
-    } else if (email.isNotEmpty &&
-        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      problem = 'That email does not look right.';
+    } else if (birthDate == null) {
+      problem = 'Add your date of birth.';
     }
     if (problem != null) return setState(() => _error = problem);
 
@@ -71,18 +66,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     try {
       await ref
           .read(sessionProvider.notifier)
-          .saveProfile(
-            ProfileInput(
-              fullName: name,
-              birthDate: _birthDate,
-              gender: _gender,
-              email: email.isEmpty ? null : email,
-              preferredBranchId: ref
-                  .read(sessionProvider)
-                  .profile
-                  ?.preferredBranchId,
-            ),
-          );
+          .saveProfile(ProfileInput(fullName: name, birthDate: birthDate!));
       if (mounted && widget.editing) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
@@ -94,7 +78,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _email.dispose();
     super.dispose();
   }
 
@@ -115,15 +98,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           decoration: const InputDecoration(hintText: 'Aziza Karimova'),
         ),
         const SizedBox(height: 18),
-        const FieldLabel('Email (optional)'),
-        TextField(
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          decoration: const InputDecoration(hintText: 'you@example.com'),
-        ),
-        const SizedBox(height: 18),
-        const FieldLabel('Birthday (optional)'),
+        const FieldLabel('Date of birth'),
         InkWell(
           onTap: _pickDate,
           borderRadius: BorderRadius.circular(999),
@@ -142,47 +117,14 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     ),
                   ),
                 ),
-                if (_birthDate != null)
-                  GestureDetector(
-                    onTap: () => setState(() => _birthDate = null),
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: AppColors.muted,
-                    ),
-                  )
-                else
-                  const Icon(
-                    Icons.calendar_today_rounded,
-                    size: 18,
-                    color: AppColors.muted,
-                  ),
+                const Icon(
+                  Icons.calendar_today_rounded,
+                  size: 18,
+                  color: AppColors.muted,
+                ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 18),
-        const FieldLabel('Gender (optional)'),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final g in Gender.values)
-              ChoiceChip(
-                label: Text(g.name[0].toUpperCase() + g.name.substring(1)),
-                selected: _gender == g,
-                onSelected: (on) => setState(() => _gender = on ? g : null),
-                showCheckmark: false,
-                shape: const StadiumBorder(
-                  side: BorderSide(color: AppColors.line),
-                ),
-                backgroundColor: AppColors.card,
-                selectedColor: AppColors.forest,
-                labelStyle: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: _gender == g ? AppColors.cream : AppColors.ink,
-                ),
-              ),
-          ],
         ),
         ErrorLine(_error),
         const SizedBox(height: 28),

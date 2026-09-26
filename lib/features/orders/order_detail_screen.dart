@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../data/models/order.dart';
 import '../../state/orders_state.dart';
+import '../../state/push_state.dart';
+import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
-import 'orders_screen.dart' show StatusChip, formatWhen;
+import '../auth/sign_up_nudge.dart';
+import 'orders_screen.dart' show OrdersScreen, StatusChip, formatWhen;
 
 /// One ticket, followed live: the status refreshes every ~12 s until it is completed or cancelled.
-class OrderDetailScreen extends ConsumerWidget {
+///
+/// Polling stays the source of truth even with pushes on — a push can be late or
+/// lost, so it only nudges this screen to reload (see docs/mobile-push-notifications.md).
+class OrderDetailScreen extends ConsumerStatefulWidget {
   const OrderDetailScreen({
     super.key,
     required this.orderId,
@@ -19,7 +26,85 @@ class OrderDetailScreen extends ConsumerWidget {
   final bool justPlaced;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OrderDetailScreen> createState() => _OrderDetailScreenState();
+}
+
+class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
+  /// Read in [dispose], where reaching for a provider is too late.
+  late final VisibleOrder _visible = ref.read(visibleOrderProvider.notifier);
+  bool _leaving = false;
+
+  String get orderId => widget.orderId;
+
+  @override
+  void initState() {
+    super.initState();
+    // While this screen is up, a push about this order refreshes it quietly
+    // instead of notifying over the top of it. Both ends are deferred: a provider
+    // may not be written to during a widget life-cycle. `hide` takes the id, so a
+    // late one cannot clear another order's screen.
+    Future.microtask(() {
+      if (mounted) _visible.show(orderId);
+    });
+    if (widget.justPlaced) Future.microtask(_askAboutNotifications);
+  }
+
+  @override
+  void dispose() {
+    Future.microtask(() => _visible.hide(orderId));
+    super.dispose();
+  }
+
+  /// The first order is the moment a notification explains itself, and the OS only
+  /// shows its dialog once per install — so ask here, and only after a yes.
+  Future<void> _askAboutNotifications() async {
+    final push = ref.read(pushProvider.notifier);
+    if (!push.canAskForPermission || !mounted) return;
+    final wants = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Get a notification when your coffee is ready?'),
+        content: const Text(
+          'We will send one when the barista puts your order on the counter. '
+          'This screen keeps up either way.',
+          style: TextStyle(color: AppColors.muted, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Not now'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.green),
+            child: const Text(
+              'Notify me',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (wants == true) {
+      await push.askForPermission();
+    } else {
+      // Don't ask again; the Profile switch is the way back.
+      push.declinePermission();
+    }
+  }
+
+  /// A `404` means the ticket is not this token's — a push tapped after signing out,
+  /// for instance. There is nothing to follow, so fall back to the orders list.
+  void _showOrdersInstead() {
+    if (_leaving || !mounted) return;
+    _leaving = true;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => const OrdersScreen()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final order = ref.watch(orderTrackingProvider(orderId));
 
     // Keep the list and the home banner in step with what this screen learns.
@@ -27,6 +112,10 @@ class OrderDetailScreen extends ConsumerWidget {
       final was = prev?.value?.status;
       if (next.value != null && was != null && was != next.value!.status) {
         ref.invalidate(ordersProvider);
+      }
+      final error = next.error;
+      if (error is ApiException && error.statusCode == 404) {
+        _showOrdersInstead();
       }
     });
 
@@ -54,7 +143,7 @@ class OrderDetailScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (justPlaced)
+                    if (widget.justPlaced)
                       const Padding(
                         padding: EdgeInsets.only(bottom: 6),
                         child: Text(
@@ -137,6 +226,14 @@ class OrderDetailScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    if (widget.justPlaced && ref.watch(sessionProvider).isGuest) ...[
+                      const SizedBox(height: 24),
+                      const SignUpNudge(
+                        title: 'Sign up to earn points',
+                        body:
+                            'Guest orders do not earn points. Sign up with your number and this order stays in your history on every device.',
+                      ),
+                    ],
                     if (o.note != null && o.note!.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       Text('YOUR NOTE', style: overline()),

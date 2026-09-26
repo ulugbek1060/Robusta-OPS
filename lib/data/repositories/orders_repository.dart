@@ -7,15 +7,19 @@ class OrdersRepository {
 
   final ApiClient _api;
 
-  /// Turns the server cart into a ticket. Throws [ApiException] with `CART_EMPTY`,
-  /// `CART_CHANGED` (carries `cart`), `BRANCH_CLOSED` or `BRANCH_UNAVAILABLE`.
-  Future<Order> place({String? note}) async {
-    final trimmed = note?.trim();
+  /// Turns the server cart into a ticket. A guest passes [name] (required) and optionally [phone];
+  /// the server ignores both for a signed-in customer. Throws [ApiException] with `CART_EMPTY`,
+  /// `NAME_REQUIRED`, `CART_CHANGED` (carries `cart`), `BRANCH_CLOSED` or `BRANCH_UNAVAILABLE`,
+  /// or `429` when a guest has ordered too often.
+  Future<Order> place({String? note, String? name, String? phone}) async {
+    String? clean(String? s) {
+      final t = s?.trim();
+      return t == null || t.isEmpty ? null : t;
+    }
+
+    final n = clean(name), p = clean(phone), t = clean(note);
     return Order.fromJson(
-      await _api.post(
-        '/orders',
-        body: {if (trimmed != null && trimmed.isNotEmpty) 'note': trimmed},
-      ),
+      await _api.post('/orders', body: {'name': ?n, 'phone': ?p, 'note': ?t}),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../data/models/menu.dart';
 import '../../state/app_state.dart';
 import '../../state/branch_state.dart';
@@ -8,7 +9,8 @@ import '../../state/cart_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 
-/// Pick where to pick up. Changing branch moves an existing cart to the new one.
+/// Choose or change which branch prepares the current order (`PUT /cart/branch`). The cart must
+/// already have items.
 Future<void> showBranchSheet(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
@@ -22,7 +24,7 @@ class _BranchSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branches = ref.watch(branchesProvider);
-    final current = ref.watch(currentBranchProvider).value;
+    final current = ref.watch(currentBranchProvider);
 
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -65,11 +67,14 @@ class _BranchSheet extends ConsumerWidget {
   }
 
   Future<void> _pick(BuildContext context, WidgetRef ref, Branch b) async {
-    ref.read(selectedBranchIdProvider.notifier).select(b.id);
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
     try {
-      await ref.read(cartProvider.notifier).moveToBranch(b.id);
+      await ref.read(cartProvider.notifier).setBranch(b.id);
+    } on ApiException catch (e) {
+      // The list may be stale (the branch was archived): refresh it for the next attempt.
+      if (e.code == ApiCode.branchNotFound) ref.invalidate(branchesProvider);
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }

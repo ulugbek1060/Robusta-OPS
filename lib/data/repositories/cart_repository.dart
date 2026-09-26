@@ -8,22 +8,27 @@ class CartRepository {
 
   Future<Cart> get() async => Cart.fromJson(await _api.get('/cart'));
 
-  /// Replaces the whole cart. `qty` is 1–99, at most 50 distinct items; empty [lines] empties it.
+  /// Replaces the cart's items; the branch already chosen (if any) is left as it is.
+  /// `qty` is 1–99, at most 50 distinct items; an empty [lines] empties the cart **and clears its branch**.
   /// Prices are never sent: the server reads them from the live menu.
-  Future<Cart> replace({
-    required String branchId,
-    required Map<String, int> lines,
-  }) async => Cart.fromJson(
-    await _api.put(
-      '/cart',
-      body: {
-        'branchId': branchId,
-        'lines': [
-          for (final e in lines.entries)
-            if (e.value > 0) {'menuItemId': e.key, 'qty': e.value},
-        ],
-      },
-    ),
+  Future<Cart> replace({required Map<String, int> lines}) async =>
+      Cart.fromJson(
+        await _api.put(
+          '/cart',
+          body: {
+            'lines': [
+              for (final e in lines.entries)
+                if (e.value > 0) {'menuItemId': e.key, 'qty': e.value},
+            ],
+          },
+        ),
+      );
+
+  /// Chooses or changes the cart's branch without touching its items. The cart must already
+  /// have items (`CART_EMPTY` otherwise), and the branch must exist (`BRANCH_NOT_FOUND`).
+  /// A closed branch can be chosen: the returned `branch.isOpen` says so.
+  Future<Cart> setBranch(String branchId) async => Cart.fromJson(
+    await _api.put('/cart/branch', body: {'branchId': branchId}),
   );
 
   Future<Cart> clear() async => Cart.fromJson(await _api.delete('/cart'));

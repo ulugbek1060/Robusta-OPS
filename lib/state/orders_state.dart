@@ -6,9 +6,9 @@ import '../data/models/paged.dart';
 import 'providers.dart';
 import 'session.dart';
 
-/// The customer's tickets, newest first (first page of 50).
+/// The shopper's tickets, newest first (first page of 50).
 final ordersProvider = FutureProvider.autoDispose<Paged<Order>>((ref) {
-  ref.watch(sessionProvider.select((s) => s.profile?.id));
+  ref.watch(sessionProvider.select((s) => s.identity));
   return ref.watch(ordersRepositoryProvider).list(limit: 50);
 });
 

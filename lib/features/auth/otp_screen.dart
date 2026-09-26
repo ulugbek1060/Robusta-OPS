@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,11 +29,26 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   int _resendIn = 0;
   bool _busy = false;
   String? _error;
+  bool _devPrefilled = false;
+  bool _prefilling = false;
 
   @override
   void initState() {
     super.initState();
     _startCountdown(widget.initial.resendAfterSeconds);
+    _prefillDevCode(widget.initial.devCode);
+  }
+
+  /// Dev server only (`devCode` is absent in production). Debug builds only: this fills the
+  /// field but never taps Verify itself, so the real screen flow — the user pressing Verify —
+  /// is still what gets tested. `_prefilling` stops the fill from tripping the manual-entry
+  /// auto-verify in [onChanged] below. Never logged or persisted.
+  void _prefillDevCode(String? devCode) {
+    if (!kDebugMode || devCode == null) return;
+    _prefilling = true;
+    _code.text = devCode;
+    _prefilling = false;
+    setState(() => _devPrefilled = true);
   }
 
   void _startCountdown(int seconds) {
@@ -79,10 +95,15 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   Future<void> _resend() async {
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _devPrefilled = false;
+    });
     try {
       final r = await ref.read(authRepositoryProvider).requestOtp(widget.phone);
       _startCountdown(r.resendAfterSeconds);
+      _code.clear();
+      _prefillDevCode(r.devCode);
       if (mounted) showMessage(context, 'New code sent.');
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -119,7 +140,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             color: AppColors.forest,
           ).copyWith(letterSpacing: 10),
           onChanged: (v) {
-            setState(() => _error = null);
+            if (_prefilling) return;
+            setState(() {
+              _error = null;
+              _devPrefilled = false;
+            });
             if (v.length == 6) _verify();
           },
           decoration: const InputDecoration(
@@ -127,6 +152,16 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             hintText: '••••••',
           ),
         ),
+        if (_devPrefilled)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Center(
+              child: Text(
+                'Dev code (prefilled — debug build only)',
+                style: TextStyle(fontSize: 12, color: AppColors.forest),
+              ),
+            ),
+          ),
         ErrorLine(_error),
         const SizedBox(height: 24),
         PillButton(

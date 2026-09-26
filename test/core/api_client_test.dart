@@ -163,4 +163,87 @@ void main() {
     expect(e!.code, ApiCode.cartChanged);
     expect(e.cart!.removed.single.name, 'Cold Brew');
   });
+
+  test(
+    'SIGN_IN_REQUIRED keeps a guest token: it is good, just not enough',
+    () async {
+      final tokens = MemoryTokenStorage()..write('guest');
+      var signalled = false;
+      final api = _client(
+        _FakeAdapter(401, {
+          'error': 'Sign in to do that',
+          'code': 'SIGN_IN_REQUIRED',
+        }),
+        tokens,
+        on401: () => signalled = true,
+      );
+
+      ApiException? e;
+      try {
+        await api.get('/me');
+      } on ApiException catch (x) {
+        e = x;
+      }
+      expect(e!.code, ApiCode.signInRequired);
+      expect(await tokens.read(), 'guest');
+      expect(signalled, isFalse);
+    },
+  );
+
+  test(
+    'a 401 for a token that was already replaced leaves the new one alone',
+    () async {
+      final tokens = MemoryTokenStorage()..write('old');
+      var signalled = false;
+      final adapter = _SwapAdapter(tokens, swapTo: 'new');
+      final api = ApiClient(
+        tokens: tokens,
+        onUnauthorized: () => signalled = true,
+        dio: Dio(
+          BaseOptions(baseUrl: 'http://x/api/app', validateStatus: (_) => true),
+        )..httpClientAdapter = adapter,
+      );
+
+      await expectLater(api.get('/cart'), throwsA(isA<ApiException>()));
+      expect(await tokens.read(), 'new');
+      expect(signalled, isFalse);
+    },
+  );
+
+  test(
+    'OTP verify sends the stored guest token so its cart moves over',
+    () async {
+      final tokens = MemoryTokenStorage()..write('guest');
+      final adapter = _FakeAdapter(200, {'ok': true});
+      await _client(adapter, tokens).post('/auth/otp/verify');
+      expect(adapter.last!.headers['authorization'], 'Bearer guest');
+    },
+  );
+}
+
+/// Answers `401` after swapping the stored token, as a renewal would while a request is in flight.
+class _SwapAdapter implements HttpClientAdapter {
+  _SwapAdapter(this.tokens, {required this.swapTo});
+
+  final TokenStorage tokens;
+  final String swapTo;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    await tokens.write(swapTo);
+    return ResponseBody.fromString(
+      jsonEncode({'error': 'expired'}),
+      401,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

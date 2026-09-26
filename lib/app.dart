@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'features/auth/phone_screen.dart';
 import 'features/auth/profile_setup_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'state/app_state.dart';
+import 'state/push_state.dart';
 import 'state/session.dart';
 import 'theme/app_theme.dart';
 import 'widgets/common.dart';
@@ -37,6 +37,10 @@ class _AppGateState extends ConsumerState<AppGate> {
   void initState() {
     super.initState();
     Future.microtask(_boot);
+    // Independent of the session: guests get "order ready" pushes too, and the
+    // controller waits for a bearer token by itself. Nothing here can block or
+    // fail the bootstrap above.
+    ref.read(pushProvider.notifier).start();
   }
 
   Future<void> _boot() async {
@@ -50,11 +54,13 @@ class _AppGateState extends ConsumerState<AppGate> {
 
   @override
   Widget build(BuildContext context) {
-    // Signing out, or a 401 mid-session, must also close any screen pushed on top of the gate.
+    // Signing out, or a 401 mid-session, must also close any screen pushed on top of the gate,
+    // and fall back to a fresh guest token: the token is gone, so the status is `unknown` again.
     ref.listen(sessionProvider.select((s) => s.status), (prev, next) {
-      if (next != SessionStatus.signedIn) {
+      if (next == SessionStatus.unknown || next == SessionStatus.needsProfile) {
         Navigator.of(context).popUntil((r) => r.isFirst);
       }
+      if (next == SessionStatus.unknown) _boot();
     });
 
     final status = ref.watch(sessionProvider.select((s) => s.status));
@@ -66,8 +72,8 @@ class _AppGateState extends ConsumerState<AppGate> {
             ? ErrorRetry(error: _error!, onRetry: _boot)
             : const Center(child: BeanDot(size: 56)),
       ),
-      SessionStatus.signedOut =>
-        onboarded ? const PhoneScreen() : const OnboardingScreen(),
+      SessionStatus.guest =>
+        onboarded ? const MainShell() : const OnboardingScreen(),
       SessionStatus.needsProfile => const ProfileSetupScreen(),
       SessionStatus.signedIn => const MainShell(),
     };

@@ -3,27 +3,83 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../state/app_state.dart';
 import '../../state/cart_state.dart';
+import '../../state/push_state.dart';
 import '../../theme/app_theme.dart';
 import '../cart/cart_screen.dart';
 import '../favorites/favorites_screen.dart';
 import '../home/home_screen.dart';
+import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
 
 /// Bottom padding that lets tab content scroll clear of the floating nav.
 const kNavClearance = 110.0;
 
-class MainShell extends ConsumerWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final index = ref.watch(tabIndexProvider);
+  ConsumerState<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends ConsumerState<MainShell> {
+  late final PageController _pages = PageController(
+    initialPage: ref.read(tabIndexProvider),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // A tapped push may have cold-started the app, in which case the order was
+    // waiting long before this shell (and the session's token) existed.
+    Future.microtask(_openPushedOrder);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// Opens the order a push was tapped for. The shell is the first place with both
+  /// a navigator and a usable token, so the wait ends here.
+  Future<void> _openPushedOrder() async {
+    final orderId = ref.read(pendingOrderProvider.notifier).take();
+    if (orderId == null || !mounted) return;
+    // Already on that order's screen: it has been told to reload, so moving
+    // anything would only take the user somewhere they already are.
+    if (ref.read(visibleOrderProvider) == orderId) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(orderId: orderId)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(pendingOrderProvider, (_, orderId) {
+      if (orderId != null) _openPushedOrder();
+    });
+
+    // The floating nav (or anything else, e.g. "View cart") is the source of
+    // truth; this just slides the PageView to match whenever it changes.
+    ref.listen<int>(tabIndexProvider, (_, next) {
+      if (!_pages.hasClients) return;
+      if (_pages.page?.round() == next) return;
+      _pages.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    });
+
     return Scaffold(
       extendBody: true,
       body: Stack(
         children: [
-          IndexedStack(
-            index: index,
+          PageView(
+            controller: _pages,
+            // Tabs are switched from the nav bar only — swiping would fight
+            // the horizontal carousels and lists inside each tab.
+            physics: const NeverScrollableScrollPhysics(),
             children: const [
               HomeScreen(),
               CartScreen(),
@@ -135,12 +191,17 @@ class _NavItem extends StatelessWidget {
                     Icon(icon, size: 22, color: color),
                     if (selected) ...[
                       const SizedBox(width: 6),
-                      Text(
-                        label,
-                        style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
                         ),
                       ),
                     ],

@@ -7,8 +7,9 @@ import '../../widgets/common.dart';
 import 'auth_layout.dart';
 import 'otp_screen.dart';
 
-/// Step 2 of the flow: ask for a phone number and send the code.
+/// Step 7 of the flow (optional, any time): ask for a phone number and send the code.
 /// Signing in and registering are the same thing: the first verified number creates the account.
+/// Pushed on top of the app, so a guest can back out; their cart and orders come along on success.
 class PhoneScreen extends ConsumerStatefulWidget {
   const PhoneScreen({super.key});
 
@@ -58,9 +59,10 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      title: 'Welcome back',
+      showBack: true,
+      title: 'Sign in or sign up',
       subtitle:
-          'Enter your number and we will text you a code. New here? We will set you up.',
+          'Enter your number and we will text you a code. Your cart and orders come with you, and every order earns points.',
       children: [
         const FieldLabel('Phone'),
         TextField(

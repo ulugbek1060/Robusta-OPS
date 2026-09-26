@@ -6,6 +6,28 @@ import 'package:robustamobile/data/models/paged.dart';
 import 'package:robustamobile/data/models/profile.dart';
 
 void main() {
+  test('GuestSession and SessionInfo parse the guest endpoints', () {
+    final g = GuestSession.fromJson({
+      'token': 'eyJ',
+      'tokenType': 'Bearer',
+      'expiresIn': 2592000,
+      'kind': 'guest',
+      'guestId': '0b6f',
+    });
+    expect(g.token, 'eyJ');
+    expect(g.guestId, '0b6f');
+
+    final guest = SessionInfo.fromJson({'kind': 'guest'});
+    expect(guest.isGuest, isTrue);
+
+    final customer = SessionInfo.fromJson({
+      'kind': 'customer',
+      'profile': {'id': '1', 'phone': '998917778899', 'fullName': 'Aziza'},
+    });
+    expect(customer.isGuest, isFalse);
+    expect(customer.profile!.fullName, 'Aziza');
+  });
+
   test('AuthSession parses the verify response', () {
     final s = AuthSession.fromJson({
       'token': 'eyJ',
@@ -18,29 +40,39 @@ void main() {
         'phone': '998917778899',
         'fullName': '',
         'birthDate': null,
-        'gender': null,
-        'email': null,
-        'preferredBranchId': null,
         'profileComplete': false,
         'createdAt': '2026-09-20T00:00:00Z',
       },
     });
     expect(s.isNewUser, isTrue);
     expect(s.profileComplete, isFalse);
-    expect(s.profile.gender, isNull);
+    expect(s.profile.birthDate, isNull);
   });
 
-  test('ProfileInput omits unset optional fields', () {
-    expect(const ProfileInput(fullName: 'Aziza Karimova').toJson(), {
-      'fullName': 'Aziza Karimova',
+  test('OtpRequestResult carries devCode only when the server sends it', () {
+    final dev = OtpRequestResult.fromJson({
+      'ok': true,
+      'expiresInSeconds': 120,
+      'resendAfterSeconds': 60,
+      'devCode': '163549',
     });
+    expect(dev.devCode, '163549');
+
+    final prod = OtpRequestResult.fromJson({
+      'ok': true,
+      'expiresInSeconds': 120,
+      'resendAfterSeconds': 60,
+    });
+    expect(prod.devCode, isNull);
+  });
+
+  test('ProfileInput sends fullName and birthDate, both required', () {
     expect(
       const ProfileInput(
-        fullName: 'A B',
-        gender: Gender.female,
+        fullName: 'Aziza Karimova',
         birthDate: '1998-05-14',
       ).toJson(),
-      {'fullName': 'A B', 'birthDate': '1998-05-14', 'gender': 'female'},
+      {'fullName': 'Aziza Karimova', 'birthDate': '1998-05-14'},
     );
   });
 
@@ -109,6 +141,48 @@ void main() {
     expect(c.itemCount, 2);
     expect(c.qtyOf('flat-white'), 2);
     expect(c.removed.single.reason, RemovedReason.notFound);
+  });
+
+  test('Cart.branch and canOrder — docs/mobile-cart-branch.md', () {
+    final lines = [
+      {
+        'menuItemId': 'flat-white',
+        'name': 'Flat White',
+        'price': 4.75,
+        'qty': 1,
+        'lineTotal': 4.75,
+        'imageUrl': '',
+      },
+    ];
+    Map<String, dynamic> cartJson({Map<String, dynamic>? branch}) => {
+      'branchId': branch?['id'],
+      'branch': branch,
+      'lines': lines,
+      'total': 4.75,
+      'removed': [],
+    };
+    const branch = {
+      'id': 'old-town',
+      'name': 'Old Town',
+      'address': 'Mill Lane 1',
+      'opensAt': '08:00',
+      'closesAt': '22:00',
+      'isOpen': false,
+    };
+
+    // No branch chosen yet: nothing to order against.
+    final noBranch = Cart.fromJson(cartJson());
+    expect(noBranch.branch, isNull);
+    expect(noBranch.canOrder, isFalse);
+
+    // Chosen, but closed: still cannot order.
+    final closed = Cart.fromJson(cartJson(branch: branch));
+    expect(closed.branch!.name, 'Old Town');
+    expect(closed.canOrder, isFalse);
+
+    // Open: ready to order.
+    final open = Cart.fromJson(cartJson(branch: {...branch, 'isOpen': true}));
+    expect(open.canOrder, isTrue);
   });
 
   test('OrderStatus.parse maps the wire values', () {

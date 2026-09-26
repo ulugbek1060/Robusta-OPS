@@ -14,6 +14,15 @@ abstract final class AppColors {
   static const line = Color(0xFFE2D9C3);
   static const tan = Color(0xFFD9C6A5);
   static const bean = Color(0xFFBC8A5A);
+
+  /// Rotating pastel washes behind a drink photo on the home screen's
+  /// hero and grid cards, cycled by position.
+  static const cardTints = [
+    Color(0xFFDFEBCB), // sage
+    Color(0xFFF0E2C9), // warm tan
+    Color(0xFFE7DCC9), // taupe
+    Color(0xFFE7E7D6), // soft moss
+  ];
 }
 
 /// Fraunces, heavy: headings, prices and the wordmark.

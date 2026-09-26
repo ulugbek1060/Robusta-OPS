@@ -1,10 +1,11 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/menu.dart';
 import '../../data/models/order.dart';
 import '../../state/app_state.dart';
-import '../../state/branch_state.dart';
 import '../../state/cart_state.dart';
 import '../../state/orders_state.dart';
 import '../../state/session.dart';
@@ -121,7 +122,7 @@ class HomeScreen extends ConsumerWidget {
     return [
       SliverToBoxAdapter(
         child: SizedBox(
-          height: 44,
+          height: 52,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -142,25 +143,15 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
       if (browsing && items.isNotEmpty) ...[
-        const SliverToBoxAdapter(child: _SectionTitle("This week's pour")),
-        SliverToBoxAdapter(
-          child: SizedBox(
-            height: 214,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: items.length.clamp(0, 6),
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (_, i) => _FeaturedCard(item: items[i]),
-            ),
-          ),
-        ),
+        const SliverToBoxAdapter(child: _SectionTitle('Top picks')),
+        SliverToBoxAdapter(child: _HeroPager(items: items.take(6).toList())),
       ],
       SliverToBoxAdapter(
-        child: _SectionTitle(
-          query.trim().isNotEmpty
+        child: _ListHeader(
+          title: query.trim().isNotEmpty
               ? 'Results'
               : (category?.label ?? 'All drinks'),
+          itemCount: filtered.length,
         ),
       ),
       if (filtered.isEmpty)
@@ -176,22 +167,15 @@ class HomeScreen extends ConsumerWidget {
           ),
         )
       else
-        SliverList.separated(
-          itemCount: filtered.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (_, i) => Padding(
+        SliverToBoxAdapter(
+          child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _DrinkTile(item: filtered[i]),
+            child: _DrinkBento(items: filtered),
           ),
         ),
       const SliverToBoxAdapter(child: SizedBox(height: kNavClearance)),
     ];
   }
-}
-
-String _greeting() {
-  final h = DateTime.now().hour;
-  return h < 12 ? 'Good morning' : (h < 18 ? 'Good afternoon' : 'Good evening');
 }
 
 String initials(String name) {
@@ -225,18 +209,25 @@ class _Header extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _greeting(),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 14),
+                const Text(
+                  'Hello,',
+                  style: TextStyle(color: AppColors.muted, fontSize: 20),
                 ),
-                Text(first.isEmpty ? 'Welcome' : first, style: display(34)),
+                Text(first.isEmpty ? 'Welcome' : first, style: display(28)),
               ],
             ),
           ),
+          RoundIconButton(
+            icon: Icons.notifications_none_rounded,
+            onTap: () => showMessage(context, 'No new notifications'),
+            color: AppColors.ink,
+            size: 52,
+          ),
+          const SizedBox(width: 10),
           GestureDetector(
             onTap: () => ref.read(tabIndexProvider.notifier).go(3),
             child: CircleAvatar(
-              radius: 24,
+              radius: 26,
               backgroundColor: AppColors.sage,
               child: Text(
                 initials(name),
@@ -253,79 +244,76 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// The hero card: which branch orders go to. (The design's rewards card has no API behind it.)
+/// The hero card: which branch the cart's order goes to. Hidden until something is in the cart —
+/// the branch is now chosen on the cart screen, not before browsing (docs/mobile-cart-branch.md).
+/// (The design's rewards card has no API behind it.)
 class _BranchCard extends ConsumerWidget {
   const _BranchCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final branch = ref.watch(currentBranchProvider);
+    final cart = ref.watch(cartProvider).value;
+    if (cart == null || cart.lines.isEmpty) return const SizedBox.shrink();
+    final b = cart.branch;
 
-    final Widget body = branch.when(
-      loading: () => const SizedBox(
-        height: 120,
-        child: Center(child: CircularProgressIndicator(color: AppColors.cream)),
-      ),
-      error: (e, _) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Text(
-          errorText(e),
-          style: const TextStyle(color: AppColors.cream),
-        ),
-      ),
-      data: (b) => b == null
-          ? const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                'No branches are open for orders right now.',
-                style: TextStyle(color: AppColors.cream),
+    final Widget body = b == null
+        ? Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Choose a pickup branch for your order',
+                  style: display(20, color: AppColors.cream),
+                ),
               ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'PICKUP AT',
-                  style: overline(
-                    color: AppColors.cream.withValues(alpha: 0.7),
+              const SizedBox(width: 12),
+              _GlassButton(
+                label: 'Choose',
+                onTap: () => showBranchSheet(context),
+              ),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'PICKUP AT',
+                style: overline(color: AppColors.cream.withValues(alpha: 0.7)),
+              ),
+              const SizedBox(height: 6),
+              Text(b.name, style: display(28, color: AppColors.cream)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: b.isOpen
+                          ? const Color(0xFF9BE3A8)
+                          : AppColors.terracotta,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(b.name, style: display(28, color: AppColors.cream)),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: b.isOpen
-                            ? const Color(0xFF9BE3A8)
-                            : AppColors.terracotta,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      b.isOpen
+                          ? 'Open · until ${b.closesAt}'
+                          : 'Closed · opens ${b.opensAt}',
+                      style: TextStyle(
+                        color: AppColors.cream.withValues(alpha: 0.85),
+                        fontSize: 14,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        b.isOpen
-                            ? 'Open · until ${b.closesAt}'
-                            : 'Closed · opens ${b.opensAt}',
-                        style: TextStyle(
-                          color: AppColors.cream.withValues(alpha: 0.85),
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                    _GlassButton(
-                      label: 'Change',
-                      onTap: () => showBranchSheet(context),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-    );
+                  ),
+                  _GlassButton(
+                    label: 'Change',
+                    onTap: () => showBranchSheet(context),
+                  ),
+                ],
+              ),
+            ],
+          );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -464,7 +452,7 @@ class _SearchField extends ConsumerWidget {
       onChanged: ref.read(menuSearchProvider.notifier).set,
       textInputAction: TextInputAction.search,
       decoration: const InputDecoration(
-        hintText: 'Search the menu',
+        hintText: 'Search...',
         prefixIcon: Icon(Icons.search_rounded, color: AppColors.muted),
         prefixIconConstraints: BoxConstraints(minWidth: 52),
         contentPadding: EdgeInsets.symmetric(vertical: 16),
@@ -486,22 +474,21 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
+    padding: const EdgeInsets.only(right: 10),
     child: Material(
-      color: selected ? AppColors.forest : Colors.transparent,
-      shape: StadiumBorder(
-        side: BorderSide(color: selected ? AppColors.forest : AppColors.line),
-      ),
+      color: selected ? AppColors.forest : AppColors.card,
+      shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Center(
             child: Text(
               label,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
+                fontSize: 15,
                 color: selected ? AppColors.cream : AppColors.ink,
               ),
             ),
@@ -524,161 +511,417 @@ class _SectionTitle extends StatelessWidget {
   );
 }
 
-class _FeaturedCard extends StatelessWidget {
-  const _FeaturedCard({required this.item});
+/// Section title paired with a result count and a (stubbed) filter button —
+/// the design's "N items" pill next to the grid.
+class _ListHeader extends StatelessWidget {
+  const _ListHeader({required this.title, required this.itemCount});
 
-  final MenuItem item;
+  final String title;
+  final int itemCount;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 176,
-    child: Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () => openItem(context, item),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: 112,
-                width: double.infinity,
-                child: CoffeeThumb(
-                  imageUrl: item.imageUrl,
-                  category: item.category,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+    child: Row(
+      children: [
+        Expanded(child: Text(title, style: display(22))),
+        Material(
+          color: AppColors.card,
+          shape: const StadiumBorder(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$itemCount ${itemCount == 1 ? 'item' : 'items'}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                    color: AppColors.ink,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
-                    Text(
-                      menuSubtitle(item),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      money(item.price),
-                      style: const TextStyle(
-                        color: AppColors.green,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: 6),
+                RoundIconButton(
+                  icon: Icons.tune_rounded,
+                  onTap: () => showMessage(context, 'Filters coming soon'),
+                  color: AppColors.ink,
+                  size: 36,
+                  iconSize: 16,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+      ],
+    ),
+  );
+}
+
+/// A round, translucent, blurred-glass button — the favourite heart on the
+/// hero and grid cards.
+class _GlassIconButton extends StatelessWidget {
+  const _GlassIconButton({
+    required this.icon,
+    required this.onTap,
+    this.color = AppColors.ink,
+    this.size = 34,
+    this.iconSize = 16,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final Color color;
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.card.withValues(alpha: 0.92),
+    shape: const CircleBorder(),
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Icon(icon, size: iconSize, color: color),
       ),
     ),
   );
 }
 
-class _DrinkTile extends ConsumerWidget {
-  const _DrinkTile({required this.item});
+/// The frosted price + add-to-cart bar along a card's bottom edge.
+class _PriceAddBar extends StatelessWidget {
+  const _PriceAddBar({
+    required this.price,
+    required this.onAdd,
+    this.compact = false,
+  });
+
+  final String price;
+  final VoidCallback onAdd;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final addSize = compact ? 36.0 : 52.0;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(compact ? 12 : 18, 5, 5, 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  price,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: compact ? 13.5 : 16,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+              Material(
+                color: AppColors.forest,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onAdd,
+                  child: SizedBox(
+                    width: addSize,
+                    height: addSize,
+                    child: Icon(
+                      Icons.shopping_bag_rounded,
+                      color: AppColors.cream,
+                      size: compact ? 16 : 22,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The "Top picks" section: one full-width card per page, swiped rather than
+/// scrolled, with dot indicators below like the design's onboarding pager.
+class _HeroPager extends StatefulWidget {
+  const _HeroPager({required this.items});
+
+  final List<MenuItem> items;
+
+  @override
+  State<_HeroPager> createState() => _HeroPagerState();
+}
+
+class _HeroPagerState extends State<_HeroPager> {
+  final _controller = PageController(viewportFraction: 0.86);
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Distance of page [i] from whatever the controller is currently
+  /// settled or dragged to — 0 when centred, growing as it slides off.
+  double _distance(int i) {
+    if (!_controller.hasClients || !_controller.position.hasContentDimensions) {
+      return (i - _page).toDouble();
+    }
+    return (i - (_controller.page ?? _page.toDouble()));
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      SizedBox(
+        height: 372,
+        child: PageView.builder(
+          controller: _controller,
+          itemCount: widget.items.length,
+          onPageChanged: (i) => setState(() => _page = i),
+          itemBuilder: (_, i) => AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              final d = _distance(i).abs().clamp(0.0, 1.0);
+              final scale = 1 - (d * 0.22);
+              return Transform.scale(
+                scale: scale,
+                child: Opacity(opacity: 1 - (d * 0.55), child: child),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: _HeroCard(item: widget.items[i]),
+            ),
+          ),
+        ),
+      ),
+      if (widget.items.length > 1) ...[
+        const SizedBox(height: 14),
+        _PageDots(count: widget.items.length, index: _page),
+      ],
+    ],
+  );
+}
+
+class _PageDots extends StatelessWidget {
+  const _PageDots({required this.count, required this.index});
+
+  final int count;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      for (var i = 0; i < count; i++)
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          width: i == index ? 22 : 8,
+          height: 8,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: i == index ? AppColors.forest : AppColors.line,
+          ),
+        ),
+    ],
+  );
+}
+
+/// A full-width drink card, one per page of the "Top picks" pager.
+class _HeroCard extends ConsumerWidget {
+  const _HeroCard({required this.item});
 
   final MenuItem item;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final inCart = ref.watch(
-      cartProvider.select((c) => c.value?.qtyOf(item.id) ?? 0),
+    final isFav = ref.watch(
+      favoritesProvider.select((s) => s.contains(item.id)),
     );
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => openItem(context, item),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            children: [
-              CoffeeThumb(
-                imageUrl: item.imageUrl,
-                category: item.category,
-                size: 60,
-                radius: 16,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
-                    Text(
-                      menuSubtitle(item),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                money(item.price),
-                style: const TextStyle(
-                  color: AppColors.green,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Badge(
-                isLabelVisible: inCart > 0,
-                label: Text('$inCart'),
-                backgroundColor: AppColors.terracotta,
-                child: Material(
-                  color: AppColors.green,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => quickAdd(context, ref, item),
-                    child: const SizedBox(
-                      width: 38,
-                      height: 38,
-                      child: Icon(Icons.add, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-            ],
-          ),
-        ),
+    final tint = AppColors.cardTints[item.id.hashCode % 4];
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(32),
       ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -10,
+            bottom: 76,
+            width: 226,
+            height: 262,
+            child: CoffeeThumb(
+              imageUrl: item.imageUrl,
+              category: item.category,
+            ),
+          ),
+          Positioned(
+            top: 30,
+            left: 24,
+            right: 150,
+            child: GestureDetector(
+              onTap: () => openItem(context, item),
+              child: Text(
+                item.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: display(32, height: 1.02),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 24,
+            right: 18,
+            child: _GlassIconButton(
+              icon: isFav
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: isFav ? AppColors.terracotta : AppColors.ink,
+              size: 44,
+              iconSize: 20,
+              onTap: () => ref.read(favoritesProvider.notifier).toggle(item.id),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: _PriceAddBar(
+              price: money(item.price),
+              onAdd: () => quickAdd(context, ref, item),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A smaller card inside the two-column bento grid below the carousel.
+class _GridCard extends ConsumerWidget {
+  const _GridCard({required this.item, required this.height, this.tint});
+
+  final MenuItem item;
+  final double height;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isFav = ref.watch(
+      favoritesProvider.select((s) => s.contains(item.id)),
+    );
+
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: tint ?? AppColors.cardTints[item.id.hashCode % 4],
+        borderRadius: BorderRadius.circular(26),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -8,
+            bottom: 46,
+            width: 104,
+            height: 132,
+            child: CoffeeThumb(
+              imageUrl: item.imageUrl,
+              category: item.category,
+            ),
+          ),
+          Positioned(
+            top: 16,
+            left: 16,
+            right: 74,
+            child: GestureDetector(
+              onTap: () => openItem(context, item),
+              child: Text(
+                item.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: display(17, height: 1.08),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 12,
+            right: 10,
+            child: _GlassIconButton(
+              icon: isFav
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: isFav ? AppColors.terracotta : AppColors.ink,
+              onTap: () => ref.read(favoritesProvider.notifier).toggle(item.id),
+            ),
+          ),
+          Positioned(
+            left: 10,
+            right: 10,
+            bottom: 10,
+            child: _PriceAddBar(
+              price: money(item.price),
+              onAdd: () => quickAdd(context, ref, item),
+              compact: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Two hand-built columns rather than a grid — like the source design, so
+/// neighbouring cards can carry different heights and read as a bento box.
+class _DrinkBento extends StatelessWidget {
+  const _DrinkBento({required this.items});
+
+  final List<MenuItem> items;
+
+  static const _heights = [246.0, 224.0, 256.0, 232.0];
+
+  @override
+  Widget build(BuildContext context) {
+    final left = <Widget>[];
+    final right = <Widget>[];
+    for (var i = 0; i < items.length; i++) {
+      final card = _GridCard(
+        item: items[i],
+        height: _heights[i % _heights.length],
+        tint: AppColors.cardTints[i % AppColors.cardTints.length],
+      );
+      final column = i.isEven ? left : right;
+      if (column.isNotEmpty) column.add(const SizedBox(height: 14));
+      column.add(card);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Column(children: left)),
+        const SizedBox(width: 14),
+        Expanded(child: Column(children: right)),
+      ],
     );
   }
 }
