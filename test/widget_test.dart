@@ -198,6 +198,31 @@ void main() {
     await tester.pump(const Duration(seconds: 13));
   });
 
+  testWidgets('tapping a card flies its cup into the detail page', (
+    tester,
+  ) async {
+    final tokens = MemoryTokenStorage()..write('tok');
+    await pumpApp(
+      tester,
+      tokens: tokens,
+      api: FakeApi(),
+      prefs: {'onboarded': true},
+    );
+
+    // The top pick's card, away from its heart and + buttons.
+    final pick = find.byWidgetPredicate(
+      (w) => w is Hero && '${w.tag}'.startsWith('pick-'),
+    );
+    await tester.tap(pick.first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Mid-flight, the cup rides in the overlay between the two pages.
+    expect(find.byType(Hero), findsWidgets);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add to order · \$4.75'), findsOneWidget);
+  });
+
   testWidgets('signed in: home shows the branch and menu; + adds to the cart', (
     tester,
   ) async {

@@ -43,9 +43,18 @@ Future<void> quickAdd(
   }
 }
 
-void openItem(BuildContext context, MenuItem item) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => ItemDetailScreen(item: item)));
+/// Opens [item]'s detail. Pass the [heroTag] the card wrapped its cup in to
+/// fly it across, and the card's [tint] so the page picks up the same colour.
+void openItem(
+  BuildContext context,
+  MenuItem item, {
+  String? heroTag,
+  Color? tint,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => ItemDetailScreen(item: item, heroTag: heroTag, tint: tint),
+  ),
+);
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -757,31 +766,36 @@ class _HeroCard extends ConsumerWidget {
     );
     final tint = AppColors.cardTints[item.id.hashCode % 4];
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: tint,
-        borderRadius: BorderRadius.circular(32),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            right: -10,
-            bottom: 76,
-            width: 226,
-            height: 262,
-            child: CoffeeThumb(
-              imageUrl: item.imageUrl,
-              category: item.category,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () =>
+          openItem(context, item, heroTag: 'pick-${item.id}', tint: tint),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: tint,
+          borderRadius: BorderRadius.circular(32),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            Positioned(
+              right: -10,
+              bottom: 76,
+              width: 226,
+              height: 262,
+              child: Hero(
+                tag: 'pick-${item.id}',
+                child: CoffeeThumb(
+                  imageUrl: item.imageUrl,
+                  category: item.category,
+                ),
+              ),
             ),
-          ),
-          Positioned(
-            top: 30,
-            left: 24,
-            right: 150,
-            child: GestureDetector(
-              onTap: () => openItem(context, item),
+            Positioned(
+              top: 30,
+              left: 24,
+              right: 150,
               child: Text(
                 item.name,
                 maxLines: 2,
@@ -789,30 +803,31 @@ class _HeroCard extends ConsumerWidget {
                 style: display(32, height: 1.02),
               ),
             ),
-          ),
-          Positioned(
-            top: 24,
-            right: 18,
-            child: _GlassIconButton(
-              icon: isFav
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              color: isFav ? AppColors.terracotta : AppColors.ink,
-              size: 44,
-              iconSize: 20,
-              onTap: () => ref.read(favoritesProvider.notifier).toggle(item.id),
+            Positioned(
+              top: 24,
+              right: 18,
+              child: _GlassIconButton(
+                icon: isFav
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                color: isFav ? AppColors.terracotta : AppColors.ink,
+                size: 44,
+                iconSize: 20,
+                onTap: () =>
+                    ref.read(favoritesProvider.notifier).toggle(item.id),
+              ),
             ),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
-            child: _PriceAddBar(
-              price: money(item.price),
-              onAdd: () => quickAdd(context, ref, item),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: _PriceAddBar(
+                price: money(item.price),
+                onAdd: () => quickAdd(context, ref, item),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -832,31 +847,40 @@ class _GridCard extends ConsumerWidget {
       favoritesProvider.select((s) => s.contains(item.id)),
     );
 
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: tint ?? AppColors.cardTints[item.id.hashCode % 4],
-        borderRadius: BorderRadius.circular(26),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => openItem(
+        context,
+        item,
+        heroTag: 'grid-${item.id}',
+        tint: tint ?? AppColors.cardTints[item.id.hashCode % 4],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          Positioned(
-            right: -8,
-            bottom: 46,
-            width: 104,
-            height: 132,
-            child: CoffeeThumb(
-              imageUrl: item.imageUrl,
-              category: item.category,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: tint ?? AppColors.cardTints[item.id.hashCode % 4],
+          borderRadius: BorderRadius.circular(26),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            Positioned(
+              right: -8,
+              bottom: 46,
+              width: 104,
+              height: 132,
+              child: Hero(
+                tag: 'grid-${item.id}',
+                child: CoffeeThumb(
+                  imageUrl: item.imageUrl,
+                  category: item.category,
+                ),
+              ),
             ),
-          ),
-          Positioned(
-            top: 16,
-            left: 16,
-            right: 74,
-            child: GestureDetector(
-              onTap: () => openItem(context, item),
+            Positioned(
+              top: 16,
+              left: 16,
+              right: 74,
               child: Text(
                 item.name,
                 maxLines: 2,
@@ -864,29 +888,30 @@ class _GridCard extends ConsumerWidget {
                 style: display(17, height: 1.08),
               ),
             ),
-          ),
-          Positioned(
-            top: 12,
-            right: 10,
-            child: _GlassIconButton(
-              icon: isFav
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              color: isFav ? AppColors.terracotta : AppColors.ink,
-              onTap: () => ref.read(favoritesProvider.notifier).toggle(item.id),
+            Positioned(
+              top: 12,
+              right: 10,
+              child: _GlassIconButton(
+                icon: isFav
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                color: isFav ? AppColors.terracotta : AppColors.ink,
+                onTap: () =>
+                    ref.read(favoritesProvider.notifier).toggle(item.id),
+              ),
             ),
-          ),
-          Positioned(
-            left: 10,
-            right: 10,
-            bottom: 10,
-            child: _PriceAddBar(
-              price: money(item.price),
-              onAdd: () => quickAdd(context, ref, item),
-              compact: true,
+            Positioned(
+              left: 10,
+              right: 10,
+              bottom: 10,
+              child: _PriceAddBar(
+                price: money(item.price),
+                onAdd: () => quickAdd(context, ref, item),
+                compact: true,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

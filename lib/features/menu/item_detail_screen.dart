@@ -11,9 +11,20 @@ import '../../widgets/common.dart';
 /// so this shows what the menu really carries: roast, origin, caffeine, calories, prep time
 /// and ingredients.
 class ItemDetailScreen extends ConsumerStatefulWidget {
-  const ItemDetailScreen({super.key, required this.item});
+  const ItemDetailScreen({
+    super.key,
+    required this.item,
+    this.heroTag,
+    this.tint,
+  });
 
   final MenuItem item;
+
+  /// The tag the opening card wrapped its cup in, so the cup flies here.
+  final String? heroTag;
+
+  /// The opening card's colour; the header wears it so the two read as one.
+  final Color? tint;
 
   @override
   ConsumerState<ItemDetailScreen> createState() => _ItemDetailScreenState();
@@ -50,6 +61,12 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     }
   }
 
+  Widget _cup(MenuItem item) {
+    final cup = CoffeeThumb(imageUrl: item.imageUrl, category: item.category);
+    final tag = widget.heroTag;
+    return tag == null ? cup : Hero(tag: tag, child: cup);
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
@@ -70,16 +87,31 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
           ListView(
             padding: EdgeInsets.zero,
             children: [
-              SizedBox(
-                height: 320,
+              Container(
+                height: MediaQuery.paddingOf(context).top + 440,
+                decoration: BoxDecoration(
+                  color:
+                      widget.tint ?? AppColors.cardTints[item.id.hashCode % 4],
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(40),
+                  ),
+                ),
                 child: Stack(
-                  fit: StackFit.expand,
                   children: [
-                    CoffeeThumb(
-                      imageUrl: item.imageUrl,
-                      category: item.category,
-                      radius: 0,
-                    ).clipBottom(36),
+                    // Same proportions as the "Top picks" card's cup, only
+                    // larger, so the hero flight is a clean scale-up.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 16,
+                      child: Center(
+                        child: SizedBox(
+                          width: 310,
+                          height: 360,
+                          child: _cup(item),
+                        ),
+                      ),
+                    ),
                     Positioned(
                       top: MediaQuery.paddingOf(context).top + 8,
                       left: 20,
@@ -253,14 +285,6 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
       ),
     );
   }
-}
-
-extension on Widget {
-  /// Rounds only the bottom corners, like the design's hero image.
-  Widget clipBottom(double r) => ClipRRect(
-    borderRadius: BorderRadius.vertical(bottom: Radius.circular(r)),
-    child: this,
-  );
 }
 
 class _FactTile extends StatelessWidget {
