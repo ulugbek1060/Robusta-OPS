@@ -398,6 +398,7 @@ class _ActiveOrder extends ConsumerWidget {
         .firstOrNull;
     if (active == null) return const SizedBox.shrink();
     final ready = active.status == OrderStatus.ready;
+    final waiting = active.status == OrderStatus.pending;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -416,7 +417,11 @@ class _ActiveOrder extends ConsumerWidget {
             child: Row(
               children: [
                 Icon(
-                  ready ? Icons.check_circle_rounded : Icons.local_cafe_rounded,
+                  ready
+                      ? Icons.check_circle_rounded
+                      : waiting
+                      ? Icons.hourglass_top_rounded
+                      : Icons.local_cafe_rounded,
                   color: ready ? AppColors.green : AppColors.terracotta,
                 ),
                 const SizedBox(width: 12),
@@ -425,7 +430,11 @@ class _ActiveOrder extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        ready ? 'Ready for pickup' : 'Being prepared',
+                        ready
+                            ? 'Ready for pickup'
+                            : waiting
+                            ? 'Waiting for café'
+                            : 'Being prepared',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,

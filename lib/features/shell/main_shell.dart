@@ -5,6 +5,7 @@ import '../../state/app_state.dart';
 import '../../state/cart_state.dart';
 import '../../state/push_state.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
 import '../cart/cart_screen.dart';
 import '../favorites/favorites_screen.dart';
 import '../home/home_screen.dart';
@@ -49,7 +50,9 @@ class _MainShellState extends ConsumerState<MainShell> {
     // anything would only take the user somewhere they already are.
     if (ref.read(visibleOrderProvider) == orderId) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => OrderDetailScreen(orderId: orderId)),
+      MaterialPageRoute<void>(
+        builder: (_) => OrderDetailScreen(orderId: orderId),
+      ),
     );
   }
 
@@ -57,6 +60,19 @@ class _MainShellState extends ConsumerState<MainShell> {
   Widget build(BuildContext context) {
     ref.listen(pendingOrderProvider, (_, orderId) {
       if (orderId != null) _openPushedOrder();
+    });
+
+    // Over whatever screen is on top: the messenger belongs to the whole app.
+    ref.listen(orderBannerProvider, (_, push) {
+      if (push == null) return;
+      ref.read(orderBannerProvider.notifier).take();
+      showMessage(
+        context,
+        push.body ?? 'The café could not accept order #${push.orderId}.',
+        actionLabel: 'View',
+        onAction: () =>
+            ref.read(pendingOrderProvider.notifier).set(push.orderId),
+      );
     });
 
     // The floating nav (or anything else, e.g. "View cart") is the source of

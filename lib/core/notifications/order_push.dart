@@ -1,10 +1,13 @@
-/// The `data` payload of an "order ready" push, from docs/mobile-push-notifications.md:
-/// `{ type: order_status, orderId, status, branchId }`. FCM data values are always strings.
+/// The `data` payload of an order push, from docs/mobile-push-notifications.md:
+/// `{ type: order_status, orderId, status, branchId }`, plus `cancelReason` when the
+/// café declined the order or let it time out (docs/mobile-order-acceptance.md).
+/// FCM data values are always strings.
 class OrderPush {
   const OrderPush({
     required this.orderId,
     this.status,
     this.branchId,
+    this.cancelReason,
     this.title,
     this.body,
   });
@@ -18,6 +21,15 @@ class OrderPush {
   /// read the real status from `GET /orders/:id`; a push can be late or lost.
   final String? status;
   final String? branchId;
+
+  /// `declined` or `timeout` on a "not accepted" push; `null` on a "ready" one.
+  final String? cancelReason;
+
+  /// The café did not take the order. Shown as an in-app banner while the app is
+  /// open, rather than as a notification.
+  bool get notAccepted =>
+      status == 'cancelled' &&
+      (cancelReason == 'declined' || cancelReason == 'timeout');
 
   /// From the `notification` block, for the notification the app shows itself
   /// while it is in the foreground.
@@ -41,6 +53,7 @@ class OrderPush {
       orderId: id,
       status: _string(data['status']),
       branchId: _string(data['branchId']),
+      cancelReason: _string(data['cancelReason']),
       title: title,
       body: body,
     );

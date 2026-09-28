@@ -64,7 +64,8 @@ class PushController extends Notifier<PushState> {
 
   /// Every status but [SessionStatus.unknown] holds a bearer token — including
   /// `needsProfile`, which `PUT /push/token` accepts (it is not a shopping call).
-  static bool _hasToken(SessionStatus status) => status != SessionStatus.unknown;
+  static bool _hasToken(SessionStatus status) =>
+      status != SessionStatus.unknown;
 
   /// Only these two reach the server; anything else (a desktop or web build, a
   /// test) has no push to register.
@@ -163,11 +164,13 @@ class PushController extends Notifier<PushState> {
     if (!_hasToken(ref.read(sessionProvider).status)) return;
 
     try {
-      await ref.read(pushRepositoryProvider).register(
-        deviceId: deviceId(ref.read(prefsProvider)),
-        token: token,
-        platform: platform,
-      );
+      await ref
+          .read(pushRepositoryProvider)
+          .register(
+            deviceId: deviceId(ref.read(prefsProvider)),
+            token: token,
+            platform: platform,
+          );
       state = state.copyWith(registered: true);
     } on ApiException catch (e) {
       // Nothing for the user to do or see: the next launch, the next token, or the
@@ -200,7 +203,14 @@ class PushController extends Notifier<PushState> {
     // The screen for that order is already on top and has just been told to
     // reload: a notification over it would say nothing new.
     if (ref.read(visibleOrderProvider) == push.orderId) return;
-    if (state.enabled) ref.read(notificationServiceProvider).show(push);
+    if (!state.enabled) return;
+    // "Not accepted" wants the customer back in the app they are already using,
+    // so it is a banner there; "ready" is a notification they can act on later.
+    if (push.notAccepted) {
+      ref.read(orderBannerProvider.notifier).show(push);
+    } else {
+      ref.read(notificationServiceProvider).show(push);
+    }
   }
 
   /// A tapped push. The shell opens the order once it is mounted and the session
@@ -231,6 +241,25 @@ class PendingOrder extends Notifier<String?> {
 
 final pendingOrderProvider = NotifierProvider<PendingOrder, String?>(
   PendingOrder.new,
+);
+
+/// A foreground push for the shell to show as an in-app banner; tapping it opens
+/// the order. Cleared by whoever shows it.
+class OrderBanner extends Notifier<OrderPush?> {
+  @override
+  OrderPush? build() => null;
+
+  void show(OrderPush push) => state = push;
+
+  OrderPush? take() {
+    final push = state;
+    state = null;
+    return push;
+  }
+}
+
+final orderBannerProvider = NotifierProvider<OrderBanner, OrderPush?>(
+  OrderBanner.new,
 );
 
 /// The order whose screen is on top, if any: a foreground push for that same order

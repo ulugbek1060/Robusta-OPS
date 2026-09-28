@@ -188,5 +188,41 @@ void main() {
   test('OrderStatus.parse maps the wire values', () {
     expect(OrderStatus.parse('new'), OrderStatus.newOrder);
     expect(OrderStatus.parse('cancelled').isFinal, isTrue);
+    expect(OrderStatus.parse('pending'), OrderStatus.pending);
+    expect(OrderStatus.pending.isFinal, isFalse);
+  });
+
+  test('Order acceptance fields — docs/mobile-order-acceptance.md', () {
+    Order parse(Map<String, dynamic> extra) => Order.fromJson({
+      'id': 1271,
+      'branchId': 'mill-lane',
+      'branchName': 'Mill Lane',
+      'lines': [],
+      'total': 9.5,
+      ...extra,
+    });
+
+    final pending = parse({
+      'status': 'pending',
+      'acceptBy': '2026-09-28T18:04:07.960Z',
+      'acceptedAt': null,
+      'cancelReason': null,
+    });
+    expect(pending.status, OrderStatus.pending);
+    expect(pending.acceptBy, DateTime.utc(2026, 9, 28, 18, 4, 7, 960));
+    expect(pending.notAccepted, isFalse);
+
+    for (final reason in ['declined', 'timeout']) {
+      expect(
+        parse({'status': 'cancelled', 'cancelReason': reason}).notAccepted,
+        isTrue,
+      );
+    }
+    // Cancelled after being accepted, or an old order without a reason.
+    expect(
+      parse({'status': 'cancelled', 'cancelReason': 'staff'}).notAccepted,
+      isFalse,
+    );
+    expect(parse({'status': 'cancelled'}).cancelReason, isNull);
   });
 }

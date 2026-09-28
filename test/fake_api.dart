@@ -92,6 +92,14 @@ class FakeApi implements HttpClientAdapter {
   String? cartBranchId;
   Map<String, dynamic>? order;
 
+  /// When true, every request fails as if the phone had no network.
+  bool offline = false;
+
+  /// The cart as it was when the last order was placed: what the server puts
+  /// back when the café declines the order or lets it time out.
+  Map<String, int> _placedLines = {};
+  String? _placedBranchId;
+
   static const _branch = {
     'id': 'old-town',
     'name': 'Old Town',
@@ -133,7 +141,11 @@ class FakeApi implements HttpClientAdapter {
 
   /// Puts ticket #1271 in the store, as if it had been placed before this run —
   /// `GET /orders` and `GET /orders/1271` then serve it without a checkout.
-  void seedOrder({String status = 'new'}) {
+  void seedOrder({
+    String status = 'new',
+    DateTime? acceptBy,
+    String? cancelReason,
+  }) {
     final item = fakeMenu.first;
     final price = (item['price'] as num).toDouble();
     order = {
@@ -156,7 +168,27 @@ class FakeApi implements HttpClientAdapter {
       'placedAt': '2026-09-20T09:41:00Z',
       'readyAt': null,
       'completedAt': null,
+      'acceptBy': acceptBy?.toUtc().toIso8601String(),
+      'acceptedAt': null,
+      'cancelReason': cancelReason,
     };
+  }
+
+  /// Staff pressed "Accept order".
+  void accept() => order!
+    ..['status'] = 'new'
+    ..['acceptBy'] = null
+    ..['acceptedAt'] = DateTime.now().toUtc().toIso8601String();
+
+  /// Staff pressed "Cancel order" (`declined`), or nobody answered (`timeout`).
+  /// Like the server, puts the order's items back in the cart.
+  void notAccept(String reason) {
+    order!
+      ..['status'] = 'cancelled'
+      ..['acceptBy'] = null
+      ..['cancelReason'] = reason;
+    cartLines = {..._placedLines};
+    cartBranchId = _placedBranchId;
   }
 
   Map<String, dynamic> _cart() {
@@ -191,6 +223,9 @@ class FakeApi implements HttpClientAdapter {
     Future<void>? cancel,
   ) async {
     requests.add('${o.method} ${o.path}');
+    if (offline) {
+      throw DioException.connectionError(requestOptions: o, reason: 'offline');
+    }
     Object? out;
     var status = 200;
     final guest = o.headers['authorization'] == 'Bearer guest-tok';
@@ -316,14 +351,22 @@ class FakeApi implements HttpClientAdapter {
           'id': '1271',
           'branchId': cartBranchId,
           'branchName': _branch['name'],
-          'status': 'new',
+          'status': 'pending',
           'lines': cart['lines'],
           'total': cart['total'],
           'note': orderBody!['note'],
           'placedAt': '2026-09-20T09:41:00Z',
           'readyAt': null,
           'completedAt': null,
+          'acceptBy': DateTime.now()
+              .add(const Duration(minutes: 2))
+              .toUtc()
+              .toIso8601String(),
+          'acceptedAt': null,
+          'cancelReason': null,
         };
+        _placedLines = cartLines;
+        _placedBranchId = cartBranchId;
         cartLines = {};
         cartBranchId = null;
         status = 201;

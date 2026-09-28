@@ -5,6 +5,7 @@ import '../../data/models/order.dart';
 import '../../state/orders_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'order_acceptance.dart';
 import 'order_detail_screen.dart';
 
 /// Step 6's history screen: `GET /orders`, newest first.
@@ -107,13 +108,23 @@ String formatWhen(DateTime? t) {
 }
 
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.status, {super.key});
+  const StatusChip(this.order, {super.key});
 
-  final OrderStatus status;
+  final Order order;
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg, label) = switch (status) {
+    final (bg, fg, label) = switch (order.status) {
+      OrderStatus.pending => (
+        AppColors.card,
+        AppColors.forest,
+        'Waiting for café',
+      ),
+      OrderStatus.cancelled when order.notAccepted => (
+        AppColors.terracotta.withValues(alpha: 0.18),
+        const Color(0xFF8A4A22),
+        'Not accepted',
+      ),
       OrderStatus.newOrder => (
         AppColors.tan.withValues(alpha: 0.6),
         AppColors.forest,
@@ -141,13 +152,13 @@ class StatusChip extends StatelessWidget {
   }
 }
 
-class _OrderCard extends StatelessWidget {
+class _OrderCard extends ConsumerWidget {
   const _OrderCard({required this.order});
 
   final Order order;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final summary = order.lines.map((l) => '${l.qty}× ${l.name}').join(', ');
     return Material(
       color: AppColors.card,
@@ -175,7 +186,7 @@ class _OrderCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  StatusChip(order.status),
+                  StatusChip(order),
                 ],
               ),
               const SizedBox(height: 6),
@@ -185,17 +196,52 @@ class _OrderCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.muted, height: 1.35),
               ),
+              // The list does not poll faster for this; the details screen does.
+              if (order.status == OrderStatus.pending)
+                AcceptCountdown(
+                  acceptBy: order.acceptBy,
+                  builder: (_, left) => Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      left == Duration.zero
+                          ? 'Still waiting for the café…'
+                          : '${formatCountdown(left)} left for the café to accept',
+                      style: const TextStyle(
+                        color: AppColors.green,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Text(
-                    formatWhen(order.placedAt),
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 13,
+                  Expanded(
+                    child: Text(
+                      formatWhen(order.placedAt),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
-                  const Spacer(),
+                  if (order.notAccepted) ...[
+                    TextButton(
+                      onPressed: () => tryOrderAgain(context, ref),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.green,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: const Text(
+                        'Try again',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Text(
                     money(order.total),
                     style: display(18, color: AppColors.green),

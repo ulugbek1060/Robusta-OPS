@@ -17,7 +17,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // "Order ready" pushes carry a `notification` block, so the OS shows them by
   // itself while the app is backgrounded or killed. Nothing to do here but log:
   // the order screens reload from the API when the app comes back.
-  developer.log('Background message received: ${message.messageId}', name: 'push');
+  developer.log(
+    'Background message received: ${message.messageId}',
+    name: 'push',
+  );
 }
 
 /// The platform side of "order ready" pushes: the `order_status` channel, the OS
@@ -82,13 +85,13 @@ class NotificationService {
     );
 
     final messaging = FirebaseMessaging.instance;
-    // Foreground alerts on iOS are opt-in: without this the OS shows nothing while
-    // the app is open. Android has no such switch; there the app shows its own
-    // notification from [foreground] instead.
+    // Left off on purpose: while the app is open it decides for itself, on both
+    // platforms, between refreshing the order on screen, an in-app banner and
+    // [show]. With iOS presenting it too, the customer would see it twice.
     await messaging.setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
+      alert: false,
+      badge: false,
+      sound: false,
     );
 
     messaging.onTokenRefresh.listen(_tokens.add);
@@ -147,11 +150,6 @@ class NotificationService {
   /// Shows an order push as a notification, tagged so a repeat about the same
   /// order replaces it instead of stacking.
   Future<void> show(OrderPush push) async {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      // iOS already shows it via setForegroundNotificationPresentationOptions,
-      // so a second one here would be a duplicate.
-      return;
-    }
     await _localNotifications.show(
       id: push.tag.hashCode,
       title: push.title ?? 'Your order is ready',
@@ -165,6 +163,7 @@ class NotificationService {
           priority: Priority.high,
           tag: push.tag,
         ),
+        iOS: DarwinNotificationDetails(threadIdentifier: push.tag),
       ),
       payload: push.orderId,
     );

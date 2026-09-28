@@ -1,4 +1,7 @@
 enum OrderStatus {
+  /// Offered to the café, which has until `acceptBy` to accept or decline it
+  /// (docs/mobile-order-acceptance.md).
+  pending('pending'),
   newOrder('new'),
   ready('ready'),
   completed('completed'),
@@ -13,6 +16,26 @@ enum OrderStatus {
 
   static OrderStatus parse(String? s) =>
       values.where((v) => v.wire == s).firstOrNull ?? newOrder;
+}
+
+/// Why a `cancelled` order was cancelled.
+enum CancelReason {
+  /// Staff pressed "Cancel order" while it was still pending.
+  declined('declined'),
+
+  /// Nobody at the café answered within two minutes.
+  timeout('timeout'),
+
+  /// Accepted first, cancelled later by staff.
+  staff('staff');
+
+  const CancelReason(this.wire);
+
+  final String wire;
+
+  /// `null` for anything else, including old orders that predate the field.
+  static CancelReason? parse(String? s) =>
+      values.where((v) => v.wire == s).firstOrNull;
 }
 
 class OrderLine {
@@ -51,6 +74,9 @@ class Order {
     this.note,
     this.readyAt,
     this.completedAt,
+    this.acceptBy,
+    this.acceptedAt,
+    this.cancelReason,
   });
 
   final String id;
@@ -63,6 +89,18 @@ class Order {
   final DateTime? placedAt;
   final DateTime? readyAt;
   final DateTime? completedAt;
+
+  /// While [OrderStatus.pending]: when the café's two minutes run out. `null` otherwise.
+  final DateTime? acceptBy;
+  final DateTime? acceptedAt;
+  final CancelReason? cancelReason;
+
+  /// The café declined it or never answered. The server has put its items back in
+  /// the cart, so the customer can try again from there.
+  bool get notAccepted =>
+      status == OrderStatus.cancelled &&
+      (cancelReason == CancelReason.declined ||
+          cancelReason == CancelReason.timeout);
 
   factory Order.fromJson(Map<String, dynamic> j) => Order(
     id: j['id'].toString(),
@@ -78,5 +116,8 @@ class Order {
     placedAt: DateTime.tryParse(j['placedAt'] as String? ?? ''),
     readyAt: DateTime.tryParse(j['readyAt'] as String? ?? ''),
     completedAt: DateTime.tryParse(j['completedAt'] as String? ?? ''),
+    acceptBy: DateTime.tryParse(j['acceptBy'] as String? ?? ''),
+    acceptedAt: DateTime.tryParse(j['acceptedAt'] as String? ?? ''),
+    cancelReason: CancelReason.parse(j['cancelReason'] as String?),
   );
 }

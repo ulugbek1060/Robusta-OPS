@@ -263,8 +263,19 @@ void main() {
     expect(find.text('Sign up to earn points'), findsNothing);
     expect(find.text('ORDER PLACED'), findsOneWidget);
     expect(find.text('Order #1271'), findsOneWidget);
-    expect(find.text('We are making your drinks'), findsOneWidget);
+    // Offered to the café first: nothing is being made until it accepts.
+    expect(
+      find.text('Waiting for the café to accept your order…'),
+      findsOneWidget,
+    );
     expect(api.cartLines, isEmpty);
+
+    // Staff accept; the waiting screen picks that up on its next poll (every 5 s).
+    api.accept();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('We are making your drinks'), findsOneWidget);
+    expect(find.text('ACCEPTED'), findsOneWidget);
 
     // The store marks it ready; the screen picks that up on its next poll (every 12 s).
     api.order!['status'] = 'ready';
