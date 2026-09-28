@@ -4,8 +4,9 @@ import { wrap } from '../lib/asyncRoute.js';
 import { logout, requestOtp, startGuest, verifyOtp } from '../controllers/appAuth.controller.js';
 import { deleteMe, getMe, getSession, updateProfile } from '../controllers/appProfile.controller.js';
 import { getMenuItem, listBranches, listMenu } from '../controllers/appCatalog.controller.js';
-import { clearCart, getCart, putCart } from '../controllers/appCart.controller.js';
+import { clearCart, getCart, putCart, setCartBranch } from '../controllers/appCart.controller.js';
 import { getMyOrder, listMyOrders, placeOrder } from '../controllers/appOrders.controller.js';
+import { registerPushToken, unregisterPushToken } from '../controllers/appPush.controller.js';
 
 /**
  * The customer mobile app's API. Bearer-token auth, no cookies. Registration
@@ -36,11 +37,15 @@ appRouter.get('/menu/:id', wrap(getMenuItem));
 
 appRouter.get('/cart', shopping, wrap(getCart));
 appRouter.put('/cart', shopping, wrap(putCart));
+appRouter.put('/cart/branch', shopping, wrap(setCartBranch));
 appRouter.delete('/cart', shopping, wrap(clearCart));
 
 appRouter.post('/orders', shopping, wrap(placeOrder));
 appRouter.get('/orders', shopping, wrap(listMyOrders));
 appRouter.get('/orders/:id', shopping, wrap(getMyOrder));
+
+appRouter.put('/push/token', requireShopper, wrap(registerPushToken));
+appRouter.delete('/push/token', requireShopper, wrap(unregisterPushToken));
 
 appRouter.use((_req, res) => {
   res.status(404).json({ error: 'Not found' });

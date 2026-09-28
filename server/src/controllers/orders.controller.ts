@@ -6,6 +6,7 @@ import { CHANNELS, ORDER_ID_BASE, pointsForTotal } from '../config/orders.js';
 import { findOrCreateCustomer } from './customers.controller.js';
 import { branchFilter } from '../middleware/session.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
+import { notifyOrderReady } from '../lib/push.js';
 import { publishOrder } from '../lib/orderEvents.js';
 
 interface CreateOrderLine {
@@ -182,6 +183,8 @@ export async function updateOrderStatus(req: Request, res: Response) {
     await Customer.updateOne({ id: existing.customerId, branchId }, { $inc: { loyaltyPoints: pointsForTotal(existing.total) } });
   }
 
+  // Not awaited: the barista's board should not wait on Firebase.
+  if (next === 'ready' && order) void notifyOrderReady(order);
   // Other screens on this branch (a second till, the owner's view) catch up.
   publishOrder(order);
 

@@ -1,9 +1,10 @@
 import { randomUUID } from 'crypto';
 import type { Request, Response } from 'express';
-import { AppCustomer } from '../models/AppCustomer.js';
+import { AppCustomer, isProfileComplete } from '../models/AppCustomer.js';
 import { OtpCode } from '../models/OtpCode.js';
 import { Cart } from '../models/Cart.js';
 import { Order } from '../models/Order.js';
+import { PushDevice } from '../models/PushDevice.js';
 import { isValidPhone, normalizePhone } from '../lib/phone.js';
 import { getSmsProvider } from '../lib/sms.js';
 import { createWindowLimiter } from '../lib/rateLimit.js';
@@ -65,6 +66,10 @@ async function adoptGuest(req: Request, customerId: string) {
       await Cart.updateOne({ customerId: guestId }, { $set: { customerId }, $unset: { expiresAt: 1 } });
     }
     await Order.updateMany({ guestId }, { $set: { appCustomerId: customerId }, $unset: { guestId: 1 } });
+    await PushDevice.updateMany(
+      { ownerKind: 'guest', ownerId: guestId },
+      { $set: { ownerKind: 'customer', ownerId: customerId }, $unset: { expiresAt: 1 } }
+    );
   } catch (err) {
     console.error('[guest] could not carry the guest cart into the account', err);
   }
@@ -133,7 +138,13 @@ export async function requestOtp(req: Request, res: Response) {
     return;
   }
 
-  res.json({ ok: true, expiresInSeconds: OTP_TTL_SECONDS, resendAfterSeconds: OTP_RESEND_SECONDS });
+  res.json({
+    ok: true,
+    expiresInSeconds: OTP_TTL_SECONDS,
+    resendAfterSeconds: OTP_RESEND_SECONDS,
+    // Testing aid: only the dev console provider sets this, and it is refused in production.
+    ...(sms.exposesCode ? { devCode: code } : {}),
+  });
 }
 
 /**
@@ -197,13 +208,18 @@ export async function verifyOtp(req: Request, res: Response) {
     tokenType: 'Bearer',
     expiresIn: CUSTOMER_TOKEN_TTL_SECONDS,
     isNewUser: !result.lastErrorObject?.updatedExisting,
-    profileComplete: Boolean(customer.fullName),
+    profileComplete: isProfileComplete(customer),
     profile: profileView(customer),
   });
 }
 
-/** Revokes every token issued so far — this device and any other. */
+/**
+ * Revokes every token issued so far — this device and any other. Their push
+ * registrations go too: those devices are signed out and re-register as guests.
+ */
 export async function logout(req: Request, res: Response) {
-  await AppCustomer.updateOne({ id: (req.appCustomer as { id: string }).id }, { $inc: { tokenVersion: 1 } });
+  const { id } = req.appCustomer as { id: string };
+  await AppCustomer.updateOne({ id }, { $inc: { tokenVersion: 1 } });
+  await PushDevice.deleteMany({ ownerKind: 'customer', ownerId: id });
   res.json({ ok: true });
 }

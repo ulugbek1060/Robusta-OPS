@@ -18,8 +18,20 @@ export interface PricedLine {
   imageUrl: string;
 }
 
+/** The branch the cart is for, as the cart screen shows it. */
+export interface CartBranch {
+  id: string;
+  name: string;
+  address: string;
+  opensAt: string;
+  closesAt: string;
+  isOpen: boolean;
+}
+
 export interface CartView {
   branchId: string | null;
+  /** Null when no branch is chosen yet, or the chosen one was archived. */
+  branch: CartBranch | null;
   lines: PricedLine[];
   total: number;
   /** Lines that could not be priced — gone from the menu, or switched off. */
@@ -36,8 +48,17 @@ export function round2(n: number): number {
  * Stored lines are left alone — an item that comes back on the menu returns to
  * the cart by itself.
  */
+async function activeBranch(id: string | null | undefined): Promise<CartBranch | null> {
+  if (!id) return null;
+  return Branch.findOne(
+    { id, archived: { $ne: true } },
+    { _id: 0, id: 1, name: 1, address: 1, opensAt: 1, closesAt: 1, isOpen: 1 }
+  ).lean<CartBranch>();
+}
+
 export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null): Promise<CartView> {
-  if (!cart || cart.lines.length === 0) return { branchId: cart?.branchId ?? null, lines: [], total: 0, removed: [] };
+  const branchId = cart?.branchId ?? null;
+  if (!cart || cart.lines.length === 0) return { branchId, branch: null, lines: [], total: 0, removed: [] };
 
   const items = await MenuItem.find({ id: { $in: cart.lines.map((l) => l.menuItemId) } }).lean();
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -61,7 +82,26 @@ export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null)
       });
     }
   }
-  return { branchId: cart.branchId, lines, total: round2(lines.reduce((a, l) => a + l.lineTotal, 0)), removed };
+  return {
+    branchId,
+    branch: await activeBranch(branchId),
+    lines,
+    total: round2(lines.reduce((a, l) => a + l.lineTotal, 0)),
+    removed,
+  };
+}
+
+/** Fields every cart write sets: the edit time, and a guest cart's expiry pushed out again. */
+function touched(shopper: Shopper) {
+  return {
+    updatedAt: new Date(),
+    // A guest cart expires if abandoned; a customer's never does.
+    ...(shopper.kind === 'guest' ? { expiresAt: new Date(Date.now() + GUEST_CART_TTL_MS) } : {}),
+  };
+}
+
+function refuseBranch(res: Response) {
+  res.status(400).json({ error: 'Choose a branch that exists.', code: 'BRANCH_NOT_FOUND' });
 }
 
 export async function getCart(req: Request, res: Response) {
@@ -70,8 +110,10 @@ export async function getCart(req: Request, res: Response) {
 }
 
 /**
- * Replaces the whole cart. Only ids and quantities are read from the body;
- * repeated ids are merged. An empty `lines` list empties the cart.
+ * Replaces the cart's lines. Only ids and quantities are read from the body;
+ * repeated ids are merged. An empty `lines` list empties the cart. `branchId`
+ * is optional: when given it also sets the branch, otherwise the branch already
+ * chosen (or none) is kept — see `setCartBranch`.
  */
 export async function putCart(req: Request, res: Response) {
   const shopper = req.shopper as Shopper;
@@ -88,10 +130,13 @@ export async function putCart(req: Request, res: Response) {
     return;
   }
 
-  const branchId = typeof body.branchId === 'string' ? body.branchId : '';
-  if (!branchId || !(await Branch.exists({ id: branchId, archived: { $ne: true } }))) {
-    res.status(400).json({ error: 'Choose a branch that exists.' });
-    return;
+  let branchId: string | undefined;
+  if (body.branchId !== undefined && body.branchId !== null) {
+    if (typeof body.branchId !== 'string' || !(await activeBranch(body.branchId))) {
+      refuseBranch(res);
+      return;
+    }
+    branchId = body.branchId;
   }
 
   const merged = new Map<string, number>();
@@ -130,15 +175,38 @@ export async function putCart(req: Request, res: Response) {
     { customerId },
     {
       $set: {
-        branchId,
+        ...(branchId ? { branchId } : {}),
         lines: [...merged].map(([menuItemId, qty]) => ({ menuItemId, qty })),
-        updatedAt: new Date(),
-        // A guest cart expires if abandoned; a customer's never does.
-        ...(shopper.kind === 'guest' ? { expiresAt: new Date(Date.now() + GUEST_CART_TTL_MS) } : {}),
+        ...touched(shopper),
       },
     },
     { upsert: true, new: true, lean: true }
   );
+  res.json(await cartView(cart));
+}
+
+/**
+ * Chooses which branch prepares the order, from the cart screen. Only the
+ * branch changes; the lines stay. A closed branch can be chosen (the cart
+ * shows `branch.isOpen`), but the order is refused until it opens.
+ */
+export async function setCartBranch(req: Request, res: Response) {
+  const shopper = req.shopper as Shopper;
+  const branchId = (req.body as { branchId?: unknown } | undefined)?.branchId;
+  if (typeof branchId !== 'string' || !(await activeBranch(branchId))) {
+    refuseBranch(res);
+    return;
+  }
+
+  const cart = await Cart.findOneAndUpdate(
+    { customerId: shopper.id, 'lines.0': { $exists: true } },
+    { $set: { branchId, ...touched(shopper) } },
+    { new: true, lean: true }
+  );
+  if (!cart) {
+    res.status(400).json({ error: 'Your cart is empty.', code: 'CART_EMPTY' });
+    return;
+  }
   res.json(await cartView(cart));
 }
 

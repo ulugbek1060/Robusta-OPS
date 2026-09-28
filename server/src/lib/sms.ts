@@ -2,10 +2,16 @@ import { env } from '../config/env.js';
 
 export interface SmsProvider {
   send(phone: string, text: string): Promise<void>;
+  /**
+   * Development only: the OTP code is also returned in the response body so the
+   * mobile app can be tested without a real SMS. A real gateway leaves this off.
+   */
+  exposesCode?: boolean;
 }
 
 /** Development only: prints the message instead of sending it. */
 const consoleProvider: SmsProvider = {
+  exposesCode: true,
   async send(phone, text) {
     console.log(`[sms:dev] to +${phone}: ${text}`);
   },

@@ -16,11 +16,12 @@ const cartLineSchema = new Schema(
 const cartSchema = new Schema(
   {
     // One cart per shopper, and it belongs to a single branch — an order is a
-    // ticket at one filial. Despite the name this holds either an app account id
+    // ticket at one filial. The branch is chosen on the cart screen, so it is
+    // null until then; an order cannot be placed without it. Despite the name this holds either an app account id
     // or a guest id; both are UUIDs, so they cannot collide. (The field keeps its
     // name because renaming it would strand the unique index on existing data.)
     customerId: { type: String, required: true, unique: true },
-    branchId: { type: String, required: true },
+    branchId: { type: String, default: null },
     lines: { type: [cartLineSchema], default: [] },
     updatedAt: { type: Date, required: true, default: () => new Date() },
     // Set on guest carts only, so an abandoned one cleans itself up. Carts of

@@ -17,5 +17,11 @@ export const env = {
   // How OTP codes reach a phone. Only 'console' (dev: the code is logged) is
   // built in — see lib/sms.ts for where a real gateway plugs in.
   smsProvider: process.env.SMS_PROVIDER ?? 'console',
+  // How push notifications reach the app: 'console' (dev: logged) or 'fcm'.
+  // See lib/push.ts.
+  pushProvider: process.env.PUSH_PROVIDER ?? 'console',
+  // The Firebase service-account key as a JSON string. When unset, 'fcm' falls
+  // back to GOOGLE_APPLICATION_CREDENTIALS (a path to the key file).
+  firebaseServiceAccount: process.env.FIREBASE_SERVICE_ACCOUNT ?? '',
   clientOrigin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5183',
 };

@@ -8,11 +8,9 @@ import { Order } from '../models/Order.js';
 import { ORDER_ID_BASE, pointsForTotal } from '../config/orders.js';
 import { normalizePhone } from '../lib/phone.js';
 
-/** Three filials, each with its own location. */
+/** One filial for now; add entries here to seed more. */
 const branchesData = [
   { id: 'mill-lane', name: 'Mill Lane', address: '14 Mill Lane, Riverside', phone: '+998 71 200 10 14', lat: 41.31128, lng: 69.27968, opensAt: '07:00', closesAt: '21:00' },
-  { id: 'old-town', name: 'Old Town', address: '3 Registon Street, Old Town', phone: '+998 71 200 10 22', lat: 41.3265, lng: 69.2375, opensAt: '08:00', closesAt: '22:00' },
-  { id: 'airport-t2', name: 'Airport T2', address: 'Terminal 2, Arrivals Hall', phone: '+998 71 200 10 37', lat: 41.2575, lng: 69.2814, opensAt: '05:30', closesAt: '23:30' },
 ];
 
 /**
@@ -47,10 +45,6 @@ const workersData = [
   { branchId: 'mill-lane', name: 'Dilnoza Karimova', phone: '+998 90 111 22 01', role: 'manager' as const, password: 'parol123' },
   { branchId: 'mill-lane', name: 'Bekzod Rashidov', phone: '+998 90 111 22 02', role: 'barista' as const, password: 'parol123' },
   { branchId: 'mill-lane', name: 'Nilufar Tosheva', phone: '+998 90 111 22 03', role: 'barista' as const, password: 'parol123' },
-  { branchId: 'old-town', name: 'Sardor Yusupov', phone: '+998 90 222 33 01', role: 'manager' as const, password: 'parol123' },
-  { branchId: 'old-town', name: 'Kamola Aliyeva', phone: '+998 90 222 33 02', role: 'barista' as const, password: 'parol123' },
-  { branchId: 'airport-t2', name: 'Jasur Ismoilov', phone: '+998 90 333 44 01', role: 'manager' as const, password: 'parol123' },
-  { branchId: 'airport-t2', name: 'Zarina Umarova', phone: '+998 90 333 44 02', role: 'barista' as const, password: 'parol123' },
 ];
 
 const customersBase = [

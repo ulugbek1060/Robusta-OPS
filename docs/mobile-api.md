@@ -30,11 +30,14 @@ follows the person across devices. See [Guest mode](#guest-mode).
 | GET | `/menu` | – | Menu list (`category`, `search`, paging) |
 | GET | `/menu/:id` | – | One menu item |
 | GET | `/cart` | guest, or customer with profile | Priced cart |
-| PUT | `/cart` | guest, or customer with profile | Replace the cart |
+| PUT | `/cart` | guest, or customer with profile | Replace the cart's items |
+| PUT | `/cart/branch` | guest, or customer with profile | Choose which branch prepares the order |
 | DELETE | `/cart` | guest, or customer with profile | Empty the cart |
 | POST | `/orders` | guest, or customer with profile | Place the order from the cart |
 | GET | `/orders` | guest, or customer with profile | My orders (paged) |
 | GET | `/orders/:id` | guest, or customer with profile | One order and its status |
+| PUT | `/push/token` | guest or customer | Register this device's FCM token (see [`mobile-push-notifications.md`](mobile-push-notifications.md)) |
+| DELETE | `/push/token` | guest or customer | Stop push notifications to this device |
 
 ## Recommended app flow
 
@@ -43,14 +46,16 @@ follows the person across devices. See [Guest mode](#guest-mode).
    With no token, you can already show the menu (step 3) — you only need one once something is added to the cart.
 2. **Get a guest token** (once, when there is no valid token): `POST /auth/guest`, store the `token`.
    You do not need to ask the user for anything.
-3. **Home / menu:** `GET /branches` and `GET /menu` (no token needed). The user picks a branch.
-4. **Cart:** every add/remove/change sends the whole cart with `PUT /cart`; show the returned
+3. **Home / menu:** `GET /menu` (no token needed). The menu is the same at every branch, so no branch is needed yet.
+4. **Cart:** every add/remove/change sends all items with `PUT /cart`; show the returned
    `lines`/`total`, and warn about anything in `removed`.
-5. **Checkout:** `POST /orders`. A guest sends `name` (and optionally `phone`); a signed-in customer
+5. **Branch:** on the cart screen the user picks the branch that prepares the order, from `GET /branches`,
+   with `PUT /cart/branch`. The cart remembers it; `branch` in the cart response says which one is chosen.
+6. **Checkout:** `POST /orders`. A guest sends `name` (and optionally `phone`); a signed-in customer
    sends nothing extra. On `CART_CHANGED`, show the returned `cart` and let the user confirm again.
-6. **Tracking:** poll `GET /orders/:id` (every 10–15 s while the screen is open) for `new → ready → completed`.
+7. **Tracking:** poll `GET /orders/:id` (every 10–15 s while the screen is open) for `new → ready → completed`.
    `GET /orders` is the history screen.
-7. **Sign up / sign in (optional, any time):** `POST /auth/otp/request`, then `POST /auth/otp/verify` — **send the
+8. **Sign up / sign in (optional, any time):** `POST /auth/otp/request`, then `POST /auth/otp/verify` — **send the
    guest token as the Bearer header on the verify call**, so the guest's cart and past orders move into the
    account. Replace the stored guest token with the returned customer token. If `profileComplete` is `false`,
    show the profile screen (`PUT /me/profile`). Offer this after an order ("Sign up to earn points") or from a
@@ -72,9 +77,11 @@ curl -s "$API/menu?category=Coffee"
 # 2. Get a guest token
 GUEST=$(curl -s -X POST $API/auth/guest | jq -r .token)
 
-# 3. Fill the cart and order (a guest gives a name at checkout)
+# 3. Fill the cart, choose the branch, and order (a guest gives a name at checkout)
 curl -s -X PUT $API/cart -H "authorization: Bearer $GUEST" -H 'content-type: application/json' \
-  -d '{"branchId":"old-town","lines":[{"menuItemId":"<item id from /menu>","qty":2}]}'
+  -d '{"lines":[{"menuItemId":"<item id from /menu>","qty":2}]}'
+curl -s -X PUT $API/cart/branch -H "authorization: Bearer $GUEST" -H 'content-type: application/json' \
+  -d '{"branchId":"mill-lane"}'
 curl -s -X POST $API/orders -H "authorization: Bearer $GUEST" -H 'content-type: application/json' \
   -d '{"name":"Jamshid","phone":"+998 90 555 00 11","note":"Oat milk please"}'
 
@@ -84,7 +91,7 @@ curl -s $API/orders -H "authorization: Bearer $GUEST"
 
 Signing up (optional) — keeps the guest's cart and orders:
 ```bash
-# Ask for a code (in dev the code is printed in the server console)
+# Ask for a code (in dev it comes back as devCode, and is also printed in the server console)
 curl -s $API/auth/otp/request -H 'content-type: application/json' -d '{"phone":"+998 91 777 88 99"}'
 
 # Verify it, sending the guest token so its cart and orders come along
@@ -93,7 +100,7 @@ TOKEN=$(curl -s $API/auth/otp/verify -H "authorization: Bearer $GUEST" -H 'conte
 
 # Fill in the profile — after this, orders use your verified name and phone and earn loyalty points
 curl -s -X PUT $API/me/profile -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"fullName":"Aziza Karimova","birthDate":"1998-05-14","gender":"female"}'
+  -d '{"fullName":"Aziza Karimova","birthDate":"1998-05-14"}'
 ```
 
 ## Status codes
@@ -169,8 +176,11 @@ Registration and sign-in are the same flow: the first successful verification of
 { "phone": "+998 91 777 88 99" }
 ```
 ```json
-{ "ok": true, "expiresInSeconds": 120, "resendAfterSeconds": 60 }
+{ "ok": true, "expiresInSeconds": 120, "resendAfterSeconds": 60, "devCode": "482913" }
 ```
+- `devCode` is **for testing only**: it is present only while the development SMS provider (`SMS_PROVIDER=console`)
+  is in use, which is refused in production. With a real gateway the field is absent and the code arrives by SMS —
+  the app must not rely on it.
 - The answer is identical whether or not the number is registered.
 - Limits: 1 code per 60 s and 5 per hour per phone, 20 requests per hour per IP → `429`.
 - `503` when no SMS gateway is configured (see *Going live* below).
@@ -186,8 +196,8 @@ Registration and sign-in are the same flow: the first successful verification of
   "expiresIn": 2592000,
   "isNewUser": true,
   "profileComplete": false,
-  "profile": { "id": "…", "phone": "998917778899", "fullName": "", "birthDate": null, "gender": null,
-               "email": null, "preferredBranchId": null, "profileComplete": false, "createdAt": "…" }
+  "profile": { "id": "…", "phone": "998917778899", "fullName": "", "birthDate": null,
+               "profileComplete": false, "createdAt": "…" }
 }
 ```
 Send the person to the profile screen whenever `profileComplete` is `false` — not only when `isNewUser`
@@ -205,20 +215,16 @@ Revokes **every** token issued for this account, on all devices. → `{ "ok": tr
 Returns the profile object shown above.
 
 ### `PUT /me/profile`
-A **full replacement** of these fields: `fullName` is required, and an optional field that is left out is cleared.
+The profile is the name and date of birth, both required. `profileComplete` is `true` once both are set.
 ```json
-{ "fullName": "Aziza Karimova", "birthDate": "1998-05-14", "gender": "female",
-  "email": "aziza@example.com", "preferredBranchId": "old-town" }
+{ "fullName": "Aziza Karimova", "birthDate": "1998-05-14" }
 ```
 | Field | Rule |
 | --- | --- |
-| `fullName` | required, 2–80 characters |
-| `birthDate` | optional, `YYYY-MM-DD`, a real past date |
-| `gender` | optional, `male` / `female` / `other` |
-| `email` | optional, valid address |
-| `preferredBranchId` | optional, an existing branch id |
+| `fullName` | required, 2–80 characters. Shown as the name on the order ticket |
+| `birthDate` | required, `YYYY-MM-DD`, a real past date (1900 or later) |
 
-The phone number cannot be changed here; a `phone` in the body is ignored.
+The phone number cannot be changed here; a `phone` in the body is ignored, as is any other field.
 
 ### `DELETE /me`
 Deletes the account and its cart; the token stops working immediately. Tickets already placed are kept by
@@ -231,8 +237,8 @@ Only items that are available and not archived are returned.
 
 ### `GET /branches`
 ```json
-{ "docs": [ { "id": "old-town", "name": "Old Town", "address": "…", "phone": "…", "lat": 41.3265, "lng": 69.2375,
-              "opensAt": "08:00", "closesAt": "22:00", "isOpen": true } ] }
+{ "docs": [ { "id": "mill-lane", "name": "Mill Lane", "address": "…", "phone": "…", "lat": 41.31128, "lng": 69.27968,
+              "opensAt": "07:00", "closesAt": "21:00", "isOpen": true } ] }
 ```
 
 ### `GET /menu?category=&search=&page=&limit=`
@@ -252,13 +258,16 @@ One item, same shape. `404` if it does not exist or is not orderable.
 ## 4. Cart and orders
 
 ### The cart
-One cart per guest or customer, stored on the server, for **one branch**. Only ids and quantities are stored; names, prices
-and availability are read from the live menu every time, and any price the client sends is ignored.
+One cart per guest or customer, stored on the server, for **one branch**, chosen on the cart screen. Only ids and
+quantities are stored; names, prices and availability are read from the live menu every time, and any price the client
+sends is ignored.
 
-`GET /cart`, `PUT /cart` and `DELETE /cart` all return:
+`GET /cart`, `PUT /cart`, `PUT /cart/branch` and `DELETE /cart` all return:
 ```json
 {
-  "branchId": "old-town",
+  "branchId": "mill-lane",
+  "branch": { "id": "mill-lane", "name": "Mill Lane", "address": "14 Mill Lane, Riverside",
+              "opensAt": "07:00", "closesAt": "21:00", "isOpen": true },
   "lines": [ { "menuItemId": "flat-white", "name": "Flat White", "price": 4.75, "qty": 2, "lineTotal": 9.5, "imageUrl": "…" } ],
   "total": 9.5,
   "removed": [ { "menuItemId": "cold-brew", "name": "Cold Brew", "reason": "unavailable" } ]
@@ -266,13 +275,23 @@ and availability are read from the live menu every time, and any price the clien
 ```
 `removed` lists lines that can no longer be sold (`unavailable`: switched off or archived; `not_found`: gone).
 They are left out of `lines` and `total`, but stay in the stored cart, so an item that returns to the menu returns to the cart.
+`branchId` and `branch` are `null` until a branch is chosen. `branch` is also `null` if the chosen branch was archived since.
 
-`PUT /cart` replaces the whole cart:
+`PUT /cart` replaces the cart's items:
 ```json
-{ "branchId": "old-town", "lines": [ { "menuItemId": "flat-white", "qty": 2 } ] }
+{ "lines": [ { "menuItemId": "flat-white", "qty": 2 } ] }
 ```
-`qty` is a whole number 1–99, at most 50 different items, repeated ids are merged, an unknown id or branch is `400`.
-An empty `lines` list empties the cart.
+`qty` is a whole number 1–99, at most 50 different items, repeated ids are merged, an unknown id is `400`.
+An empty `lines` list empties the cart (and forgets the branch). `branchId` is optional here: when sent, it also sets
+the branch; when left out, the branch already chosen is kept.
+
+### `PUT /cart/branch`
+Chooses the branch that prepares the order. Only the branch changes; the items stay.
+```json
+{ "branchId": "mill-lane" }
+```
+Returns the cart. `400 BRANCH_NOT_FOUND` for an unknown or archived branch, `400 CART_EMPTY` when the cart has no items.
+A closed branch can be chosen (show `branch.isOpen`), but ordering there answers `409 BRANCH_CLOSED` until it opens.
 
 ### `POST /orders`
 Signed-in customer:
@@ -288,7 +307,7 @@ For a customer the ticket carries the profile name and verified phone (any `name
 and loyalty points are earned at that branch when the order is completed. For a guest, see
 [Guest mode](#guest-mode) — no points. Returns `201`:
 ```json
-{ "id": "1271", "branchId": "old-town", "branchName": "Old Town", "status": "new",
+{ "id": "1271", "branchId": "mill-lane", "branchName": "Mill Lane", "status": "new",
   "lines": [ { "menuItemId": "flat-white", "name": "Flat White", "qty": 2, "price": 4.75, "lineTotal": 9.5 } ],
   "total": 9.5, "note": "Oat milk please", "placedAt": "…", "readyAt": null, "completedAt": null }
 ```
@@ -297,6 +316,7 @@ and loyalty points are earned at that branch when the order is completed. For a 
 | Status | `code` | When |
 | --- | --- | --- |
 | 400 | `CART_EMPTY` | nothing in the cart |
+| 400 | `BRANCH_REQUIRED` | no branch chosen yet — ask for one, `PUT /cart/branch`, then retry |
 | 400 | `NAME_REQUIRED` | guest only: no usable `name` |
 | 429 | – | guest only: too many orders in the last hour (`Retry-After` says when) |
 | 409 | `CART_CHANGED` | an item became unavailable (response includes `cart`), or the cart was edited at the same moment. Show the cart and let the customer decide — the order is never placed without an item they asked for |
@@ -316,8 +336,10 @@ One ticket, same shape. `404` for a ticket that is not theirs (a guest can only 
 - **SMS gateway.** Only a development provider is built in: it prints the code to the server console, and it is *refused* when `NODE_ENV=production`
   (the request endpoint answers `503`, so real codes can never land in a log). Add a provider — one `send(phone, text)` method — in
   `server/src/lib/sms.ts` and select it with `SMS_PROVIDER`.
+- **Push notifications.** `PUSH_PROVIDER=console` (the default) only logs, and is off when `NODE_ENV=production`. Set
+  `PUSH_PROVIDER=fcm` plus `FIREBASE_SERVICE_ACCOUNT` (the key as JSON) or `GOOGLE_APPLICATION_CREDENTIALS` (a path). A push
+  failure never fails the staff action that triggered it.
 - **Behind a proxy or load balancer**, set `app.set('trust proxy', …)`; otherwise the per-IP limit sees the proxy's address for everyone.
   The per-IP counters are in process memory (per instance, reset on restart); the per-phone limits are in the database.
 - **Guest tokens are stateless**: they cannot be revoked, only expire (30 days). They hold no personal data, and the per-guest and per-IP
   limits are what stop them being used to flood a branch with orders. Those limits are in process memory, like the OTP per-IP ones.
-- **Prices** are whatever the menu says at the moment of the order; a ticket keeps a snapshot, so later price changes never alter it.

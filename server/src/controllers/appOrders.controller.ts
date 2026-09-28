@@ -131,6 +131,10 @@ export async function placeOrder(req: Request, res: Response) {
     return;
   }
 
+  if (!cart.branchId) {
+    res.status(400).json({ error: 'Choose the branch that should prepare your order.', code: 'BRANCH_REQUIRED' });
+    return;
+  }
   const branch = await Branch.findOne({ id: cart.branchId, archived: { $ne: true } }).lean();
   if (!branch) {
     res.status(409).json({ error: 'That branch is no longer available. Choose another.', code: 'BRANCH_UNAVAILABLE' });

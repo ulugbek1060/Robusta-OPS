@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
-import { AppCustomer, type AppCustomerDoc } from '../models/AppCustomer.js';
+import { AppCustomer, isProfileComplete, type AppCustomerDoc } from '../models/AppCustomer.js';
 
 /** Who is shopping: a signed-in app account, or a guest with no account. */
 export interface Shopper {
@@ -115,11 +115,11 @@ export async function requireCustomer(req: Request, res: Response, next: NextFun
 }
 
 /**
- * A signed-in customer must finish the profile screen before ordering, so
+ * A signed-in customer must finish the profile screen (name and date of birth) before ordering, so
  * their ticket carries a name. Guests give a name at checkout instead.
  */
 export function requireProfile(req: Request, res: Response, next: NextFunction) {
-  if (req.shopper?.kind === 'customer' && !req.appCustomer?.fullName) {
+  if (req.shopper?.kind === 'customer' && !(req.appCustomer && isProfileComplete(req.appCustomer))) {
     res.status(403).json({ error: 'Complete your profile first.', code: 'PROFILE_INCOMPLETE' });
     return;
   }

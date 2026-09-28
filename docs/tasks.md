@@ -126,3 +126,6 @@
 
     Status: implemented. See docs/mobile-api.md. Not done: a real SMS gateway (only the dev
     console provider exists; it is refused in production).
+
+5. Task — Owner panel
+  On the owner panel, show all registered users, like customers and can manage the all users
