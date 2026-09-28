@@ -28,6 +28,7 @@ export function minutesSince(iso: string): number {
 }
 
 export const STATUS_TAG_CLASS: Record<OrderStatus, string> = {
+  pending: 'tag-danger',
   new: 'tag-outline',
   ready: 'tag-accent',
   completed: 'tag-neutral',

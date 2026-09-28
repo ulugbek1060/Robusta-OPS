@@ -5,13 +5,15 @@ import { Customer } from '../models/Customer.js';
 import { Order, ORDER_STATUSES, type OrderDoc } from '../models/Order.js';
 import type { AppCustomerDoc } from '../models/AppCustomer.js';
 import type { Shopper } from '../middleware/customerSession.js';
-import { ORDER_ID_BASE } from '../config/orders.js';
+import { ORDER_ACCEPT_WINDOW_MS } from '../config/orders.js';
 import { andFilters, paginate, readPageQuery } from '../lib/pagination.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { isValidPhone, normalizePhone } from '../lib/phone.js';
 import { createWindowLimiter } from '../lib/rateLimit.js';
 import { cartView, round2 } from './appCart.controller.js';
 import { publishOrder } from '../lib/orderEvents.js';
+import { nextTicketId } from '../lib/ticketIds.js';
+import { withExpiry } from '../lib/orderAcceptance.js';
 
 const MAX_NOTE = 300;
 const HOUR_MS = 60 * 60 * 1000;
@@ -29,7 +31,8 @@ function ownTickets(req: Request): { appCustomerId: string } | { guestId: string
 }
 
 /** A ticket as the customer sees it — no other customer's data, no internals. */
-function orderView(o: OrderDoc, branchName: string | null) {
+function orderView(order: OrderDoc, branchName: string | null) {
+  const o = withExpiry(order);
   return {
     id: o.id,
     branchId: o.branchId,
@@ -39,6 +42,12 @@ function orderView(o: OrderDoc, branchName: string | null) {
     total: o.total,
     note: o.note,
     placedAt: o.placedAt,
+    // While pending: when the branch's time to accept runs out.
+    acceptBy: o.status === 'pending' ? (o.acceptBy ?? null) : null,
+    acceptedAt: o.acceptedAt ?? null,
+    // 'declined' or 'timeout' when the branch did not take the order; the app
+    // offers to place it again.
+    cancelReason: o.cancelReason ?? null,
     readyAt: o.readyAt ?? null,
     completedAt: o.completedAt ?? null,
   };
@@ -66,26 +75,24 @@ async function branchCustomerFor(branchId: string, name: string, digits: string)
 }
 
 /**
- * Ticket numbers run across the whole chain and come from a count, so two
- * orders placed at the same instant can pick the same number. The unique index
- * on `id` catches that; the loser recounts and tries again instead of failing.
+ * An app ticket starts `pending`: it is offered to the branch, which has
+ * `ORDER_ACCEPT_WINDOW_MS` to accept it before it is cancelled.
  */
 async function insertTicket(fields: Omit<OrderDoc, 'id' | 'placedAt' | 'status'>) {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const id = String(ORDER_ID_BASE + (await Order.countDocuments()) + 1);
-    try {
-      return await Order.create({ ...fields, id, status: 'new' });
-    } catch (err) {
-      if ((err as { code?: number }).code === 11000) continue;
-      throw err;
-    }
-  }
-  throw new Error('Could not allocate a ticket number. Try again.');
+  const placedAt = new Date();
+  return Order.create({
+    ...fields,
+    id: await nextTicketId(),
+    status: 'pending',
+    placedAt,
+    acceptBy: new Date(placedAt.getTime() + ORDER_ACCEPT_WINDOW_MS),
+  });
 }
 
 /**
- * Turns the cart into a ticket in the branch's own queue. It arrives with
- * channel 'app' and is handled by staff like any other ticket.
+ * Turns the cart into a ticket offered to the branch. It arrives with channel
+ * 'app' and status 'pending'; once staff accept it, it is handled like any
+ * other ticket. The app polls it to learn whether it was accepted.
  *
  * A signed-in customer's ticket carries their profile name and verified phone
  * and earns loyalty at that branch. A guest says who they are in the request
@@ -188,7 +195,7 @@ export async function placeOrder(req: Request, res: Response) {
       lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price })),
       total: view.total,
     } as Omit<OrderDoc, 'id' | 'placedAt' | 'status'>);
-    // Puts the ticket on the branch's Live orders board straight away.
+    // Rings the branch's Live orders board straight away, for staff to accept.
     const { _id, ...ticket } = order.toObject();
     publishOrder(ticket);
     res.status(201).json(orderView(order.toObject() as OrderDoc, branch.name));

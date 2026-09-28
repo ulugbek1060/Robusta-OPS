@@ -98,16 +98,18 @@ async function pushToOwner(owner: { kind: 'customer' | 'guest'; id: string }, me
   if (deadTokens.length > 0) await PushDevice.deleteMany({ token: { $in: deadTokens } });
 }
 
+function ownerOf(order: Pick<OrderDoc, 'appCustomerId' | 'guestId'>) {
+  if (order.appCustomerId) return { kind: 'customer', id: order.appCustomerId } as const;
+  if (order.guestId) return { kind: 'guest', id: order.guestId } as const;
+  return null;
+}
+
 /**
  * Tells the person who placed an app ticket that it is ready for pickup. Never
  * throws: a push failure must not fail the staff action that triggered it.
  */
 export async function notifyOrderReady(order: Pick<OrderDoc, 'id' | 'branchId' | 'appCustomerId' | 'guestId'>) {
-  const owner = order.appCustomerId
-    ? ({ kind: 'customer', id: order.appCustomerId } as const)
-    : order.guestId
-      ? ({ kind: 'guest', id: order.guestId } as const)
-      : null;
+  const owner = ownerOf(order);
   if (!owner) return;
 
   try {
@@ -116,6 +118,29 @@ export async function notifyOrderReady(order: Pick<OrderDoc, 'id' | 'branchId' |
       title: 'Your order is ready',
       body: branch ? `Order #${order.id} is ready for pickup at ${branch.name}.` : `Order #${order.id} is ready for pickup.`,
       data: { type: 'order_status', orderId: order.id, status: 'ready', branchId: order.branchId },
+      tag: `order-${order.id}`,
+    });
+  } catch (err) {
+    console.error(`[push] could not notify order #${order.id}`, err);
+  }
+}
+
+/**
+ * Tells the person that the branch declined their order or did not answer in
+ * time, so they can place it again. Never throws.
+ */
+export async function notifyOrderRejected(order: Pick<OrderDoc, 'id' | 'branchId' | 'appCustomerId' | 'guestId' | 'cancelReason'>) {
+  const owner = ownerOf(order);
+  if (!owner) return;
+  const timedOut = order.cancelReason === 'timeout';
+
+  try {
+    await pushToOwner(owner, {
+      title: timedOut ? 'Your order was not accepted' : 'Your order was declined',
+      body: timedOut
+        ? `The café didn't respond in time to order #${order.id}. Please try your order again.`
+        : `The café couldn't accept order #${order.id}. Please try again.`,
+      data: { type: 'order_status', orderId: order.id, status: 'cancelled', cancelReason: order.cancelReason ?? '', branchId: order.branchId },
       tag: `order-${order.id}`,
     });
   } catch (err) {

@@ -7,7 +7,7 @@ import type { Shopper } from '../middleware/customerSession.js';
 const MAX_LINES = 50;
 const MAX_QTY = 99;
 /** How long an untouched guest cart is kept; every edit pushes it out again. */
-const GUEST_CART_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const GUEST_CART_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface PricedLine {
   menuItemId: string;

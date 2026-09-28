@@ -97,3 +97,22 @@ export function playNewOrderChime(): void {
     osc.stop(t + 0.5);
   });
 }
+
+const ALARM_EVERY_MS = 5_000;
+let alarm: ReturnType<typeof setInterval> | null = null;
+
+/**
+ * Chimes now and every few seconds after, while app orders wait to be
+ * accepted. Calling it again restarts the rhythm (a new order arrived); it
+ * never stacks a second alarm. Mute and the browser's audio lock still apply.
+ */
+export function startPendingAlarm(): void {
+  stopPendingAlarm();
+  playNewOrderChime();
+  alarm = setInterval(playNewOrderChime, ALARM_EVERY_MS);
+}
+
+export function stopPendingAlarm(): void {
+  if (alarm) clearInterval(alarm);
+  alarm = null;
+}

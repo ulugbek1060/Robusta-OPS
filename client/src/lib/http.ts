@@ -27,10 +27,23 @@ function branchHeaders(): Record<string, string> {
   return activeBranchId ? { 'x-branch-id': activeBranchId } : {};
 }
 
+/** A refused request. `code` is the server's machine-readable reason, when it sent one. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+    readonly body?: unknown
+  ) {
+    super(message);
+  }
+}
+
 async function unwrap<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error((data as { error?: string } | null)?.error || `Request failed (${res.status})`);
+    const body = data as { error?: string; code?: string } | null;
+    throw new ApiError(body?.error || `Request failed (${res.status})`, res.status, body?.code, data);
   }
   return data as T;
 }

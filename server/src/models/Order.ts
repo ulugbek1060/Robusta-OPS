@@ -1,8 +1,14 @@
 import { Schema, model, type InferSchemaType } from 'mongoose';
 import mongoosePaginate from 'mongoose-paginate-v2';
-import { CHANNELS } from '../config/orders.js';
+import { CANCEL_REASONS, CHANNELS } from '../config/orders.js';
 
-export const ORDER_STATUSES = ['new', 'ready', 'completed', 'cancelled'] as const;
+/**
+ * `pending` is a mobile-app ticket waiting for staff to accept it (see
+ * `ORDER_ACCEPT_WINDOW_MS`). Accepting moves it to `new`; declining it, or
+ * leaving it too long, cancels it. Counter tickets start at `new`.
+ */
+export const ORDER_STATUSES = ['pending', 'new', 'ready', 'completed', 'cancelled'] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 const orderLineSchema = new Schema(
   {
@@ -38,6 +44,11 @@ const orderSchema = new Schema(
     placedAt: { type: Date, default: () => new Date() },
     readyAt: { type: Date },
     completedAt: { type: Date },
+    // Pending tickets only: when the offer to the branch runs out. Removed on accept.
+    acceptBy: { type: Date },
+    acceptedAt: { type: Date },
+    // Set with status 'cancelled', so the customer can be told why.
+    cancelReason: { type: String, enum: CANCEL_REASONS },
   },
   { versionKey: false }
 );
@@ -46,5 +57,7 @@ export type OrderDoc = InferSchemaType<typeof orderSchema>;
 
 // Order history grows without bound, so every list route pages through it.
 orderSchema.plugin(mongoosePaginate);
+// The expiry sweep looks for pending tickets whose time is up.
+orderSchema.index({ status: 1, acceptBy: 1 });
 
 export const Order = model('Order', orderSchema);

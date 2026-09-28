@@ -1,13 +1,15 @@
 import type { Request, Response } from 'express';
 import { MenuItem } from '../models/MenuItem.js';
-import { Order, ORDER_STATUSES } from '../models/Order.js';
+import { Order, ORDER_STATUSES, type OrderStatus } from '../models/Order.js';
 import { Customer } from '../models/Customer.js';
-import { CHANNELS, ORDER_ID_BASE, pointsForTotal } from '../config/orders.js';
+import { CHANNELS, pointsForTotal } from '../config/orders.js';
 import { findOrCreateCustomer } from './customers.controller.js';
 import { branchFilter } from '../middleware/session.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
 import { notifyOrderReady } from '../lib/push.js';
 import { publishOrder } from '../lib/orderEvents.js';
+import { nextTicketId } from '../lib/ticketIds.js';
+import { afterRejected, isExpired } from '../lib/orderAcceptance.js';
 
 interface CreateOrderLine {
   menuItemId: string;
@@ -110,8 +112,7 @@ export async function createOrder(req: Request, res: Response) {
 
   // Ticket numbers run across the whole chain, so #1043 is one ticket
   // company-wide rather than one per filial.
-  const orderCount = await Order.countDocuments();
-  const id = String(ORDER_ID_BASE + orderCount + 1);
+  const id = await nextTicketId();
 
   const order = await Order.create({
     id,
@@ -130,26 +131,34 @@ export async function createOrder(req: Request, res: Response) {
   res.status(201).json(order);
 }
 
-const STATUS_RANK: Record<string, number> = { new: 0, ready: 1, completed: 2 };
+const STATUS_RANK: Record<string, number> = { pending: 0, new: 1, ready: 2, completed: 3 };
+
+const EXPIRED = { error: 'This order timed out and was not accepted.', code: 'ORDER_EXPIRED' };
 
 /**
  * Tickets move forward, or to cancelled. Moving backwards is refused, and a
  * cancelled ticket cannot be reopened — the same rule amper uses for orders,
- * scaled down: no delivery step, no payment-method capture.
+ * scaled down: no delivery step, no payment-method capture. A pending app
+ * ticket must be accepted (→ new) or declined (→ cancelled) before anything else.
  */
 function checkTransition(from: string, to: string): { ok: boolean; noop?: boolean; error?: string } {
   if (from === to) return { ok: true, noop: true };
   if (from === 'cancelled') return { ok: false, error: 'A cancelled ticket cannot be reopened.' };
   if (from === 'completed') return { ok: false, error: 'A completed ticket is closed.' };
   if (to === 'cancelled') return { ok: true };
+  if (from === 'pending' && to !== 'new') return { ok: false, error: 'Accept the order first.' };
   if (STATUS_RANK[to] < STATUS_RANK[from]) return { ok: false, error: `A ticket cannot go back from ${from} to ${to}.` };
   return { ok: true };
 }
 
+/**
+ * Moves a ticket along. On a pending app ticket, `new` accepts it and
+ * `cancelled` declines it; once its time is up both answer 409 ORDER_EXPIRED.
+ */
 export async function updateOrderStatus(req: Request, res: Response) {
   const branchId = req.branchId as string;
   const { status } = req.body as { status?: string };
-  if (!status || !ORDER_STATUSES.includes(status as (typeof ORDER_STATUSES)[number])) {
+  if (!status || !ORDER_STATUSES.includes(status as OrderStatus)) {
     res.status(400).json({ error: 'Invalid status' });
     return;
   }
@@ -160,7 +169,12 @@ export async function updateOrderStatus(req: Request, res: Response) {
     return;
   }
 
-  const next = status as (typeof ORDER_STATUSES)[number];
+  const next = status as OrderStatus;
+  const timedOut = isExpired(existing) || (existing.status === 'cancelled' && existing.cancelReason === 'timeout');
+  if (timedOut && (existing.status === 'pending' || next !== 'cancelled')) {
+    res.status(409).json(EXPIRED);
+    return;
+  }
   const guard = checkTransition(existing.status, next);
   if (!guard.ok) {
     res.status(400).json({ error: guard.error });
@@ -171,11 +185,30 @@ export async function updateOrderStatus(req: Request, res: Response) {
     return;
   }
 
+  const now = new Date();
   const update: Record<string, unknown> = { status: next };
-  if (next === 'ready') update.readyAt = new Date();
-  if (next === 'completed') update.completedAt = new Date();
+  if (next === 'ready') update.readyAt = now;
+  if (next === 'completed') update.completedAt = now;
+  if (existing.status === 'pending' && next === 'new') {
+    update.acceptedAt = now;
+    update.$unset = { acceptBy: 1 };
+  }
+  if (next === 'cancelled') update.cancelReason = existing.status === 'pending' ? 'declined' : 'staff';
 
-  const order = await Order.findOneAndUpdate({ id: req.params.id, branchId }, update, { new: true, projection: { _id: 0 } }).lean();
+  // Only applies if nobody else moved the ticket since it was read: another
+  // screen of this branch, or the expiry sweep racing an Accept.
+  const unchanged: Record<string, unknown> = { id: req.params.id, branchId, status: existing.status };
+  if (existing.status === 'pending') unchanged.acceptBy = { $gt: now };
+  const order = await Order.findOneAndUpdate(unchanged, update, { new: true, projection: { _id: 0 } }).lean();
+  if (!order) {
+    const current = await Order.findOne({ id: req.params.id, branchId }, { _id: 0 }).lean();
+    if (current && (isExpired(current) || current.cancelReason === 'timeout')) {
+      res.status(409).json(EXPIRED);
+    } else {
+      res.status(409).json({ error: 'This ticket was just changed on another screen.', code: 'ORDER_CHANGED', order: current });
+    }
+    return;
+  }
 
   // Points are earned once a ticket is actually handed over, not when it is
   // merely placed — cancelling before completion earns nothing.
@@ -184,7 +217,8 @@ export async function updateOrderStatus(req: Request, res: Response) {
   }
 
   // Not awaited: the barista's board should not wait on Firebase.
-  if (next === 'ready' && order) void notifyOrderReady(order);
+  if (next === 'ready') void notifyOrderReady(order);
+  if (order.cancelReason === 'declined') void afterRejected(order);
   // Other screens on this branch (a second till, the owner's view) catch up.
   publishOrder(order);
 

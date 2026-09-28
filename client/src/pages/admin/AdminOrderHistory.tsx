@@ -10,7 +10,7 @@ import OrderDetailPanel from './OrderDetailPanel';
 import Pagination from './Pagination';
 import { usePagedList } from './usePagedList';
 
-const STATUSES: OrderStatus[] = ['new', 'ready', 'completed', 'cancelled'];
+const STATUSES: OrderStatus[] = ['pending', 'new', 'ready', 'completed', 'cancelled'];
 
 export default function AdminOrderHistory() {
   const { orders, q, setQ, setOrderStatus } = useAdmin();

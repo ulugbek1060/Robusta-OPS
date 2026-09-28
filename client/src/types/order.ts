@@ -1,4 +1,6 @@
-export type OrderStatus = 'new' | 'ready' | 'completed' | 'cancelled';
+/** `pending`: a mobile-app ticket waiting for staff to accept it. */
+export type OrderStatus = 'pending' | 'new' | 'ready' | 'completed' | 'cancelled';
+export type CancelReason = 'declined' | 'timeout' | 'staff';
 export type Channel = 'app' | 'kiosk' | 'counter';
 
 export interface OrderLine {
@@ -21,4 +23,8 @@ export interface Order {
   placedAt: string;
   readyAt?: string;
   completedAt?: string;
+  /** Pending tickets only: when the time to accept runs out. */
+  acceptBy?: string;
+  acceptedAt?: string;
+  cancelReason?: CancelReason;
 }

@@ -7,6 +7,7 @@ import { usd } from '../../lib/format';
 import type { Order, OrderStatus } from '../../types/order';
 
 const NEXT_ACTION: Partial<Record<OrderStatus, { label: string; next: OrderStatus }>> = {
+  pending: { label: 'Accept order', next: 'new' },
   new: { label: 'Mark ready', next: 'ready' },
   ready: { label: 'Complete', next: 'completed' },
 };
@@ -26,7 +27,7 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
     }
   };
 
-  const canCancel = order.status === 'new' || order.status === 'ready';
+  const canCancel = order.status === 'pending' || order.status === 'new' || order.status === 'ready';
   const next = NEXT_ACTION[order.status];
 
   return (

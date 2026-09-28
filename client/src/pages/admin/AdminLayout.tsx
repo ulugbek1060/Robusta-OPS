@@ -20,6 +20,7 @@ import AdminAnalytics from './AdminAnalytics';
 import AdminLoyalty from './AdminLoyalty';
 import AdminSettings from './AdminSettings';
 import CounterOrderDialog from './CounterOrderDialog';
+import PendingOrdersAlert from './PendingOrdersAlert';
 
 type Tab = 'live' | 'history' | 'customers' | 'menu' | 'analytics' | 'loyalty' | 'settings';
 
@@ -154,6 +155,8 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
       </main>
 
       {counterOrderOpen && <CounterOrderDialog onClose={() => setCounterOrderOpen(false)} />}
+      {/* On every tab, not just Live orders, so a waiting app order is never missed. */}
+      <PendingOrdersAlert />
     </div>
   );
 }

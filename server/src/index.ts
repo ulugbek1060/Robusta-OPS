@@ -9,9 +9,13 @@ import { staffAuthRouter } from './routes/staffAuth.routes.js';
 import { ownerRouter } from './routes/owner.routes.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { appRouter } from './routes/app.routes.js';
+import { syncTicketCounter } from './lib/ticketIds.js';
+import { startExpirySweep } from './lib/orderAcceptance.js';
 
 async function main() {
   await connectDb();
+  await syncTicketCounter();
+  startExpirySweep();
 
   const app = express();
   app.use(cors({ origin: env.clientOrigin, credentials: true }));

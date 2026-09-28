@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../../lib/api';
+import { ApiError } from '../../lib/http';
 import { playNewOrderChime } from '../../lib/chime';
 import type { Order, OrderStatus } from '../../types/order';
 import type { MenuItem } from '../../types/menuItem';
@@ -84,6 +85,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     let dropped = false;
     source.addEventListener('order', (e) => {
       const order = JSON.parse((e as MessageEvent<string>).data) as Order;
+      // Pending app orders ring through the accept alert's own alarm instead.
       if (order.status === 'new' && !knownIds.current.has(order.id) && creating.current === 0) playNewOrderChime();
       knownIds.current.add(order.id);
       setOrders((prev) => (prev.some((o) => o.id === order.id) ? prev.map((o) => (o.id === order.id ? order : o)) : [order, ...prev]));
@@ -114,7 +116,20 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   );
 
   const setOrderStatus = useCallback(async (id: string, status: OrderStatus) => {
-    const updated = await api.setOrderStatus(id, status);
+    let updated: Order;
+    try {
+      updated = await api.setOrderStatus(id, status);
+    } catch (err) {
+      // The ticket moved on without us (it timed out, or another screen got to
+      // it first). Show what it is now; the caller still reports the error.
+      if (err instanceof ApiError && err.code === 'ORDER_EXPIRED') {
+        setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: 'cancelled', cancelReason: 'timeout', acceptBy: undefined } : o)));
+      } else if (err instanceof ApiError && err.code === 'ORDER_CHANGED') {
+        const current = (err.body as { order?: Order | null } | undefined)?.order;
+        if (current) setOrders((prev) => prev.map((o) => (o.id === id ? current : o)));
+      }
+      throw err;
+    }
     setOrders((prev) => prev.map((o) => (o.id === id ? updated : o)));
     // Completing a ticket credits loyalty points on the server.
     if (status === 'completed') await refreshCustomers().catch(() => undefined);

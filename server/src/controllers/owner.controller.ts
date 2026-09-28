@@ -269,7 +269,7 @@ export async function ownerOverview(_req: Request, res: Response) {
       { $group: { _id: '$branchId', revenue: { $sum: '$total' }, orders: { $sum: 1 } } },
     ]),
     Order.aggregate<{ _id: string; open: number }>([
-      { $match: { status: { $in: ['new', 'ready'] } } },
+      { $match: { status: { $in: ['pending', 'new', 'ready'] } } },
       { $group: { _id: '$branchId', open: { $sum: 1 } } },
     ]),
     Worker.aggregate<{ _id: string; count: number }>([

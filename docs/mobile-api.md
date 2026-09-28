@@ -53,7 +53,8 @@ follows the person across devices. See [Guest mode](#guest-mode).
    with `PUT /cart/branch`. The cart remembers it; `branch` in the cart response says which one is chosen.
 6. **Checkout:** `POST /orders`. A guest sends `name` (and optionally `phone`); a signed-in customer
    sends nothing extra. On `CART_CHANGED`, show the returned `cart` and let the user confirm again.
-7. **Tracking:** poll `GET /orders/:id` (every 10–15 s while the screen is open) for `new → ready → completed`.
+7. **Tracking:** while the order is `pending`, poll `GET /orders/:id` every 5 s until the café accepts, declines or times out
+   (see [`mobile-order-acceptance.md`](mobile-order-acceptance.md)). After that, poll every 10–15 s while the screen is open for `new → ready → completed`.
    `GET /orders` is the history screen.
 8. **Sign up / sign in (optional, any time):** `POST /auth/otp/request`, then `POST /auth/otp/verify` — **send the
    guest token as the Bearer header on the verify call**, so the guest's cart and past orders move into the
@@ -302,12 +303,16 @@ Guest:
 ```json
 { "name": "Jamshid", "phone": "+998 90 555 00 11", "note": "Oat milk please" }
 ```
-Turns the cart into a ticket at the cart's branch (channel `app`). The branch receives it in its order queue.
+Turns the cart into a ticket at the cart's branch (channel `app`). The ticket starts **`pending`**: the branch has
+2 minutes to accept it (→ `new`) or decline it. If nobody answers, it is cancelled with `cancelReason: "timeout"`. A
+declined or timed-out order puts its items back in the cart. The screens are in
+[`mobile-order-acceptance.md`](mobile-order-acceptance.md).
 For a customer the ticket carries the profile name and verified phone (any `name`/`phone` in the body is ignored)
 and loyalty points are earned at that branch when the order is completed. For a guest, see
 [Guest mode](#guest-mode) — no points. Returns `201`:
 ```json
-{ "id": "1271", "branchId": "mill-lane", "branchName": "Mill Lane", "status": "new",
+{ "id": "1271", "branchId": "mill-lane", "branchName": "Mill Lane", "status": "pending",
+  "acceptBy": "…", "acceptedAt": null, "cancelReason": null,
   "lines": [ { "menuItemId": "flat-white", "name": "Flat White", "qty": 2, "price": 4.75, "lineTotal": 9.5 } ],
   "total": 9.5, "note": "Oat milk please", "placedAt": "…", "readyAt": null, "completedAt": null }
 ```
@@ -326,10 +331,12 @@ and loyalty points are earned at that branch when the order is completed. For a 
 Pressing the button twice cannot create two tickets: exactly one request takes the cart, the others get `CART_CHANGED`/`CART_EMPTY`.
 
 ### `GET /orders?status=&page=&limit=`
-The shopper's own tickets across all branches, newest first, paginated like the menu. `status` is `new`, `ready`, `completed` or `cancelled`.
+The shopper's own tickets across all branches, newest first, paginated like the menu. `status` is `pending`, `new`, `ready`, `completed` or `cancelled`.
 
 ### `GET /orders/:id`
-One ticket, same shape. `404` for a ticket that is not theirs (a guest can only see tickets placed with their own token). Poll this to follow `new → ready → completed` (or `cancelled`).
+One ticket, same shape. `404` for a ticket that is not theirs (a guest can only see tickets placed with their own token). Poll this to follow `pending → new → ready → completed`, or `cancelled`. `cancelReason` says why: `declined` or
+`timeout` (the café did not take it; offer Try again), or `staff` (cancelled after it was accepted). `acceptBy` is
+set only while `pending`.
 
 ## Going live
 
