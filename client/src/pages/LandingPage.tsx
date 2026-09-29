@@ -3,6 +3,7 @@ import { Storefront, Phone, LockKey, ArrowRight } from '@phosphor-icons/react';
 import { staffApi } from '../lib/staffApi';
 import type { StaffSession } from '../types/session';
 import { errorMessage } from '../lib/http';
+import { BrandMark } from '../components/BrandMark';
 
 /**
  * The way into the staff app. A worker enters the phone number and password
@@ -34,21 +35,7 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
     <main className="lp-shell">
       <section className="lp-hero">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 }}>
-          <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 9,
-              background: 'var(--color-accent)',
-              display: 'grid',
-              placeItems: 'center',
-              color: '#fff',
-              fontFamily: 'var(--font-heading)',
-              fontSize: 16,
-            }}
-          >
-            R
-          </div>
+          <BrandMark size={34} />
           <span style={{ fontFamily: 'var(--font-heading)', fontSize: 22, letterSpacing: '-0.02em' }}>Robusta</span>
         </div>
 

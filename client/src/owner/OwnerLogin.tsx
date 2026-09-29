@@ -3,6 +3,7 @@ import { LockKey, ArrowRight } from '@phosphor-icons/react';
 import { ownerApi } from '../lib/ownerApi';
 import type { OwnerSession } from '../types/session';
 import { errorMessage } from '../lib/http';
+import { BrandMark } from '../components/BrandMark';
 
 /** The owner app's own sign-in — one password, no phone number. */
 export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSession) => void }) {
@@ -26,21 +27,7 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
   return (
     <main style={{ width: 'min(400px, 100%)', margin: '0 auto', padding: '18vh 20px 80px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 26 }}>
-        <div
-          style={{
-            width: 30,
-            height: 30,
-            borderRadius: 8,
-            background: 'var(--color-brand-espresso)',
-            display: 'grid',
-            placeItems: 'center',
-            color: '#fff',
-            fontFamily: 'var(--font-heading)',
-            fontSize: 14,
-          }}
-        >
-          R
-        </div>
+        <BrandMark size={30} />
         <span style={{ fontFamily: 'var(--font-heading)', fontSize: 19, letterSpacing: '-0.02em' }}>Robusta</span>
         <span className="text-muted" style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
           Owner

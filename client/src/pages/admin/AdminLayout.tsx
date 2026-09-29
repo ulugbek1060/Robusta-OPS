@@ -21,6 +21,7 @@ import AdminLoyalty from './AdminLoyalty';
 import AdminSettings from './AdminSettings';
 import CounterOrderDialog from './CounterOrderDialog';
 import PendingOrdersAlert from './PendingOrdersAlert';
+import { BrandMark } from '../../components/BrandMark';
 
 type Tab = 'live' | 'history' | 'customers' | 'menu' | 'analytics' | 'loyalty' | 'settings';
 
@@ -61,22 +62,7 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
     <div className="ad-shell">
       <aside className="ad-side">
         <div className="ad-side-brand">
-          <div
-            style={{
-              width: 26,
-              height: 26,
-              borderRadius: 7,
-              background: 'var(--color-accent)',
-              display: 'grid',
-              placeItems: 'center',
-              color: '#fff',
-              fontFamily: 'var(--font-heading)',
-              fontSize: 13,
-              flexShrink: 0,
-            }}
-          >
-            R
-          </div>
+          <BrandMark size={26} />
           <span style={{ fontFamily: 'var(--font-heading)', fontSize: 18, letterSpacing: '-0.02em' }}>Robusta</span>
           <span className="text-muted ad-hide-xs" style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
             Ops

@@ -6,6 +6,7 @@ import OwnerBranches from './OwnerBranches';
 import OwnerWorkers from './OwnerWorkers';
 import OwnerMenu from './OwnerMenu';
 import type { Branch } from '../../types/branch';
+import { BrandMark } from '../../components/BrandMark';
 
 type Tab = 'overview' | 'branches' | 'menu' | 'workers';
 
@@ -34,22 +35,7 @@ export default function OwnerPanel({ onLogout, onOpenBranch }: { onLogout: () =>
     <div className="ad-shell">
       <aside className="ad-side">
         <div className="ad-side-brand">
-          <div
-            style={{
-              width: 26,
-              height: 26,
-              borderRadius: 7,
-              background: 'var(--color-brand-espresso)',
-              display: 'grid',
-              placeItems: 'center',
-              color: '#fff',
-              fontFamily: 'var(--font-heading)',
-              fontSize: 13,
-              flexShrink: 0,
-            }}
-          >
-            R
-          </div>
+          <BrandMark size={26} />
           <span style={{ fontFamily: 'var(--font-heading)', fontSize: 18, letterSpacing: '-0.02em' }}>Robusta</span>
           <span className="text-muted ad-hide-xs" style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
             Owner
