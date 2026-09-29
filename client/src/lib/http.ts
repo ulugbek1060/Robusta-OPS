@@ -39,6 +39,11 @@ export class ApiError extends Error {
   }
 }
 
+/** What to show for a failed call: the server's message, or `fallback` for anything unexpected. */
+export function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
 async function unwrap<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => null);
   if (!res.ok) {

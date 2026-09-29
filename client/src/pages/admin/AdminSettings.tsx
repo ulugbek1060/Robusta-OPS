@@ -27,7 +27,7 @@ export default function AdminSettings() {
     }
   };
 
-  const completedToday = orders.filter((o) => o.status === 'completed').length;
+  const completedCount = orders.filter((o) => o.status === 'completed').length;
 
   return (
     <div className="ad-two">
@@ -64,7 +64,7 @@ export default function AdminSettings() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span className="text-muted">Tickets completed (all time)</span>
-            <span>{completedToday}</span>
+            <span>{completedCount}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span className="text-muted">Total tickets on file</span>

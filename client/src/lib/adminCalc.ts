@@ -1,22 +1,13 @@
 import type { Order, OrderStatus } from '../types/order';
 
+/** Calendar days between the date and today, in local time. */
 export function daysAgo(dateIso: string): number {
-  const placed = new Date(dateIso);
-  const now = new Date();
-  const ms = now.setHours(0, 0, 0, 0) - new Date(placed).setHours(0, 0, 0, 0);
+  const ms = new Date().setHours(0, 0, 0, 0) - new Date(dateIso).setHours(0, 0, 0, 0);
   return Math.round(ms / 86_400_000);
-}
-
-export function inRange(o: Order, range: number): boolean {
-  return daysAgo(o.placedAt) < range;
 }
 
 export function orderItemsSummary(o: Order): string {
   return o.lines.map((l) => (l.qty > 1 ? `${l.name} × ${l.qty}` : l.name)).join(', ');
-}
-
-export function pctDelta(a: number, b: number): number {
-  return b ? Math.round(((a - b) / b) * 100) : 0;
 }
 
 export function isToday(iso: string): boolean {

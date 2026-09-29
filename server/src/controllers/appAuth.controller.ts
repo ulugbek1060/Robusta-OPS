@@ -19,8 +19,7 @@ import {
 } from '../lib/otp.js';
 import { CUSTOMER_TOKEN_TTL_SECONDS, newGuestId, readGuestId, signCustomerToken, signGuestToken } from '../middleware/customerSession.js';
 import { profileView } from './appProfile.controller.js';
-
-const HOUR_MS = 60 * 60 * 1000;
+import { HOUR_MS } from '../lib/time.js';
 
 // Per client address, on top of the per-phone limits below: one device
 // sweeping through many phone numbers is stopped here.

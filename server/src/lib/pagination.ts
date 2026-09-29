@@ -80,6 +80,13 @@ export function searchFilter(term: unknown, fields: string[]): Record<string, un
   return { $or: fields.map((f) => ({ [f]: rx })) };
 }
 
+/** `?scope=archived` lists only archived rows, `?scope=all` everything, anything else the live ones. */
+export function archivedScope(scope: unknown): Record<string, unknown> | null {
+  if (scope === 'archived') return { archived: true };
+  if (scope === 'all') return null;
+  return { archived: { $ne: true } };
+}
+
 /** Merge filter fragments, dropping the ones that did not apply. */
 export function andFilters(...parts: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {
   const active = parts.filter(Boolean) as Record<string, unknown>[];

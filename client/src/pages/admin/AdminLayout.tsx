@@ -57,10 +57,6 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
     setQ('');
   };
 
-  // This screen is shared by both apps, so it does not know which sign-in it
-  // is ending — each app shell calls its own logout endpoint.
-  const logout = () => onLogout();
-
   return (
     <div className="ad-shell">
       <aside className="ad-side">
@@ -105,7 +101,8 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
               <span className="ad-hide-xs">All branches</span>
             </button>
           )}
-          <button onClick={logout} className="ad-nav-btn">
+          {/* Shared by both apps, so each app shell passes in its own logout. */}
+          <button onClick={onLogout} className="ad-nav-btn">
             <SignOut style={{ flexShrink: 0 }} />
             <span className="ad-hide-xs">Log out</span>
           </button>

@@ -1,13 +1,12 @@
 import type { Request, Response } from 'express';
 import { Branch } from '../models/Branch.js';
-import { Cart, type CartDoc } from '../models/Cart.js';
+import { Cart, GUEST_CART_TTL_MS, type CartDoc } from '../models/Cart.js';
 import { MenuItem } from '../models/MenuItem.js';
 import type { Shopper } from '../middleware/customerSession.js';
+import { round2 } from '../lib/money.js';
 
 const MAX_LINES = 50;
 const MAX_QTY = 99;
-/** How long an untouched guest cart is kept; every edit pushes it out again. */
-export const GUEST_CART_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface PricedLine {
   menuItemId: string;
@@ -38,16 +37,7 @@ export interface CartView {
   removed: { menuItemId: string; name: string | null; reason: 'not_found' | 'unavailable' }[];
 }
 
-export function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-/**
- * Prices a cart from the live menu. The client never supplies a price, so there
- * is nothing to trust: names, prices and availability are all read here.
- * Stored lines are left alone — an item that comes back on the menu returns to
- * the cart by itself.
- */
+/** The cart's branch as the cart screen shows it, or null if it is archived or gone. */
 async function activeBranch(id: string | null | undefined): Promise<CartBranch | null> {
   if (!id) return null;
   return Branch.findOne(
@@ -56,6 +46,12 @@ async function activeBranch(id: string | null | undefined): Promise<CartBranch |
   ).lean<CartBranch>();
 }
 
+/**
+ * Prices a cart from the live menu. The client never supplies a price, so there
+ * is nothing to trust: names, prices and availability are all read here.
+ * Stored lines are left alone — an item that comes back on the menu returns to
+ * the cart by itself.
+ */
 export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null): Promise<CartView> {
   const branchId = cart?.branchId ?? null;
   if (!cart || cart.lines.length === 0) return { branchId, branch: null, lines: [], total: 0, removed: [] };

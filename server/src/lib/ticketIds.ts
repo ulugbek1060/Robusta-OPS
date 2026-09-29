@@ -27,10 +27,11 @@ export async function syncTicketCounter(): Promise<void> {
 }
 
 export async function nextTicketId(): Promise<string> {
-  let doc = await Counter.findOneAndUpdate({ _id: TICKET }, { $inc: { seq: 1 } }, { new: true }).lean();
+  const bump = () => Counter.findOneAndUpdate({ _id: TICKET }, { $inc: { seq: 1 } }, { new: true }).lean();
+  let doc = await bump();
   if (!doc) {
     await syncTicketCounter();
-    doc = await Counter.findOneAndUpdate({ _id: TICKET }, { $inc: { seq: 1 } }, { new: true }).lean();
+    doc = await bump();
   }
   return String(doc!.seq);
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EMPTY_PAGE, type Page } from '../../lib/paged';
+import { errorMessage } from '../../lib/http';
 
 interface Options {
   /** Debounce before refetching — search boxes fire on every keystroke. */
@@ -38,7 +39,7 @@ export function usePagedList<T>(
       setError('');
     } catch (err) {
       if (id !== requestId.current) return;
-      setError(err instanceof Error ? err.message : 'Could not load the list.');
+      setError(errorMessage(err, 'Could not load the list.'));
     } finally {
       if (id === requestId.current) setLoading(false);
     }

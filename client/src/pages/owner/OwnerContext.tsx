@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ownerApi, type MenuPayload, type OwnerOverview, type WorkerPayload } from '../../lib/ownerApi';
 import type { Branch } from '../../types/branch';
 import type { MenuItem } from '../../types/menuItem';
@@ -13,18 +13,18 @@ interface OwnerContextValue {
 
   refreshAll: () => Promise<void>;
 
-  createBranch: (patch: Partial<Branch>) => Promise<void>;
-  updateBranch: (id: string, patch: Partial<Branch>) => Promise<void>;
-  archiveBranch: (id: string) => Promise<void>;
+  createBranch: (patch: Partial<Branch>) => Promise<unknown>;
+  updateBranch: (id: string, patch: Partial<Branch>) => Promise<unknown>;
+  archiveBranch: (id: string) => Promise<unknown>;
 
-  createWorker: (payload: WorkerPayload) => Promise<void>;
-  updateWorker: (id: string, patch: Partial<WorkerPayload>) => Promise<void>;
-  deleteWorker: (id: string) => Promise<void>;
+  createWorker: (payload: WorkerPayload) => Promise<unknown>;
+  updateWorker: (id: string, patch: Partial<WorkerPayload>) => Promise<unknown>;
+  deleteWorker: (id: string) => Promise<unknown>;
 
   /** Returns the saved item, so a new one's id is available for the photo. */
   createMenuItem: (payload: MenuPayload) => Promise<MenuItem>;
   updateMenuItem: (id: string, patch: Partial<MenuPayload> & { archived?: boolean }) => Promise<MenuItem>;
-  deleteMenuItem: (id: string) => Promise<void>;
+  deleteMenuItem: (id: string) => Promise<unknown>;
   uploadMenuImage: (id: string, file: File) => Promise<MenuItem>;
   removeMenuImage: (id: string) => Promise<MenuItem>;
 
@@ -56,63 +56,27 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
   }, [refreshAll]);
 
   // Every mutation changes the overview counts too, so they all reload together.
-  const createBranch = useCallback(async (patch: Partial<Branch>) => {
-    await ownerApi.createBranch(patch);
-    await refreshAll();
-  }, [refreshAll]);
-
-  const updateBranch = useCallback(async (id: string, patch: Partial<Branch>) => {
-    await ownerApi.updateBranch(id, patch);
-    await refreshAll();
-  }, [refreshAll]);
-
-  const archiveBranch = useCallback(async (id: string) => {
-    await ownerApi.archiveBranch(id);
-    await refreshAll();
-  }, [refreshAll]);
-
-  const createWorker = useCallback(async (payload: WorkerPayload) => {
-    await ownerApi.createWorker(payload);
-    await refreshAll();
-  }, [refreshAll]);
-
-  const updateWorker = useCallback(async (id: string, patch: Partial<WorkerPayload>) => {
-    await ownerApi.updateWorker(id, patch);
-    await refreshAll();
-  }, [refreshAll]);
-
-  const deleteWorker = useCallback(async (id: string) => {
-    await ownerApi.deleteWorker(id);
-    await refreshAll();
-  }, [refreshAll]);
-
-  const createMenuItem = useCallback(async (payload: MenuPayload) => {
-    const item = await ownerApi.createMenuItem(payload);
-    await refreshAll();
-    return item;
-  }, [refreshAll]);
-
-  const updateMenuItem = useCallback(async (id: string, patch: Partial<MenuPayload> & { archived?: boolean }) => {
-    const item = await ownerApi.updateMenuItem(id, patch);
-    await refreshAll();
-    return item;
-  }, [refreshAll]);
-
-  const deleteMenuItem = useCallback(async (id: string) => {
-    await ownerApi.deleteMenuItem(id);
-    await refreshAll();
-  }, [refreshAll]);
-
-  const uploadMenuImage = useCallback(async (id: string, file: File) => {
-    const item = await ownerApi.uploadMenuImage(id, file);
-    await refreshAll();
-    return item;
-  }, [refreshAll]);
-
-  const removeMenuImage = useCallback(async (id: string) => {
-    const item = await ownerApi.removeMenuImage(id);
-    await refreshAll();
-    return item;
+  const mutations = useMemo(() => {
+    const thenRefresh =
+      <A extends unknown[], R>(call: (...args: A) => Promise<R>) =>
+      async (...args: A): Promise<R> => {
+        const result = await call(...args);
+        await refreshAll();
+        return result;
+      };
+    return {
+      createBranch: thenRefresh(ownerApi.createBranch),
+      updateBranch: thenRefresh(ownerApi.updateBranch),
+      archiveBranch: thenRefresh(ownerApi.archiveBranch),
+      createWorker: thenRefresh(ownerApi.createWorker),
+      updateWorker: thenRefresh(ownerApi.updateWorker),
+      deleteWorker: thenRefresh(ownerApi.deleteWorker),
+      createMenuItem: thenRefresh(ownerApi.createMenuItem),
+      updateMenuItem: thenRefresh(ownerApi.updateMenuItem),
+      deleteMenuItem: thenRefresh(ownerApi.deleteMenuItem),
+      uploadMenuImage: thenRefresh(ownerApi.uploadMenuImage),
+      removeMenuImage: thenRefresh(ownerApi.removeMenuImage),
+    };
   }, [refreshAll]);
 
   const branchName = useCallback(
@@ -129,17 +93,7 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
         overview,
         loading,
         refreshAll,
-        createBranch,
-        updateBranch,
-        archiveBranch,
-        createWorker,
-        updateWorker,
-        deleteWorker,
-        createMenuItem,
-        updateMenuItem,
-        deleteMenuItem,
-        uploadMenuImage,
-        removeMenuImage,
+        ...mutations,
         branchName,
       }}
     >

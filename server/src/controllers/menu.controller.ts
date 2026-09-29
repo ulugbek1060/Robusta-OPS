@@ -2,17 +2,19 @@ import type { Request, Response } from 'express';
 import { MENU_CATEGORIES, MenuItem, ROAST_LEVELS } from '../models/MenuItem.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { UPLOAD_ROUTE, removeUploadedFile } from '../lib/upload.js';
-import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
+import { andFilters, archivedScope, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
+import { oneOf, trimmedText } from '../lib/parse.js';
+import { setUnset } from '../lib/update.js';
 
 const MAX_INGREDIENTS = 40;
 
 function parseCategory(v: unknown): (typeof MENU_CATEGORIES)[number] | undefined {
-  return typeof v === 'string' && (MENU_CATEGORIES as readonly string[]).includes(v) ? (v as (typeof MENU_CATEGORIES)[number]) : undefined;
+  return oneOf(MENU_CATEGORIES, v) ? v : undefined;
 }
 
 function parseRoast(v: unknown): string | undefined {
   if (v === '' || v === null) return '';
-  return typeof v === 'string' && (ROAST_LEVELS as readonly string[]).includes(v) ? v : undefined;
+  return oneOf(ROAST_LEVELS, v) ? v : undefined;
 }
 
 /** An optional count. `null`/`""`/absent all mean "not recorded". */
@@ -38,8 +40,8 @@ function parseIngredients(v: unknown): { ok: true; value: { name: string; amount
     }
     if (!raw || typeof raw !== 'object') continue;
     const row = raw as Record<string, unknown>;
-    const name = typeof row.name === 'string' ? row.name.trim() : '';
-    const amount = typeof row.amount === 'string' ? row.amount.trim() : '';
+    const name = trimmedText(row.name);
+    const amount = trimmedText(row.amount);
     if (name) rows.push({ name, amount });
   }
   if (rows.length > MAX_INGREDIENTS) return { ok: false };
@@ -88,12 +90,9 @@ function applyDetail(
  * counter-order picker use.
  */
 export async function listMenu(req: Request, res: Response) {
-  const query = readPageQuery(req);
-  const scope = req.query.scope;
-  const archived = scope === 'archived' ? { archived: true } : scope === 'all' ? null : { archived: { $ne: true } };
   const category = parseCategory(req.query.category);
-  const filter = andFilters(archived, category ? { category } : null, searchFilter(req.query.q, ['name', 'category', 'origin']));
-  res.json(await paginate(MenuItem, filter, query, { sort: { category: 1, name: 1, _id: 1 } }));
+  const filter = andFilters(archivedScope(req.query.scope), category ? { category } : null, searchFilter(req.query.q, ['name', 'category', 'origin']));
+  res.json(await paginate(MenuItem, filter, readPageQuery(req), { sort: { category: 1, name: 1, _id: 1 } }));
 }
 
 export async function getMenuItem(req: Request, res: Response) {
@@ -107,10 +106,10 @@ export async function getMenuItem(req: Request, res: Response) {
 
 export async function createMenuItem(req: Request, res: Response) {
   const body = req.body as Record<string, unknown>;
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const name = trimmedText(body.name);
   const price = Number(body.price);
   const category = parseCategory(body.category) ?? 'Coffee';
-  const description = typeof body.description === 'string' ? body.description.trim() : '';
+  const description = trimmedText(body.description);
 
   if (!name || !Number.isFinite(price) || price <= 0) {
     res.status(400).json({ error: 'Name and a price greater than zero are required.' });
@@ -164,11 +163,7 @@ export async function updateMenuItem(req: Request, res: Response) {
     return;
   }
 
-  const update: Record<string, unknown> = {};
-  if (Object.keys(set).length) update.$set = set;
-  if (Object.keys(unset).length) update.$unset = unset;
-
-  const item = await MenuItem.findOneAndUpdate({ id: req.params.id }, update, { new: true, projection: { _id: 0 } }).lean();
+  const item = await MenuItem.findOneAndUpdate({ id: req.params.id }, setUnset(set, unset), { new: true, projection: { _id: 0 } }).lean();
   if (!item) {
     res.status(404).json({ error: 'Menu item not found' });
     return;

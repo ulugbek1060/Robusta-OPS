@@ -73,6 +73,42 @@ function SoundToggle() {
   );
 }
 
+/** One lane of the board — New or Ready — oldest ticket first. */
+function TicketColumn({
+  title,
+  tagClass,
+  tickets,
+  empty,
+  action,
+}: {
+  title: string;
+  tagClass: string;
+  tickets: Order[];
+  empty: string;
+  action: { label: string; run: (id: string) => void };
+}) {
+  return (
+    <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 16, boxShadow: 'var(--shadow-sm)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
+        <h3 style={{ fontSize: 16, margin: 0 }}>{title}</h3>
+        <span className={`tag ${tagClass}`}>{tickets.length}</span>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {tickets.map((o) => (
+          <TicketCard key={o.id} order={o} action={{ label: action.label, onClick: () => action.run(o.id) }} />
+        ))}
+        {tickets.length === 0 && (
+          <div className="text-muted" style={{ padding: '30px 0', textAlign: 'center', fontSize: 13 }}>
+            {empty}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const byPlaced = (a: Order, b: Order) => (a.placedAt < b.placedAt ? -1 : 1);
+
 export default function AdminLiveOrders({ onCounterOrder }: { onCounterOrder: () => void }) {
   const { orders, setOrderStatus, q } = useAdmin();
   const { flash } = useUi();
@@ -80,8 +116,8 @@ export default function AdminLiveOrders({ onCounterOrder }: { onCounterOrder: ()
   const query = q.toLowerCase().trim();
   const matches = (o: Order) => !query || `${o.id} ${o.customerName} ${o.customerPhone}`.toLowerCase().includes(query);
 
-  const newTickets = orders.filter((o) => o.status === 'new' && matches(o)).sort((a, b) => (a.placedAt < b.placedAt ? -1 : 1));
-  const readyTickets = orders.filter((o) => o.status === 'ready' && matches(o)).sort((a, b) => (a.placedAt < b.placedAt ? -1 : 1));
+  const newTickets = orders.filter((o) => o.status === 'new' && matches(o)).sort(byPlaced);
+  const readyTickets = orders.filter((o) => o.status === 'ready' && matches(o)).sort(byPlaced);
 
   const avgWait = newTickets.length ? Math.round(newTickets.reduce((a, o) => a + minutesSince(o.placedAt), 0) / newTickets.length) : 0;
   const oldestReady = readyTickets.length ? Math.max(...readyTickets.map((o) => minutesSince(o.readyAt || o.placedAt))) : 0;
@@ -124,39 +160,8 @@ export default function AdminLiveOrders({ onCounterOrder }: { onCounterOrder: ()
       </div>
 
       <div className="ad-board">
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 16, boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-            <h3 style={{ fontSize: 16, margin: 0 }}>New</h3>
-            <span className="tag tag-outline">{newTickets.length}</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {newTickets.map((o) => (
-              <TicketCard key={o.id} order={o} action={{ label: 'Mark ready', onClick: () => markReady(o.id) }} />
-            ))}
-            {newTickets.length === 0 && (
-              <div className="text-muted" style={{ padding: '30px 0', textAlign: 'center', fontSize: 13 }}>
-                Nothing waiting.
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 16, boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-            <h3 style={{ fontSize: 16, margin: 0 }}>Ready</h3>
-            <span className="tag tag-accent">{readyTickets.length}</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {readyTickets.map((o) => (
-              <TicketCard key={o.id} order={o} action={{ label: 'Complete', onClick: () => complete(o.id) }} />
-            ))}
-            {readyTickets.length === 0 && (
-              <div className="text-muted" style={{ padding: '30px 0', textAlign: 'center', fontSize: 13 }}>
-                Nothing on the pass.
-              </div>
-            )}
-          </div>
-        </div>
+        <TicketColumn title="New" tagClass="tag-outline" tickets={newTickets} empty="Nothing waiting." action={{ label: 'Mark ready', run: markReady }} />
+        <TicketColumn title="Ready" tagClass="tag-accent" tickets={readyTickets} empty="Nothing on the pass." action={{ label: 'Complete', run: complete }} />
       </div>
 
       {newTickets.length === 0 && readyTickets.length === 0 && orders.length === 0 && (

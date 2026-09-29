@@ -1,6 +1,5 @@
-import { Cart } from '../models/Cart.js';
+import { Cart, GUEST_CART_TTL_MS } from '../models/Cart.js';
 import { Order, type OrderDoc } from '../models/Order.js';
-import { GUEST_CART_TTL_MS } from '../controllers/appCart.controller.js';
 import { publishOrder } from './orderEvents.js';
 import { notifyOrderRejected } from './push.js';
 

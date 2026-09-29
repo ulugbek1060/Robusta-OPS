@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Storefront, Phone, LockKey, ArrowRight } from '@phosphor-icons/react';
 import { staffApi } from '../lib/staffApi';
 import type { StaffSession } from '../types/session';
+import { errorMessage } from '../lib/http';
 
 /**
  * The way into the staff app. A worker enters the phone number and password
@@ -23,7 +24,7 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
     try {
       onSignedIn(await staffApi.login(phone, password));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed');
+      setError(errorMessage(err, 'Sign-in failed'));
     } finally {
       setSubmitting(false);
     }

@@ -10,13 +10,15 @@ import { andFilters, paginate, readPageQuery } from '../lib/pagination.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { isValidPhone, normalizePhone } from '../lib/phone.js';
 import { createWindowLimiter } from '../lib/rateLimit.js';
-import { cartView, round2 } from './appCart.controller.js';
+import { cartView } from './appCart.controller.js';
 import { publishOrder } from '../lib/orderEvents.js';
 import { nextTicketId } from '../lib/ticketIds.js';
 import { withExpiry } from '../lib/orderAcceptance.js';
+import { round2 } from '../lib/money.js';
+import { oneOf } from '../lib/parse.js';
+import { HOUR_MS } from '../lib/time.js';
 
 const MAX_NOTE = 300;
-const HOUR_MS = 60 * 60 * 1000;
 
 // A guest's name and phone are unverified, so a ticket from one costs the branch
 // real work on the strength of nothing. These cap that: per guest token, and per
@@ -166,7 +168,7 @@ export async function placeOrder(req: Request, res: Response) {
     const perGuest = guestOrderLimiter.take(shopper.id);
     const perIp = guestIpOrderLimiter.take(req.ip ?? 'unknown');
     const blocked = !perGuest.ok ? perGuest : !perIp.ok ? perIp : null;
-    if (blocked && !blocked.ok) {
+    if (blocked) {
       res.set('Retry-After', String(blocked.retryAfterSec));
       res.status(429).json({ error: 'Too many orders. Sign in, or try again later.', retryAfterSec: blocked.retryAfterSec });
       return;
@@ -198,7 +200,7 @@ export async function placeOrder(req: Request, res: Response) {
     // Rings the branch's Live orders board straight away, for staff to accept.
     const { _id, ...ticket } = order.toObject();
     publishOrder(ticket);
-    res.status(201).json(orderView(order.toObject() as OrderDoc, branch.name));
+    res.status(201).json(orderView(ticket as OrderDoc, branch.name));
   } catch (err) {
     // The ticket was not created, so give the cart back — unless the person has
     // already started a new one, which then wins.
@@ -220,11 +222,8 @@ export async function placeOrder(req: Request, res: Response) {
 
 /** The shopper's own tickets across every branch, newest first. */
 export async function listMyOrders(req: Request, res: Response) {
-  const status =
-    typeof req.query.status === 'string' && (ORDER_STATUSES as readonly string[]).includes(req.query.status)
-      ? { status: req.query.status }
-      : null;
-  const filter = andFilters(ownTickets(req), status);
+  const { status } = req.query;
+  const filter = andFilters(ownTickets(req), oneOf(ORDER_STATUSES, status) ? { status } : null);
 
   const page = await paginate<OrderDoc>(Order, filter, readPageQuery(req), { sort: { placedAt: -1, _id: -1 } });
   const names = await branchNames([...new Set(page.docs.map((o) => o.branchId))]);

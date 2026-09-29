@@ -4,6 +4,7 @@ import { MENU_CATEGORIES, type MenuItem } from '../../types/menuItem';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { api } from '../../lib/api';
+import { errorMessage } from '../../lib/http';
 
 export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
   const { refreshMenu } = useAdmin();
@@ -32,7 +33,7 @@ export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem |
       flash(item ? 'Menu item updated' : 'Menu item added');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the item.');
+      setError(errorMessage(err, 'Could not save the item.'));
     } finally {
       setSaving(false);
     }

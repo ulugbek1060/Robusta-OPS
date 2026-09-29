@@ -1,10 +1,10 @@
 import type { Request, Response } from 'express';
 import { Order } from '../models/Order.js';
+import { daysBeforeNow } from '../lib/time.js';
 
 function parseRange(req: Request): { from: Date; days: number } {
   const days = Number(req.query.days) || 30;
-  const from = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-  return { from, days };
+  return { from: daysBeforeNow(days), days };
 }
 
 /**
@@ -45,9 +45,7 @@ export async function analyticsSummary(req: Request, res: Response) {
   // Daily buckets for the trend chart, oldest first.
   const buckets: { date: string; revenue: number }[] = [];
   for (let i = days - 1; i >= 0; i -= 1) {
-    const day = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
-    const key = day.toISOString().slice(0, 10);
-    buckets.push({ date: key, revenue: 0 });
+    buckets.push({ date: daysBeforeNow(i).toISOString().slice(0, 10), revenue: 0 });
   }
   const byDate = new Map(buckets.map((b) => [b.date, b]));
   for (const o of completed) {

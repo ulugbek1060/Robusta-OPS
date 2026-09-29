@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { MenuItem } from '../models/MenuItem.js';
-import { Order, ORDER_STATUSES, type OrderStatus } from '../models/Order.js';
+import { Order, ORDER_STATUSES } from '../models/Order.js';
 import { Customer } from '../models/Customer.js';
 import { CHANNELS, pointsForTotal } from '../config/orders.js';
 import { findOrCreateCustomer } from './customers.controller.js';
@@ -10,10 +10,40 @@ import { notifyOrderReady } from '../lib/push.js';
 import { publishOrder } from '../lib/orderEvents.js';
 import { nextTicketId } from '../lib/ticketIds.js';
 import { afterRejected, isExpired } from '../lib/orderAcceptance.js';
+import { round2 } from '../lib/money.js';
+import { oneOf } from '../lib/parse.js';
+import { DAY_MS, daysBeforeNow } from '../lib/time.js';
 
 interface CreateOrderLine {
   menuItemId: string;
   qty: number;
+}
+
+/** A `YYYY-MM-DD` query value as a date, or null when absent or unreadable. */
+function queryDate(v: unknown): Date | null {
+  if (typeof v !== 'string' || !v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * The `placedAt` filter. An explicit day range — `?from=2026-08-01&to=2026-08-31`
+ * — takes over from `?days` when either bound is given. `to` runs through the
+ * end of that day, so a single-day filter (from === to) still matches
+ * everything placed on it.
+ */
+function placedFilter(req: Request): Record<string, unknown> | null {
+  const from = queryDate(req.query.from);
+  const to = queryDate(req.query.to);
+  if (from || to) {
+    const range: Record<string, Date> = {};
+    if (from) range.$gte = from;
+    if (to) range.$lte = new Date(to.getTime() + DAY_MS - 1);
+    return { placedAt: range };
+  }
+
+  const days = Number(req.query.days);
+  return Number.isFinite(days) && days > 0 ? { placedAt: { $gte: daysBeforeNow(days) } } : null;
 }
 
 /**
@@ -21,42 +51,15 @@ interface CreateOrderLine {
  * the Live orders board uses — it needs the whole open queue, not a page of it.
  */
 export async function listOrders(req: Request, res: Response) {
-  const query = readPageQuery(req);
-
-  const status = typeof req.query.status === 'string' && ORDER_STATUSES.includes(req.query.status as (typeof ORDER_STATUSES)[number])
-    ? { status: req.query.status }
-    : null;
-  const channel = typeof req.query.channel === 'string' && (CHANNELS as readonly string[]).includes(req.query.channel)
-    ? { channel: req.query.channel }
-    : null;
-
-  let placed: Record<string, unknown> | null = null;
-  const days = Number(req.query.days);
-  if (Number.isFinite(days) && days > 0) {
-    placed = { placedAt: { $gte: new Date(Date.now() - days * 24 * 60 * 60 * 1000) } };
-  }
-
-  // Explicit day range — `?from=2026-08-01&to=2026-08-31` — takes over from
-  // `days` when either bound is given. `to` runs through the end of that day
-  // so a single-day filter (from === to) still matches everything placed on it.
-  let placedRange: Record<string, unknown> | null = null;
-  const from = typeof req.query.from === 'string' && req.query.from ? new Date(req.query.from) : null;
-  const to = typeof req.query.to === 'string' && req.query.to ? new Date(req.query.to) : null;
-  if ((from && !Number.isNaN(from.getTime())) || (to && !Number.isNaN(to.getTime()))) {
-    const range: Record<string, Date> = {};
-    if (from && !Number.isNaN(from.getTime())) range.$gte = from;
-    if (to && !Number.isNaN(to.getTime())) range.$lte = new Date(to.getTime() + 24 * 60 * 60 * 1000 - 1);
-    placedRange = { placedAt: range };
-  }
-
+  const { status, channel } = req.query;
   const filter = andFilters(
     branchFilter(req),
-    status,
-    channel,
-    placedRange || placed,
+    oneOf(ORDER_STATUSES, status) ? { status } : null,
+    oneOf(CHANNELS, channel) ? { channel } : null,
+    placedFilter(req),
     searchFilter(req.query.q, ['id', 'customerName', 'customerPhone'])
   );
-  res.json(await paginate(Order, filter, query, { sort: { placedAt: -1, _id: -1 } }));
+  res.json(await paginate(Order, filter, readPageQuery(req), { sort: { placedAt: -1, _id: -1 } }));
 }
 
 export async function getOrder(req: Request, res: Response) {
@@ -79,7 +82,7 @@ export async function createOrder(req: Request, res: Response) {
     lines?: CreateOrderLine[];
   };
 
-  const channel = (CHANNELS as readonly string[]).includes(body.channel || '') ? (body.channel as (typeof CHANNELS)[number]) : 'counter';
+  const channel = oneOf(CHANNELS, body.channel) ? body.channel : 'counter';
   const customerName = body.customerName?.trim() || 'Walk-in';
   const customerPhone = body.customerPhone?.trim() || '';
 
@@ -106,7 +109,7 @@ export async function createOrder(req: Request, res: Response) {
     return;
   }
 
-  const total = Math.round(lines.reduce((a, l) => a + l.price * l.qty, 0) * 100) / 100;
+  const total = round2(lines.reduce((a, l) => a + l.price * l.qty, 0));
 
   const customer = customerPhone ? await findOrCreateCustomer(branchId, customerName, customerPhone) : null;
 
@@ -157,8 +160,8 @@ function checkTransition(from: string, to: string): { ok: boolean; noop?: boolea
  */
 export async function updateOrderStatus(req: Request, res: Response) {
   const branchId = req.branchId as string;
-  const { status } = req.body as { status?: string };
-  if (!status || !ORDER_STATUSES.includes(status as OrderStatus)) {
+  const next = (req.body as { status?: unknown }).status;
+  if (!oneOf(ORDER_STATUSES, next)) {
     res.status(400).json({ error: 'Invalid status' });
     return;
   }
@@ -169,7 +172,6 @@ export async function updateOrderStatus(req: Request, res: Response) {
     return;
   }
 
-  const next = status as OrderStatus;
   const timedOut = isExpired(existing) || (existing.status === 'cancelled' && existing.cancelReason === 'timeout');
   if (timedOut && (existing.status === 'pending' || next !== 'cancelled')) {
     res.status(409).json(EXPIRED);

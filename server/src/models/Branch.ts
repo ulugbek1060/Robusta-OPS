@@ -2,9 +2,9 @@ import { Schema, model, type InferSchemaType } from 'mongoose';
 import mongoosePaginate from 'mongoose-paginate-v2';
 
 /**
- * A filial — one physical shop. Every order, menu item, customer and worker
- * belongs to exactly one, and nothing is shared between them: each branch sets
- * its own prices, keeps its own loyalty balances and runs its own queue.
+ * A filial — one physical shop. Every order, customer and worker belongs to
+ * exactly one: each branch keeps its own loyalty balances and runs its own
+ * queue. The menu is the exception — it is chain-wide (see MenuItem).
  */
 const branchSchema = new Schema(
   {

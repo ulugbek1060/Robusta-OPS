@@ -61,13 +61,7 @@ export async function staffLogin(req: Request, res: Response) {
   }
 
   const worker = await Worker.findOne({ phone }).lean();
-  if (!worker || !worker.active) {
-    failed();
-    return;
-  }
-
-  const ok = await verifyPassword(password, worker.passwordHash);
-  if (!ok) {
+  if (!worker || !worker.active || !(await verifyPassword(password, worker.passwordHash))) {
     failed();
     return;
   }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { LockKey, ArrowRight } from '@phosphor-icons/react';
 import { ownerApi } from '../lib/ownerApi';
 import type { OwnerSession } from '../types/session';
+import { errorMessage } from '../lib/http';
 
 /** The owner app's own sign-in — one password, no phone number. */
 export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSession) => void }) {
@@ -16,7 +17,7 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
     try {
       onSignedIn(await ownerApi.login(password));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Sign-in failed');
+      setError(errorMessage(err, 'Sign-in failed'));
     } finally {
       setSubmitting(false);
     }

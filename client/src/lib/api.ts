@@ -18,6 +18,17 @@ export interface AnalyticsSummary {
   buckets: { date: string; revenue: number }[];
 }
 
+/** A counter ticket as the dialog sends it. Prices are looked up on the server. */
+export interface NewOrderPayload {
+  channel: string;
+  customerName: string;
+  customerPhone: string;
+  note?: string;
+  lines: { menuItemId: string; qty: number }[];
+}
+
+export type CustomerPatch = Partial<Pick<Customer, 'name' | 'phone' | 'email'>>;
+
 /**
  * The inside of one branch — the queue, menu, customers and settings.
  *
@@ -40,7 +51,7 @@ export const api = {
     const branch = getActiveBranch();
     return new EventSource(`/api/admin/orders/stream${branch ? `?branchId=${encodeURIComponent(branch)}` : ''}`, { withCredentials: true });
   },
-  createOrder: (payload: { channel: string; customerName: string; customerPhone: string; note?: string; lines: { menuItemId: string; qty: number }[] }) =>
+  createOrder: (payload: NewOrderPayload) =>
     request<Order>('/admin/orders', { method: 'POST', body: JSON.stringify(payload) }),
   setOrderStatus: (id: string, status: OrderStatus) => request<Order>(`/admin/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
 
@@ -53,7 +64,7 @@ export const api = {
   listCustomers: (params: PageParams = {}) => request<Page<Customer>>(`/admin/customers${qs({ ...params })}`),
   allCustomers: () => request<Page<Customer>>('/admin/customers?all=true').then((p) => p.docs),
   getCustomer: (id: string) => request<{ customer: Customer; orders: Order[] }>(`/admin/customers/${id}`),
-  updateCustomer: (id: string, patch: { name?: string; phone?: string; email?: string }) =>
+  updateCustomer: (id: string, patch: CustomerPatch) =>
     request<Customer>(`/admin/customers/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   adjustPoints: (id: string, delta: number) => request<Customer>(`/admin/customers/${id}/points`, { method: 'POST', body: JSON.stringify({ delta }) }),
 

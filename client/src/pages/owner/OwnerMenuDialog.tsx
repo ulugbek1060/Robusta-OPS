@@ -3,9 +3,15 @@ import { X, Plus, TrashSimple, Image as ImageIcon } from '@phosphor-icons/react'
 import { useOwner } from './OwnerContext';
 import { useUi } from '../../state/UiContext';
 import { MENU_CATEGORIES, ROAST_LEVELS, type Ingredient, type MenuItem, type RoastLevel } from '../../types/menuItem';
+import { errorMessage } from '../../lib/http';
 
 function numText(v: number | null | undefined): string {
   return typeof v === 'number' ? String(v) : '';
+}
+
+/** An empty box is sent as null, which clears the count on the server. */
+function countOrNull(text: string): number | null {
+  return text.trim() === '' ? null : Number(text);
 }
 
 /** Always leave one blank row to type into. */
@@ -99,10 +105,9 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
         description: form.description.trim(),
         roast: form.roast,
         origin: form.origin.trim(),
-        // An empty count is sent as null, which clears it on the server.
-        caffeineMg: form.caffeineMg.trim() === '' ? null : Number(form.caffeineMg),
-        calories: form.calories.trim() === '' ? null : Number(form.calories),
-        prepMinutes: form.prepMinutes.trim() === '' ? null : Number(form.prepMinutes),
+        caffeineMg: countOrNull(form.caffeineMg),
+        calories: countOrNull(form.calories),
+        prepMinutes: countOrNull(form.prepMinutes),
         ingredients: rows.map((r) => ({ name: r.name.trim(), amount: r.amount.trim() })).filter((r) => r.name),
         available: form.available,
       };
@@ -114,7 +119,7 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
       flash(item ? `${payload.name} updated everywhere` : `${payload.name} added to every branch`);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the item.');
+      setError(errorMessage(err, 'Could not save the item.'));
     } finally {
       setSaving(false);
     }

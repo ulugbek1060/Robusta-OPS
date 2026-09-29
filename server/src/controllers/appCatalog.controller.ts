@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { Branch } from '../models/Branch.js';
 import { MENU_CATEGORIES, MenuItem } from '../models/MenuItem.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
+import { oneOf } from '../lib/parse.js';
 
 // What the app may see of a menu item. `available` and `archived` are absent on
 // purpose: everything served here is orderable, so they would always be the
@@ -41,11 +42,8 @@ export async function listBranches(_req: Request, res: Response) {
  * joined onto the API's base URL by the app.
  */
 export async function listMenu(req: Request, res: Response) {
-  const category =
-    typeof req.query.category === 'string' && (MENU_CATEGORIES as readonly string[]).includes(req.query.category)
-      ? { category: req.query.category }
-      : null;
-  const filter = andFilters(ORDERABLE, category, searchFilter(req.query.search, ['name', 'category', 'origin']));
+  const { category } = req.query;
+  const filter = andFilters(ORDERABLE, oneOf(MENU_CATEGORIES, category) ? { category } : null, searchFilter(req.query.search, ['name', 'category', 'origin']));
   res.json(await paginate(MenuItem, filter, readPageQuery(req), { projection: ITEM_FIELDS, sort: { category: 1, name: 1, _id: 1 } }));
 }
 

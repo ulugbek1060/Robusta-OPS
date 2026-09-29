@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useOwner } from './OwnerContext';
 import { useUi } from '../../state/UiContext';
 import type { Branch } from '../../types/branch';
+import { errorMessage } from '../../lib/http';
 
 /** Blank unless the branch already has a coordinate. */
 function coordText(v: number | null | undefined): string {
@@ -53,7 +54,7 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
       }
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the branch.');
+      setError(errorMessage(err, 'Could not save the branch.'));
     } finally {
       setSaving(false);
     }

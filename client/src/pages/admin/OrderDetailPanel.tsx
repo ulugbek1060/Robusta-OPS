@@ -12,6 +12,11 @@ const NEXT_ACTION: Partial<Record<OrderStatus, { label: string; next: OrderStatu
   ready: { label: 'Complete', next: 'completed' },
 };
 
+/** `2026-09-29T14:05:…` → `2026-09-29 14:05`. */
+function stamp(iso: string): string {
+  return iso.slice(0, 16).replace('T', ' ');
+}
+
 export default function OrderDetailPanel({ order, onClose }: { order: Order; onClose: () => void }) {
   const { setOrderStatus } = useAdmin();
   const { flash } = useUi();
@@ -98,9 +103,9 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
       )}
 
       <div className="text-muted" style={{ fontSize: 12, marginBottom: 16 }}>
-        Placed {order.placedAt.slice(0, 16).replace('T', ' ')}
-        {order.readyAt && <> · Ready {order.readyAt.slice(0, 16).replace('T', ' ')}</>}
-        {order.completedAt && <> · Completed {order.completedAt.slice(0, 16).replace('T', ' ')}</>}
+        Placed {stamp(order.placedAt)}
+        {order.readyAt && <> · Ready {stamp(order.readyAt)}</>}
+        {order.completedAt && <> · Completed {stamp(order.completedAt)}</>}
       </div>
 
       {(next || canCancel) && (

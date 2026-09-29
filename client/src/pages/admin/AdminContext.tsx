@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { api } from '../../lib/api';
+import { api, type CustomerPatch, type NewOrderPayload } from '../../lib/api';
 import { ApiError } from '../../lib/http';
 import { playNewOrderChime } from '../../lib/chime';
 import type { Order, OrderStatus } from '../../types/order';
@@ -11,7 +11,7 @@ interface AdminContextValue {
   orders: Order[];
   loadingOrders: boolean;
   refreshOrders: () => Promise<void>;
-  createOrder: (payload: { channel: string; customerName: string; customerPhone: string; note?: string; lines: { menuItemId: string; qty: number }[] }) => Promise<Order>;
+  createOrder: (payload: NewOrderPayload) => Promise<Order>;
   setOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
 
   menu: MenuItem[];
@@ -21,7 +21,7 @@ interface AdminContextValue {
   customers: Customer[];
   loadingCustomers: boolean;
   refreshCustomers: () => Promise<void>;
-  updateCustomer: (id: string, patch: { name?: string; phone?: string; email?: string }) => Promise<void>;
+  updateCustomer: (id: string, patch: CustomerPatch) => Promise<void>;
   adjustPoints: (id: string, delta: number) => Promise<void>;
 
   store: Store | null;
@@ -32,6 +32,11 @@ interface AdminContextValue {
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null);
+
+/** Swaps in the fresh copy of one row, leaving the list order alone. */
+function replaceById<T extends { id: string }>(list: T[], row: T): T[] {
+  return list.map((x) => (x.id === row.id ? row : x));
+}
 
 export function AdminProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -88,7 +93,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       // Pending app orders ring through the accept alert's own alarm instead.
       if (order.status === 'new' && !knownIds.current.has(order.id) && creating.current === 0) playNewOrderChime();
       knownIds.current.add(order.id);
-      setOrders((prev) => (prev.some((o) => o.id === order.id) ? prev.map((o) => (o.id === order.id ? order : o)) : [order, ...prev]));
+      setOrders((prev) => (prev.some((o) => o.id === order.id) ? replaceById(prev, order) : [order, ...prev]));
     });
     source.onerror = () => {
       dropped = true;
@@ -101,7 +106,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   }, [refreshOrders]);
 
   const createOrder = useCallback(
-    async (payload: { channel: string; customerName: string; customerPhone: string; note?: string; lines: { menuItemId: string; qty: number }[] }) => {
+    async (payload: NewOrderPayload) => {
       creating.current += 1;
       try {
         const order = await api.createOrder(payload);
@@ -126,23 +131,23 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: 'cancelled', cancelReason: 'timeout', acceptBy: undefined } : o)));
       } else if (err instanceof ApiError && err.code === 'ORDER_CHANGED') {
         const current = (err.body as { order?: Order | null } | undefined)?.order;
-        if (current) setOrders((prev) => prev.map((o) => (o.id === id ? current : o)));
+        if (current) setOrders((prev) => replaceById(prev, current));
       }
       throw err;
     }
-    setOrders((prev) => prev.map((o) => (o.id === id ? updated : o)));
+    setOrders((prev) => replaceById(prev, updated));
     // Completing a ticket credits loyalty points on the server.
     if (status === 'completed') await refreshCustomers().catch(() => undefined);
   }, [refreshCustomers]);
 
-  const updateCustomer = useCallback(async (id: string, patch: { name?: string; phone?: string; email?: string }) => {
+  const updateCustomer = useCallback(async (id: string, patch: CustomerPatch) => {
     const updated = await api.updateCustomer(id, patch);
-    setCustomers((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    setCustomers((prev) => replaceById(prev, updated));
   }, []);
 
   const adjustPoints = useCallback(async (id: string, delta: number) => {
     const updated = await api.adjustPoints(id, delta);
-    setCustomers((prev) => prev.map((c) => (c.id === id ? updated : c)));
+    setCustomers((prev) => replaceById(prev, updated));
   }, []);
 
   return (

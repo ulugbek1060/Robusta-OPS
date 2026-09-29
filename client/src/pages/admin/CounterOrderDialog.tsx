@@ -3,6 +3,7 @@ import { Minus, Plus, X } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { usd } from '../../lib/format';
+import { errorMessage } from '../../lib/http';
 
 export default function CounterOrderDialog({ onClose }: { onClose: () => void }) {
   const { menu, createOrder } = useAdmin();
@@ -43,7 +44,7 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
       flash(`Ticket #${order.id} placed`);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not place the ticket.');
+      setError(errorMessage(err, 'Could not place the ticket.'));
     } finally {
       setSubmitting(false);
     }

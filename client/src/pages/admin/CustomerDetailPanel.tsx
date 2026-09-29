@@ -5,6 +5,7 @@ import { useUi } from '../../state/UiContext';
 import { STATUS_TAG_CLASS } from '../../lib/adminCalc';
 import { usd } from '../../lib/format';
 import type { Customer } from '../../types/customer';
+import { errorMessage } from '../../lib/http';
 
 type Draft = { name: string; phone: string; email: string };
 
@@ -41,7 +42,7 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
       await updateCustomer(customer.id, draft);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save changes.');
+      setError(errorMessage(err, 'Could not save changes.'));
     } finally {
       setSaving(false);
     }
@@ -53,7 +54,7 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
       flash(`${delta > 0 ? '+' : ''}${delta} points`);
       setPointsInput('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not adjust points.');
+      setError(errorMessage(err, 'Could not adjust points.'));
     }
   };
 

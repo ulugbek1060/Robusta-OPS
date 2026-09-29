@@ -1,21 +1,20 @@
 import type { Request, Response } from 'express';
 import { Branch } from '../models/Branch.js';
-import { Worker, WORKER_PROJECTION, WORKER_ROLES, hashPassword, type WorkerRole } from '../models/Worker.js';
+import { Worker, WORKER_PROJECTION, WORKER_ROLES, hashPassword } from '../models/Worker.js';
 import { Order } from '../models/Order.js';
 import { MenuItem } from '../models/MenuItem.js';
 import { Customer } from '../models/Customer.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { isValidPhone, normalizePhone } from '../lib/phone.js';
-import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
+import { andFilters, archivedScope, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
+import { oneOf, trimmedText } from '../lib/parse.js';
+import { setUnset } from '../lib/update.js';
+import { daysBeforeNow } from '../lib/time.js';
 
 const MIN_PASSWORD = 6;
 
 const COORD_ERROR = 'Latitude must be between -90 and 90, and longitude between -180 and 180.';
 const COORD_PAIR_ERROR = 'Give both latitude and longitude, or leave both blank.';
-
-function parseRole(v: unknown): WorkerRole | undefined {
-  return typeof v === 'string' && (WORKER_ROLES as readonly string[]).includes(v) ? (v as WorkerRole) : undefined;
-}
 
 /** One coordinate. `null`/`""`/absent all mean "no location". */
 function parseCoord(v: unknown, limit: number): { ok: true; value: number | null } | { ok: false } {
@@ -41,16 +40,13 @@ function readLocation(body: Record<string, unknown>): { ok: true; value: { lat: 
 /* — branches — */
 
 export async function listBranches(req: Request, res: Response) {
-  const query = readPageQuery(req);
-  const scope = req.query.scope;
-  const archived = scope === 'archived' ? { archived: true } : scope === 'all' ? null : { archived: { $ne: true } };
-  const filter = andFilters(archived, searchFilter(req.query.q, ['name', 'address']));
-  res.json(await paginate(Branch, filter, query, { sort: { name: 1, _id: 1 } }));
+  const filter = andFilters(archivedScope(req.query.scope), searchFilter(req.query.q, ['name', 'address']));
+  res.json(await paginate(Branch, filter, readPageQuery(req), { sort: { name: 1, _id: 1 } }));
 }
 
 export async function createBranch(req: Request, res: Response) {
   const body = req.body as Record<string, unknown>;
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const name = trimmedText(body.name);
   if (!name) {
     res.status(400).json({ error: 'Branch name is required.' });
     return;
@@ -66,11 +62,11 @@ export async function createBranch(req: Request, res: Response) {
   const branch = await Branch.create({
     id,
     name,
-    address: typeof body.address === 'string' ? body.address.trim() : '',
-    phone: typeof body.phone === 'string' ? body.phone.trim() : '',
+    address: trimmedText(body.address),
+    phone: trimmedText(body.phone),
     ...(location.value ?? {}),
-    opensAt: typeof body.opensAt === 'string' && body.opensAt.trim() ? body.opensAt.trim() : '07:00',
-    closesAt: typeof body.closesAt === 'string' && body.closesAt.trim() ? body.closesAt.trim() : '21:00',
+    opensAt: trimmedText(body.opensAt) || '07:00',
+    closesAt: trimmedText(body.closesAt) || '21:00',
     isOpen: body.isOpen !== false,
   });
   res.status(201).json(branch);
@@ -106,11 +102,7 @@ export async function updateBranch(req: Request, res: Response) {
     }
   }
 
-  const update: Record<string, unknown> = {};
-  if (Object.keys(set).length) update.$set = set;
-  if (Object.keys(unset).length) update.$unset = unset;
-
-  const branch = await Branch.findOneAndUpdate({ id: req.params.id }, update, { new: true, projection: { _id: 0 } }).lean();
+  const branch = await Branch.findOneAndUpdate({ id: req.params.id }, setUnset(set, unset), { new: true, projection: { _id: 0 } }).lean();
   if (!branch) {
     res.status(404).json({ error: 'Branch not found' });
     return;
@@ -140,15 +132,14 @@ export async function archiveBranch(req: Request, res: Response) {
 /* — workers — */
 
 export async function listWorkers(req: Request, res: Response) {
-  const query = readPageQuery(req);
-  const branchId = typeof req.query.branchId === 'string' && req.query.branchId ? { branchId: req.query.branchId } : null;
-  const filter = andFilters(branchId, searchFilter(req.query.q, ['name', 'phone']));
-  res.json(await paginate(Worker, filter, query, { sort: { name: 1, _id: 1 }, projection: WORKER_PROJECTION }));
+  const branchId = trimmedText(req.query.branchId);
+  const filter = andFilters(branchId ? { branchId } : null, searchFilter(req.query.q, ['name', 'phone']));
+  res.json(await paginate(Worker, filter, readPageQuery(req), { sort: { name: 1, _id: 1 }, projection: WORKER_PROJECTION }));
 }
 
 export async function createWorker(req: Request, res: Response) {
   const body = req.body as Record<string, unknown>;
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const name = trimmedText(body.name);
   const phone = normalizePhone(body.phone);
   const password = typeof body.password === 'string' ? body.password : '';
   const branchId = typeof body.branchId === 'string' ? body.branchId : '';
@@ -182,7 +173,7 @@ export async function createWorker(req: Request, res: Response) {
     name,
     phone,
     passwordHash: await hashPassword(password),
-    role: parseRole(body.role) ?? 'barista',
+    role: oneOf(WORKER_ROLES, body.role) ? body.role : 'barista',
     branchId: branch.id,
     active: body.active !== false,
   });
@@ -202,8 +193,7 @@ export async function updateWorker(req: Request, res: Response) {
   if (typeof body.name === 'string' && body.name.trim()) update.name = body.name.trim();
   if (typeof body.active === 'boolean') update.active = body.active;
 
-  const role = parseRole(body.role);
-  if (role) update.role = role;
+  if (oneOf(WORKER_ROLES, body.role)) update.role = body.role;
 
   if (body.phone !== undefined) {
     const phone = normalizePhone(body.phone);
@@ -261,7 +251,7 @@ export async function deleteWorker(req: Request, res: Response) {
  */
 export async function ownerOverview(_req: Request, res: Response) {
   const branches = await Branch.find({ archived: { $ne: true } }, { _id: 0 }).sort({ name: 1 }).lean();
-  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const since = daysBeforeNow(30);
 
   const [revenueRows, openRows, workerRows, menuCount, customerRows] = await Promise.all([
     Order.aggregate<{ _id: string; revenue: number; orders: number }>([

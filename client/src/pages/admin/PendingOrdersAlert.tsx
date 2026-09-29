@@ -3,7 +3,7 @@ import { BellRinging, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { usd } from '../../lib/format';
-import { ApiError } from '../../lib/http';
+import { ApiError, errorMessage } from '../../lib/http';
 import { startPendingAlarm, stopPendingAlarm } from '../../lib/chime';
 import type { Order } from '../../types/order';
 
@@ -196,7 +196,7 @@ export default function PendingOrdersAlert() {
       return 'ok';
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ORDER_EXPIRED') return 'expired';
-      setError(id, err instanceof Error ? err.message : 'Something went wrong');
+      setError(id, errorMessage(err, 'Something went wrong'));
       return 'failed';
     } finally {
       mark(setBusy, id, false);
