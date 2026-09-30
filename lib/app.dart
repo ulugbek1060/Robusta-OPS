@@ -70,7 +70,8 @@ class _AppGateState extends ConsumerState<AppGate> {
       SessionStatus.unknown => Scaffold(
         body: _error != null
             ? ErrorRetry(error: _error!, onRetry: _boot)
-            : const Center(child: BeanDot(size: 56)),
+            // The same logo as the native splash, so launch reads as one screen.
+            : Center(child: BrandLogo.full(size: 160)),
       ),
       SessionStatus.guest =>
         onboarded ? const MainShell() : const OnboardingScreen(),

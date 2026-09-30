@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand green from assets/logo*.svg. -->
+    <color name="ic_launcher_background">#4D692F</color>
+    <color name="notification_color">#4D692F</color>
+    <!-- AppColors.cream, so the splash hands over to the app without a flash. -->
+    <color name="splash_background">#F1EAD8</color>
+</resources>

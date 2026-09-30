@@ -101,6 +101,32 @@ class PillButton extends StatelessWidget {
   }
 }
 
+/// The Robusta logo, from the small copies in assets/images/.
+enum BrandLogo {
+  /// Round green badge with the mark, "ROBUSTA" and "CUP OF COFFEE".
+  full('assets/images/logo.png'),
+
+  /// Round green badge with the mark only.
+  badge('assets/images/logo-badge.png'),
+
+  /// The mark alone, in white: for green backgrounds, or tinted with a colour.
+  mark('assets/images/logo-icon-white.png');
+
+  const BrandLogo(this.asset);
+
+  final String asset;
+
+  Widget call({required double size, Color? color, String? label}) =>
+      Image.asset(
+        asset,
+        width: size,
+        height: size,
+        color: color,
+        semanticLabel: label ?? 'Robusta',
+        gaplessPlayback: true,
+      );
+}
+
 /// The design's coffee bean: a cream ring around a warm gradient disc.
 class BeanDot extends StatelessWidget {
   const BeanDot({super.key, this.size = 40, this.tone = AppColors.bean});

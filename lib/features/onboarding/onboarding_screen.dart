@@ -71,9 +71,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Robusta',
-                        style: display(22, color: AppColors.cream),
+                      Row(
+                        children: [
+                          BrandLogo.mark(size: 28, color: AppColors.cream),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Robusta',
+                            style: display(22, color: AppColors.cream),
+                          ),
+                        ],
                       ),
                       TextButton(
                         onPressed: ref
@@ -221,7 +227,7 @@ class _Illustration extends StatelessWidget {
     );
 
     final Widget center = switch (index) {
-      0 => const BeanDot(size: 130, tone: AppColors.bean),
+      0 => BrandLogo.mark(size: 130, color: AppColors.cream),
       1 => Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,

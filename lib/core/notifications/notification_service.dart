@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer' as developer;
+import 'dart:ui' show Color;
 
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -78,7 +79,9 @@ class NotificationService {
         ?.createNotificationChannel(_channel);
     await _localNotifications.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // White silhouette of the logo: Android draws small icons from alpha only,
+        // so the full-colour launcher icon would show as a grey blob.
+        android: AndroidInitializationSettings('@drawable/ic_notification'),
         iOS: DarwinInitializationSettings(),
       ),
       onDidReceiveNotificationResponse: _onLocalNotificationTap,
@@ -162,6 +165,7 @@ class NotificationService {
           importance: Importance.high,
           priority: Priority.high,
           tag: push.tag,
+          color: const Color(0xFF4D692F),
         ),
         iOS: DarwinNotificationDetails(threadIdentifier: push.tag),
       ),

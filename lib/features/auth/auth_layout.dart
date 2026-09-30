@@ -30,16 +30,7 @@ class AuthLayout extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: AppColors.green,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const BeanDot(size: 28),
-                  ),
+                  BrandLogo.badge(size: 52),
                   const Spacer(),
                   if (showBack)
                     IconButton(
