@@ -69,7 +69,8 @@ any earlier notification for that order.
 | `data.cancelReason` | `declined` | `timeout` |
 | `data.orderId`, `data.branchId` | as usual | as usual |
 
-No push is sent when an order is accepted. The next push the customer gets is "ready".
+Since 2026-09-30 accepting an order also sends a push ("Your order is confirmed"), and so do pickup and a staff
+cancel. See [`mobile-order-status-push.md`](mobile-order-status-push.md).
 
 ## What to build
 

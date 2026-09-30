@@ -1,7 +1,7 @@
 import { Cart, GUEST_CART_TTL_MS } from '../models/Cart.js';
 import { Order, type OrderDoc } from '../models/Order.js';
 import { publishOrder } from './orderEvents.js';
-import { notifyOrderRejected } from './push.js';
+import { notifyOrderStatus } from './push.js';
 
 /**
  * Mobile-app tickets start `pending` and wait for the branch to accept them.
@@ -28,7 +28,7 @@ export function withExpiry<T extends Pick<OrderDoc, 'status' | 'acceptBy' | 'can
  * person has already started again wins. Never throws — the staff action or
  * sweep that got here has already happened.
  */
-export async function afterRejected(order: Pick<OrderDoc, 'id' | 'branchId' | 'lines' | 'appCustomerId' | 'guestId' | 'cancelReason'>) {
+export async function afterRejected(order: Pick<OrderDoc, 'id' | 'branchId' | 'status' | 'lines' | 'appCustomerId' | 'guestId' | 'cancelReason'>) {
   const ownerId = order.appCustomerId || order.guestId;
   if (!ownerId) return;
   try {
@@ -47,7 +47,7 @@ export async function afterRejected(order: Pick<OrderDoc, 'id' | 'branchId' | 'l
   } catch (err) {
     console.error(`[orders] could not restore the cart of #${order.id}`, err);
   }
-  await notifyOrderRejected(order);
+  await notifyOrderStatus(order);
 }
 
 let sweeping = false;

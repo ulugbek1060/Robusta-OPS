@@ -6,7 +6,7 @@ import { CHANNELS, pointsForTotal } from '../config/orders.js';
 import { findOrCreateCustomer } from './customers.controller.js';
 import { branchFilter } from '../middleware/session.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
-import { notifyOrderReady } from '../lib/push.js';
+import { notifyOrderStatus } from '../lib/push.js';
 import { publishOrder } from '../lib/orderEvents.js';
 import { nextTicketId } from '../lib/ticketIds.js';
 import { afterRejected, isExpired } from '../lib/orderAcceptance.js';
@@ -218,9 +218,10 @@ export async function updateOrderStatus(req: Request, res: Response) {
     await Customer.updateOne({ id: existing.customerId, branchId }, { $inc: { loyaltyPoints: pointsForTotal(existing.total) } });
   }
 
-  // Not awaited: the barista's board should not wait on Firebase.
-  if (next === 'ready') void notifyOrderReady(order);
+  // Not awaited: the barista's board should not wait on Firebase. A declined
+  // ticket restores the cart before the customer is told, so "Try again" finds it.
   if (order.cancelReason === 'declined') void afterRejected(order);
+  else void notifyOrderStatus(order);
   // Other screens on this branch (a second till, the owner's view) catch up.
   publishOrder(order);
 

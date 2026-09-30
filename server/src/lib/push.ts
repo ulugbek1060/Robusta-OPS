@@ -104,43 +104,52 @@ function ownerOf(order: Pick<OrderDoc, 'appCustomerId' | 'guestId'>) {
   return null;
 }
 
+type StatusOrder = Pick<OrderDoc, 'id' | 'branchId' | 'status' | 'cancelReason' | 'appCustomerId' | 'guestId'>;
+
 /**
- * Tells the person who placed an app ticket that it is ready for pickup. Never
- * throws: a push failure must not fail the staff action that triggered it.
+ * What the customer is told when their ticket reaches `order.status`, or null
+ * for a status that needs no notice (`pending`: they have just placed it).
+ * `cafe` is the branch name, or "the café" if the branch is gone.
  */
-export async function notifyOrderReady(order: Pick<OrderDoc, 'id' | 'branchId' | 'appCustomerId' | 'guestId'>) {
+function statusText(order: StatusOrder, cafe: string): { title: string; body: string } | null {
+  const ticket = `order #${order.id}`;
+  switch (order.status) {
+    case 'new':
+      return { title: 'Your order is confirmed', body: `Order #${order.id} was accepted by ${cafe} and is being prepared.` };
+    case 'ready':
+      return { title: 'Your order is ready', body: `Order #${order.id} is ready for pickup at ${cafe}.` };
+    case 'completed':
+      return { title: 'Enjoy your order', body: `Order #${order.id} has been picked up. Thanks for visiting ${cafe}!` };
+    case 'cancelled':
+      if (order.cancelReason === 'timeout') {
+        return { title: 'Your order was not accepted', body: `The café didn't respond in time to ${ticket}. Please try your order again.` };
+      }
+      if (order.cancelReason === 'declined') {
+        return { title: 'Your order was declined', body: `The café couldn't accept ${ticket}. Please try again.` };
+      }
+      return { title: 'Your order was cancelled', body: `Order #${order.id} was cancelled by ${cafe}. Sorry for the inconvenience.` };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Tells the person who placed an app ticket where it has got to: confirmed,
+ * ready, picked up or cancelled. Counter tickets have nobody to tell. Every
+ * notice for one ticket shares a tag, so each replaces the one before it.
+ * Never throws: a push failure must not fail the staff action that triggered it.
+ */
+export async function notifyOrderStatus(order: StatusOrder) {
   const owner = ownerOf(order);
   if (!owner) return;
 
   try {
     const branch = await Branch.findOne({ id: order.branchId }, { name: 1 }).lean();
+    const text = statusText(order, branch?.name ?? 'the café');
+    if (!text) return;
     await pushToOwner(owner, {
-      title: 'Your order is ready',
-      body: branch ? `Order #${order.id} is ready for pickup at ${branch.name}.` : `Order #${order.id} is ready for pickup.`,
-      data: { type: 'order_status', orderId: order.id, status: 'ready', branchId: order.branchId },
-      tag: `order-${order.id}`,
-    });
-  } catch (err) {
-    console.error(`[push] could not notify order #${order.id}`, err);
-  }
-}
-
-/**
- * Tells the person that the branch declined their order or did not answer in
- * time, so they can place it again. Never throws.
- */
-export async function notifyOrderRejected(order: Pick<OrderDoc, 'id' | 'branchId' | 'appCustomerId' | 'guestId' | 'cancelReason'>) {
-  const owner = ownerOf(order);
-  if (!owner) return;
-  const timedOut = order.cancelReason === 'timeout';
-
-  try {
-    await pushToOwner(owner, {
-      title: timedOut ? 'Your order was not accepted' : 'Your order was declined',
-      body: timedOut
-        ? `The café didn't respond in time to order #${order.id}. Please try your order again.`
-        : `The café couldn't accept order #${order.id}. Please try again.`,
-      data: { type: 'order_status', orderId: order.id, status: 'cancelled', cancelReason: order.cancelReason ?? '', branchId: order.branchId },
+      ...text,
+      data: { type: 'order_status', orderId: order.id, status: order.status, cancelReason: order.cancelReason ?? '', branchId: order.branchId },
       tag: `order-${order.id}`,
     });
   } catch (err) {

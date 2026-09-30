@@ -1,5 +1,9 @@
 # Mobile app — "order ready" push notifications
 
+> **Update 2026-09-30:** the app now gets a push for every order step (confirmed, ready, picked up, cancelled).
+> The setup below still applies; the notification handling is replaced by
+> [`mobile-order-status-push.md`](mobile-order-status-push.md).
+
 When a barista marks an app order **ready** in the staff app, the backend sends a push notification to every
 device of the person who placed it — signed-in customer or guest. This guide is what the app has to build.
 Endpoints are listed in [`mobile-api.md`](mobile-api.md).
