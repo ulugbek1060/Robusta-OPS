@@ -39,8 +39,8 @@ class PushState {
 }
 
 /// Keeps the server's idea of this device in step with the session, and turns an
-/// incoming "order ready" push into a screen refresh, a notification, or a tap to
-/// follow. See docs/mobile-push-notifications.md.
+/// incoming order-status push into a screen refresh, a notification, or a tap to
+/// follow. See docs/mobile-order-status-push.md.
 class PushController extends Notifier<PushState> {
   static const _enabledKey = 'push_enabled';
   static const _askedKey = 'push_permission_asked';
@@ -205,7 +205,8 @@ class PushController extends Notifier<PushState> {
     if (ref.read(visibleOrderProvider) == push.orderId) return;
     if (!state.enabled) return;
     // "Not accepted" wants the customer back in the app they are already using,
-    // so it is a banner there; "ready" is a notification they can act on later.
+    // so it is a banner there with Try again; every other step (confirmed, ready,
+    // picked up, cancelled by staff) is a notification they can act on later.
     if (push.notAccepted) {
       ref.read(orderBannerProvider.notifier).show(push);
     } else {

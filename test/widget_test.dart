@@ -274,7 +274,7 @@ void main() {
     api.accept();
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.text('We are making your drinks'), findsOneWidget);
+    expect(find.text('Confirmed — being prepared'), findsOneWidget);
     expect(find.text('ACCEPTED'), findsOneWidget);
 
     // The store marks it ready; the screen picks that up on its next poll (every 12 s).

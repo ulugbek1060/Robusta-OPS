@@ -19,7 +19,7 @@ import 'orders_screen.dart' show OrdersScreen, StatusChip, formatWhen;
 /// the server says (docs/mobile-order-acceptance.md).
 ///
 /// Polling stays the source of truth even with pushes on — a push can be late or
-/// lost, so it only nudges this screen to reload (see docs/mobile-push-notifications.md).
+/// lost, so it only nudges this screen to reload (see docs/mobile-order-status-push.md).
 class OrderDetailScreen extends ConsumerStatefulWidget {
   const OrderDetailScreen({
     super.key,
@@ -71,10 +71,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final wants = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Get a notification when your coffee is ready?'),
+        title: const Text('Get notified about your order?'),
         content: const Text(
-          'We will send one when the barista puts your order on the counter. '
-          'This screen keeps up either way.',
+          'We will let you know when the café confirms it, when it is ready '
+          'for pickup, and if anything changes. This screen keeps up either way.',
           style: TextStyle(color: AppColors.muted, height: 1.4),
         ),
         actions: [
@@ -303,7 +303,7 @@ class _StatusCard extends StatelessWidget {
   final Order order;
 
   static const _steps = [
-    (OrderStatus.newOrder, 'Received'),
+    (OrderStatus.newOrder, 'Confirmed'),
     (OrderStatus.ready, 'Ready'),
     (OrderStatus.completed, 'Picked up'),
   ];
@@ -320,7 +320,7 @@ class _StatusCard extends StatelessWidget {
         '${order.branchName} has not accepted it yet.',
       ),
       OrderStatus.newOrder => (
-        'We are making your drinks',
+        'Confirmed — being prepared',
         'The counter at ${order.branchName} has your order.',
       ),
       OrderStatus.ready => (
@@ -328,11 +328,11 @@ class _StatusCard extends StatelessWidget {
         'Come to the counter at ${order.branchName}.',
       ),
       OrderStatus.completed => (
-        'Enjoy!',
+        'Picked up — enjoy your order',
         'Picked up at ${formatWhen(order.completedAt)}.',
       ),
       OrderStatus.cancelled => (
-        'This order was cancelled',
+        'Order cancelled',
         'Ask the store if you have questions.',
       ),
     };

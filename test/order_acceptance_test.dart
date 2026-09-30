@@ -114,7 +114,7 @@ void main() {
 
     expect(find.text(waiting), findsNothing);
     expect(find.text('ACCEPTED'), findsOneWidget);
-    expect(find.text('We are making your drinks'), findsOneWidget);
+    expect(find.text('Confirmed — being prepared'), findsOneWidget);
 
     await leave(tester);
   });
@@ -192,7 +192,7 @@ void main() {
       ..seedOrder(status: 'cancelled', cancelReason: 'staff');
     await openSeededOrder(tester, api);
 
-    expect(find.text('This order was cancelled'), findsOneWidget);
+    expect(find.text('Order cancelled'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
 
     await leave(tester);
@@ -235,7 +235,7 @@ void main() {
       ..accept();
     await nextPoll(tester);
     expect(find.text('Reconnecting…'), findsNothing);
-    expect(find.text('We are making your drinks'), findsOneWidget);
+    expect(find.text('Confirmed — being prepared'), findsOneWidget);
 
     await leave(tester);
   });

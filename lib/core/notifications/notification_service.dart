@@ -15,7 +15,7 @@ import 'order_push.dart';
 /// Register it before `runApp` with `FirebaseMessaging.onBackgroundMessage`.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  // "Order ready" pushes carry a `notification` block, so the OS shows them by
+  // Order-status pushes carry a `notification` block, so the OS shows them by
   // itself while the app is backgrounded or killed. Nothing to do here but log:
   // the order screens reload from the API when the app comes back.
   developer.log(
@@ -24,7 +24,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   );
 }
 
-/// The platform side of "order ready" pushes: the `order_status` channel, the OS
+/// The platform side of order-status pushes: the `order_status` channel, the OS
 /// permission, the FCM token, and the notification the app shows itself while it
 /// is in the foreground.
 ///
@@ -39,8 +39,9 @@ class NotificationService {
 
   static const _channel = AndroidNotificationChannel(
     channelId,
-    'Order status',
-    description: 'Tells you when your order is ready',
+    // Creating the channel again under the same id renames it on existing installs.
+    'Order updates',
+    description: 'Confirmed, ready for pickup, picked up or cancelled',
     importance: Importance.high,
   );
 
@@ -150,13 +151,21 @@ class NotificationService {
     }
   }
 
-  /// Shows an order push as a notification, tagged so a repeat about the same
+  /// Shows an order push as a notification, tagged so the next step of the same
   /// order replaces it instead of stacking.
+  ///
+  /// The server's title and body are shown as they are, so its wording can change
+  /// without an app release; the fallback is only for a push that lost them.
   Future<void> show(OrderPush push) async {
     await _localNotifications.show(
-      id: push.tag.hashCode,
-      title: push.title ?? 'Your order is ready',
-      body: push.body ?? 'Order #${push.orderId} is ready for pickup.',
+      // Android replaces a notification with the same tag *and* id, and FCM posts
+      // its own with id 0 — so this one and the system's replace each other.
+      // iOS keys on the id alone, so there it has to differ per order.
+      id: defaultTargetPlatform == TargetPlatform.android
+          ? 0
+          : push.tag.hashCode,
+      title: push.title ?? 'Order #${push.orderId}',
+      body: push.body ?? 'Your order has been updated.',
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           channelId,

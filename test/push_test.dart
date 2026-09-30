@@ -166,7 +166,7 @@ void main() {
 
     await tester.tap(find.text('Order #1271 · Old Town'));
     await tester.pumpAndSettle();
-    expect(find.text('We are making your drinks'), findsOneWidget);
+    expect(find.text('Confirmed — being prepared'), findsOneWidget);
 
     // The barista marked it ready. pumpAndSettle does not reach the 12 s poll,
     // so the new status can only have come from the push.
@@ -220,7 +220,7 @@ void main() {
     // Opened from GET /orders/:id, not from the push's own `status`.
     expect(api.requests, contains('GET /orders/1271'));
     expect(find.text('Order #1271'), findsOneWidget);
-    expect(find.text('We are making your drinks'), findsOneWidget);
+    expect(find.text('Confirmed — being prepared'), findsOneWidget);
 
     await stopPolling(tester);
   });
@@ -310,7 +310,7 @@ void main() {
 
     await placeAnOrder(tester);
     expect(
-      find.text('Get a notification when your coffee is ready?'),
+      find.text('Get notified about your order?'),
       findsOneWidget,
     );
 
@@ -352,7 +352,7 @@ void main() {
     await tester.pumpAndSettle();
     await placeAnOrder(tester);
     expect(
-      find.text('Get a notification when your coffee is ready?'),
+      find.text('Get notified about your order?'),
       findsNothing,
     );
 

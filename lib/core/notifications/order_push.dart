@@ -1,7 +1,7 @@
-/// The `data` payload of an order push, from docs/mobile-push-notifications.md:
-/// `{ type: order_status, orderId, status, branchId }`, plus `cancelReason` when the
-/// café declined the order or let it time out (docs/mobile-order-acceptance.md).
-/// FCM data values are always strings.
+/// The `data` payload of an order push (docs/mobile-order-status-push.md):
+/// `{ type: order_status, orderId, status, cancelReason, branchId }`, sent at every
+/// step — confirmed, ready, picked up, cancelled. `cancelReason` is `""` unless the
+/// order was cancelled. FCM data values are always strings.
 class OrderPush {
   const OrderPush({
     required this.orderId,
@@ -17,12 +17,13 @@ class OrderPush {
 
   final String orderId;
 
-  /// The order's status when the push was sent — `ready` today. The screens still
-  /// read the real status from `GET /orders/:id`; a push can be late or lost.
+  /// The order's status when the push was sent: `new`, `ready`, `completed` or
+  /// `cancelled`. The screens still read the real status from `GET /orders/:id`; a
+  /// push can be late, lost or arrive twice.
   final String? status;
   final String? branchId;
 
-  /// `declined` or `timeout` on a "not accepted" push; `null` on a "ready" one.
+  /// `declined`, `timeout` or `staff` on a cancelled push; `null` on any other.
   final String? cancelReason;
 
   /// The café did not take the order. Shown as an in-app banner while the app is
@@ -40,7 +41,12 @@ class OrderPush {
   /// replaces the first instead of stacking.
   String get tag => 'order-$orderId';
 
-  /// `null` for anything that is not an order-status push with an order id.
+  /// Statuses the server pushes today. It may add more; the app ignores those
+  /// until it knows what they mean.
+  static const _statuses = {'new', 'ready', 'completed', 'cancelled'};
+
+  /// `null` for anything that is not an order-status push with an order id and a
+  /// status the app knows.
   static OrderPush? parse(
     Map<String, dynamic> data, {
     String? title,
@@ -48,10 +54,11 @@ class OrderPush {
   }) {
     if (_string(data['type']) != type) return null;
     final id = _string(data['orderId']);
-    if (id == null) return null;
+    final status = _string(data['status']);
+    if (id == null || !_statuses.contains(status)) return null;
     return OrderPush(
       orderId: id,
-      status: _string(data['status']),
+      status: status,
       branchId: _string(data['branchId']),
       cancelReason: _string(data['cancelReason']),
       title: title,
