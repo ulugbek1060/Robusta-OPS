@@ -1,6 +1,6 @@
 # LYNKK → VPS (pm2 version)
 
-Same as `DEPLOYMENT-SHORT.md`, but the API is kept alive with **pm2** instead of a systemd unit. Everything as `root`, on **Ubuntu 20.04 (focal)**. Domain: **lynkk.uz**. Server IP: **189.74.97.212**.
+Same as `DEPLOYMENT-SHORT.md`, but the API is kept alive with **pm2** instead of a systemd unit. Everything as `root`, on **Ubuntu 20.04 (focal)**. Domain: **lynkk.uz**. Server IP: **189.74.99.23**.
 
 > Ubuntu 20.04 reached end of standard support in 2025 and no longer gets regular security updates. If the Eskiz panel lets you reinstall the OS, 22.04 is a better base (see `DEPLOYMENT.md`). Otherwise enable free ESM updates with `pro attach` (Ubuntu Pro, free for personal use).
 
@@ -10,15 +10,15 @@ Result: Nginx serves the React build and proxies `/api` and `/uploads` to the Ex
 
 | Type | Name | Value |
 | --- | --- | --- |
-| A | `@` | `189.74.97.212` |
-| A | `www` | `189.74.97.212` |
+| A | `@` | `189.74.99.23` |
+| A | `www` | `189.74.99.23` |
 
-Check it from your own computer: `dig +short lynkk.uz` should print `189.74.97.212`. (On the server, `dig` needs `apt install -y dnsutils`.) It can take a few minutes to hours to propagate. HTTPS (step 7) fails until it does.
+Check it from your own computer: `dig +short lynkk.uz` should print `189.74.99.23`. (On the server, `dig` needs `apt install -y dnsutils`.) It can take a few minutes to hours to propagate. HTTPS (step 7) fails until it does.
 
 ## 1. Connect and install the basics
 
 ```bash
-ssh root@189.74.97.212
+ssh root@189.74.99.23
 cat /etc/os-release          # expect Ubuntu 20.04 (focal)
 
 apt update && apt upgrade -y
@@ -185,7 +185,7 @@ nginx -t && systemctl reload nginx
 
 ## 7. HTTPS
 
-Once `dig +short lynkk.uz` returns `189.74.97.212`:
+Once `dig +short lynkk.uz` returns `189.74.99.23`:
 
 ```bash
 snap install --classic certbot
@@ -247,4 +247,4 @@ Copy those files off the server regularly.
 
 ## Security
 
-You're running as root with a password that was pasted in chat. Change it with `passwd` after your first login. Better still, add your SSH key (`ssh-copy-id root@189.74.97.212`) and set `PermitRootLogin prohibit-password` and `PasswordAuthentication no` in `/etc/ssh/sshd_config`, then run `systemctl restart ssh`.
+You're running as root with a password that was pasted in chat. Change it with `passwd` after your first login. Better still, add your SSH key (`ssh-copy-id root@189.74.99.23`) and set `PermitRootLogin prohibit-password` and `PasswordAuthentication no` in `/etc/ssh/sshd_config`, then run `systemctl restart ssh`.
