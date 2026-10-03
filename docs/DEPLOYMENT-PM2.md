@@ -1,6 +1,6 @@
 # LYNKK → VPS (pm2 version)
 
-Same as `DEPLOYMENT-SHORT.md`, but the API is kept alive with **pm2** instead of a systemd unit. Everything as `root`, on **Ubuntu 20.04 (focal)**. Domain: **lynkk.uz**. Server IP: **189.74.99.23**.
+Same as `DEPLOYMENT-SHORT.md`, but the API is kept alive with **pm2** instead of a systemd unit. Everything as `root`, on **Ubuntu 20.04 (focal)**. Domain: **robusta.uz**. Server IP: **189.74.99.23**.
 
 > Ubuntu 20.04 reached end of standard support in 2025 and no longer gets regular security updates. If the Eskiz panel lets you reinstall the OS, 22.04 is a better base (see `DEPLOYMENT.md`). Otherwise enable free ESM updates with `pro attach` (Ubuntu Pro, free for personal use).
 
@@ -13,7 +13,7 @@ Result: Nginx serves the React build and proxies `/api` and `/uploads` to the Ex
 | A | `@` | `189.74.99.23` |
 | A | `www` | `189.74.99.23` |
 
-Check it from your own computer: `dig +short lynkk.uz` should print `189.74.99.23`. (On the server, `dig` needs `apt install -y dnsutils`.) It can take a few minutes to hours to propagate. HTTPS (step 7) fails until it does.
+Check it from your own computer: `dig +short robusta.uz` should print `189.74.99.23`. (On the server, `dig` needs `apt install -y dnsutils`.) It can take a few minutes to hours to propagate. HTTPS (step 7) fails until it does.
 
 ## 1. Connect and install the basics
 
@@ -80,7 +80,7 @@ The token is saved in `~/.git-credentials` (plain text, readable by root only), 
 Then clone and build:
 
 ```bash
-mkdir -p /var/www/lynkk && cd /var/www/lynkk
+mkdir -p /var/www/robusta && cd /var/www/robusta
 git clone https://github.com/ulugbek1060/amper-e-commerce.git .
 git checkout main            # or the branch you're deploying
 
@@ -97,10 +97,10 @@ OWNER_PASSWORD='PUT-A-STRONG-OWNER-PASSWORD-HERE'
 
 cat > server/.env <<EOF
 PORT=4000
-MONGODB_URI=mongodb://127.0.0.1:27017/lynkk
+MONGODB_URI=mongodb://127.0.0.1:27017/robusta
 OWNER_PASSWORD="$OWNER_PASSWORD"
 JWT_SECRET=$(openssl rand -hex 48)
-CLIENT_ORIGIN=https://lynkk.uz
+CLIENT_ORIGIN=https://robusta.uz
 EOF
 chmod 600 server/.env
 ```
@@ -112,8 +112,8 @@ Optional, **first deploy on an empty database only**: `npm run seed` loads demo 
 pm2 reads `.env` itself as long as it's launched from `server/` (same rule as the systemd version: the working directory matters).
 
 ```bash
-cd /var/www/lynkk/server
-pm2 start dist/index.js --name lynkk --cwd /var/www/lynkk/server --env production
+cd /var/www/robusta/server
+pm2 start dist/index.js --name robusta --cwd /var/www/robusta/server --env production
 pm2 save
 curl http://127.0.0.1:4000/api/health      # → {"ok":true}
 ```
@@ -130,21 +130,21 @@ Useful commands:
 
 ```bash
 pm2 status              # is it running?
-pm2 logs lynkk          # tail logs (Ctrl-C to stop watching)
-pm2 restart lynkk       # after a deploy
-pm2 describe lynkk      # restart count, memory, uptime
+pm2 logs robusta          # tail logs (Ctrl-C to stop watching)
+pm2 restart robusta       # after a deploy
+pm2 describe robusta      # restart count, memory, uptime
 ```
 
 ## 6. Nginx
 
 ```bash
-cat > /etc/nginx/sites-available/lynkk <<'EOF'
+cat > /etc/nginx/sites-available/robusta <<'EOF'
 server {
     listen 80;
     listen [::]:80;
-    server_name lynkk.uz www.lynkk.uz;
+    server_name robusta.uz www.robusta.uz;
 
-    root /var/www/lynkk/client/dist;
+    root /var/www/robusta/client/dist;
     index index.html;
 
     client_max_body_size 10m;          # image uploads are up to 8 MB (default limit is 1 MB)
@@ -178,69 +178,69 @@ server {
 }
 EOF
 
-ln -sf /etc/nginx/sites-available/lynkk /etc/nginx/sites-enabled/lynkk
+ln -sf /etc/nginx/sites-available/robusta /etc/nginx/sites-enabled/robusta
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 ```
 
 ## 7. HTTPS
 
-Once `dig +short lynkk.uz` returns `189.74.99.23`:
+Once `dig +short robusta.uz` returns `189.74.99.23`:
 
 ```bash
 snap install --classic certbot
 ln -sf /snap/bin/certbot /usr/bin/certbot
-certbot --nginx -d lynkk.uz -d www.lynkk.uz --redirect
+certbot --nginx -d robusta.uz -d www.robusta.uz --redirect
 ```
 
 (The apt `certbot` on 20.04 is very old, so the snap version is used.)
 
-If you didn't create the `www` record, drop `-d www.lynkk.uz` and remove `www.lynkk.uz` from `server_name`. Certificates renew automatically.
+If you didn't create the `www` record, drop `-d www.robusta.uz` and remove `www.robusta.uz` from `server_name`. Certificates renew automatically.
 
 ## 8. Check
 
-- `https://lynkk.uz` → storefront
-- `https://lynkk.uz/api/health` → `{"ok":true}`
-- `https://lynkk.uz/owner` → log in with the `OWNER_PASSWORD` you set
+- `https://robusta.uz` → storefront
+- `https://robusta.uz/api/health` → `{"ok":true}`
+- `https://robusta.uz/owner` → log in with the `OWNER_PASSWORD` you set
 - Upload a product image in admin → it displays
 
 ## Updating later
 
-Save as `/var/www/lynkk/deploy.sh` and `chmod +x` it:
+Save as `/var/www/robusta/deploy.sh` and `chmod +x` it:
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
-cd /var/www/lynkk
+cd /var/www/robusta
 git pull --ff-only
 npm ci
 npm run build
-pm2 restart lynkk
+pm2 restart robusta
 ```
 
-Then run `/var/www/lynkk/deploy.sh` on the server. Don't run `npm run seed` again.
+Then run `/var/www/robusta/deploy.sh` on the server. Don't run `npm run seed` again.
 
 ## Quick fixes
 
 | Problem | Fix |
 | --- | --- |
-| 502 Bad Gateway | `pm2 status` and `pm2 logs lynkk --lines 100` |
-| `Missing required env var` | `server/.env` missing, or pm2 wasn't started with `--cwd /var/www/lynkk/server` |
+| 502 Bad Gateway | `pm2 status` and `pm2 logs robusta --lines 100` |
+| `Missing required env var` | `server/.env` missing, or pm2 wasn't started with `--cwd /var/www/robusta/server` |
 | App not there after a reboot | `pm2 startup systemd` was never run, or `pm2 save` wasn't run after starting it |
 | 413 on image upload | `client_max_body_size 10m;` missing in Nginx |
-| 403 on the site | `chmod o+x /var/www /var/www/lynkk && chmod -R o+rX /var/www/lynkk/client/dist` |
+| 403 on the site | `chmod o+x /var/www /var/www/robusta && chmod -R o+rX /var/www/robusta/client/dist` |
 | 404 on refresh of `/catalog` | `try_files $uri /index.html;` missing |
-| certbot fails | DNS for `lynkk.uz` doesn't point at the server yet |
+| certbot fails | DNS for `robusta.uz` doesn't point at the server yet |
 | `mongod` won't start | `journalctl -u mongod -n 50`. A stale lock after a crash: `rm -f /tmp/mongodb-27017.sock` then `systemctl restart mongod` |
-| pm2 keeps restarting the app | `pm2 logs lynkk` for the crash, `pm2 describe lynkk` for the restart count |
+| pm2 keeps restarting the app | `pm2 logs robusta` for the crash, `pm2 describe robusta` for the restart count |
 
 ## Back up
 
 The state is in MongoDB and `server/uploads/`. `server/uploads/` is git-ignored, so `git pull` leaves it alone, but never delete the project folder.
 
 ```bash
-mongodump --db lynkk --archive=/root/lynkk-db-$(date +%F).gz --gzip
-tar -czf /root/lynkk-uploads-$(date +%F).tar.gz -C /var/www/lynkk/server uploads
+mongodump --db robusta --archive=/root/robusta-db-$(date +%F).gz --gzip
+tar -czf /root/robusta-uploads-$(date +%F).tar.gz -C /var/www/robusta/server uploads
 ```
 
 Copy those files off the server regularly.
