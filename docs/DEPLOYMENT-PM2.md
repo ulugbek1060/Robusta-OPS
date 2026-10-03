@@ -90,14 +90,16 @@ npm run build
 
 ## 4. Configure `.env`
 
-Set your own owner password on the first line (avoid a single quote in it; `#` is fine because the value is quoted in the file), then run the block:
+Set your own owner phone and password on the first two lines (avoid a single quote in it; `#` is fine because the value is quoted in the file), then run the block:
 
 ```bash
+OWNER_PHONE='+998 90 123 45 67'
 OWNER_PASSWORD='PUT-A-STRONG-OWNER-PASSWORD-HERE'
 
 cat > server/.env <<EOF
 PORT=4000
 MONGODB_URI=mongodb://127.0.0.1:27017/robusta
+OWNER_PHONE="$OWNER_PHONE"
 OWNER_PASSWORD="$OWNER_PASSWORD"
 JWT_SECRET=$(openssl rand -hex 48)
 CLIENT_ORIGIN=https://robusta.uz
@@ -201,7 +203,7 @@ If you didn't create the `www` record, drop `-d www.robusta.uz` and remove `www.
 
 - `https://robusta.uz` → storefront
 - `https://robusta.uz/api/health` → `{"ok":true}`
-- `https://robusta.uz/owner` → log in with the `OWNER_PASSWORD` you set
+- `https://robusta.uz/owner` → log in with the `OWNER_PHONE` and `OWNER_PASSWORD` you set
 - Upload a product image in admin → it displays
 
 ## Updating later

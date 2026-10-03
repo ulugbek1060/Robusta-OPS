@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { normalizePhone } from '../lib/phone.js';
 
 function required(name: string, fallback?: string): string {
   const v = process.env[name] ?? fallback;
@@ -9,8 +10,9 @@ function required(name: string, fallback?: string): string {
 export const env = {
   port: Number(process.env.PORT ?? 4100),
   mongodbUri: required('MONGODB_URI', 'mongodb://127.0.0.1:27017/robusta-crm'),
-  // The owner's own password, used by the owner app only. Staff never use it —
-  // they sign in with their phone number against their own worker record.
+  // The owner's own phone and password, used by the owner app only. Staff never
+  // use them — they sign in against their own worker record.
+  ownerPhone: normalizePhone(required('OWNER_PHONE')),
   ownerPassword: required('OWNER_PASSWORD'),
   jwtSecret: required('JWT_SECRET'),
   nodeEnv: process.env.NODE_ENV ?? 'development',

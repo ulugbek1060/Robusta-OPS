@@ -233,7 +233,7 @@ async function seed() {
   for (const w of workersData) {
     console.log(`  ${w.branchId.padEnd(12)} ${w.phone.padEnd(20)} ${w.password}  (${w.role} — ${w.name})`);
   }
-  console.log('\n[seed] owner sign-in: the OWNER_PASSWORD from server/.env\n');
+  console.log('\n[seed] owner sign-in: the OWNER_PHONE and OWNER_PASSWORD from server/.env\n');
 
   await mongoose.disconnect();
 }

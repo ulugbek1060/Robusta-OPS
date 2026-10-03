@@ -50,7 +50,8 @@ export interface MenuPayload {
  * management. The staff bundle never imports this module.
  */
 export const ownerApi = {
-  login: (password: string) => request<OwnerSession>('/owner-auth/login', { method: 'POST', body: JSON.stringify({ password }) }),
+  login: (phone: string, password: string) =>
+    request<OwnerSession>('/owner-auth/login', { method: 'POST', body: JSON.stringify({ phone, password }) }),
   logout: () => request<{ ok: true }>('/owner-auth/logout', { method: 'POST' }),
   me: () => request<OwnerSession>('/owner-auth/me'),
 

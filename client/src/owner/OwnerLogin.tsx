@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { LockKey, ArrowRight } from '@phosphor-icons/react';
+import { LockKey, Phone, ArrowRight } from '@phosphor-icons/react';
 import { ownerApi } from '../lib/ownerApi';
 import type { OwnerSession } from '../types/session';
 import { errorMessage } from '../lib/http';
 import { BrandMark } from '../components/BrandMark';
 
-/** The owner app's own sign-in — one password, no phone number. */
+/** The owner app's own sign-in — phone number and password. */
 export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSession) => void }) {
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -16,7 +17,7 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
     setSubmitting(true);
     setError('');
     try {
-      onSignedIn(await ownerApi.login(password));
+      onSignedIn(await ownerApi.login(phone, password));
     } catch (err) {
       setError(errorMessage(err, 'Sign-in failed'));
     } finally {
@@ -52,13 +53,29 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
         }}
       >
         <div className="field">
+          <label>Owner phone number</label>
+          <div style={{ position: 'relative' }}>
+            <Phone style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 15, opacity: 0.5 }} />
+            <input
+              className="input"
+              type="tel"
+              autoFocus
+              autoComplete="username"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+998 90 123 45 67"
+              style={{ paddingLeft: 32 }}
+            />
+          </div>
+        </div>
+
+        <div className="field">
           <label>Owner password</label>
           <div style={{ position: 'relative' }}>
             <LockKey style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 15, opacity: 0.5 }} />
             <input
               className="input"
               type="password"
-              autoFocus
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

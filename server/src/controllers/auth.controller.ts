@@ -13,11 +13,15 @@ import {
 
 /* — owner — */
 
-/** The owner signs in with OWNER_PASSWORD. No phone number, no branch. */
+/**
+ * The owner signs in with OWNER_PHONE and OWNER_PASSWORD. No branch. A wrong
+ * phone and a wrong password return the same message.
+ */
 export function ownerLogin(req: Request, res: Response) {
-  const { password } = req.body as { password?: string };
-  if (!password || password !== env.ownerPassword) {
-    res.status(401).json({ error: 'Incorrect password' });
+  const body = req.body as { phone?: string; password?: string };
+  const phone = normalizePhone(body.phone);
+  if (!phone || !body.password || phone !== env.ownerPhone || body.password !== env.ownerPassword) {
+    res.status(401).json({ error: 'Phone number or password is incorrect.' });
     return;
   }
   const session = { role: 'owner' as const, name: 'Owner' };
