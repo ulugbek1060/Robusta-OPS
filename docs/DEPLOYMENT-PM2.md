@@ -90,15 +90,15 @@ npm run build
 
 ## 4. Configure `.env`
 
-Set your own admin password on the first line, then run the block:
+Set your own owner password on the first line (avoid a single quote in it; `#` is fine because the value is quoted in the file), then run the block:
 
 ```bash
-ADMIN_PASSWORD='PUT-A-STRONG-ADMIN-PASSWORD-HERE'
+OWNER_PASSWORD='PUT-A-STRONG-OWNER-PASSWORD-HERE'
 
 cat > server/.env <<EOF
 PORT=4000
 MONGODB_URI=mongodb://127.0.0.1:27017/lynkk
-ADMIN_PASSWORD=$ADMIN_PASSWORD
+OWNER_PASSWORD="$OWNER_PASSWORD"
 JWT_SECRET=$(openssl rand -hex 48)
 CLIENT_ORIGIN=https://lynkk.uz
 EOF
@@ -173,7 +173,7 @@ server {
     }
 
     location / {
-        try_files $uri /index.html;    # React Router (/catalog, /admin, /privacy…)
+        try_files $uri /index.html;    # React Router (/catalog, /owner, /privacy…)
     }
 }
 EOF
@@ -201,7 +201,7 @@ If you didn't create the `www` record, drop `-d www.lynkk.uz` and remove `www.ly
 
 - `https://lynkk.uz` → storefront
 - `https://lynkk.uz/api/health` → `{"ok":true}`
-- `https://lynkk.uz/admin` → log in with the `ADMIN_PASSWORD` you set
+- `https://lynkk.uz/owner` → log in with the `OWNER_PASSWORD` you set
 - Upload a product image in admin → it displays
 
 ## Updating later
