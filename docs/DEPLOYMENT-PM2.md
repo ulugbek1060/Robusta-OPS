@@ -1,0 +1,250 @@
+# LYNKK → VPS (pm2 version)
+
+Same as `DEPLOYMENT-SHORT.md`, but the API is kept alive with **pm2** instead of a systemd unit. Everything as `root`, on **Ubuntu 20.04 (focal)**. Domain: **lynkk.uz**. Server IP: **189.74.97.212**.
+
+> Ubuntu 20.04 reached end of standard support in 2025 and no longer gets regular security updates. If the Eskiz panel lets you reinstall the OS, 22.04 is a better base (see `DEPLOYMENT.md`). Otherwise enable free ESM updates with `pro attach` (Ubuntu Pro, free for personal use).
+
+Result: Nginx serves the React build and proxies `/api` and `/uploads` to the Express server (pm2, port 4000), which talks to a local MongoDB.
+
+## 0. DNS (do this first, at your domain registrar)
+
+| Type | Name | Value |
+| --- | --- | --- |
+| A | `@` | `189.74.97.212` |
+| A | `www` | `189.74.97.212` |
+
+Check it from your own computer: `dig +short lynkk.uz` should print `189.74.97.212`. (On the server, `dig` needs `apt install -y dnsutils`.) It can take a few minutes to hours to propagate. HTTPS (step 7) fails until it does.
+
+## 1. Connect and install the basics
+
+```bash
+ssh root@189.74.97.212
+cat /etc/os-release          # expect Ubuntu 20.04 (focal)
+
+apt update && apt upgrade -y
+apt install -y git curl nginx ufw build-essential gnupg xz-utils
+
+# Node 22 from the official tarball (works on 20.04's glibc 2.31)
+# On an ARM server, replace linux-x64 with linux-arm64 (check with: uname -m)
+cd /tmp
+NODE_TAR=$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | grep -o 'node-v22[^ ]*-linux-x64.tar.xz' | head -1)
+curl -fsSLO "https://nodejs.org/dist/latest-v22.x/$NODE_TAR"
+tar -xJf "$NODE_TAR" -C /usr/local --strip-components=1
+node -v && npm -v            # v22.x
+cd ~
+
+# pm2, globally, via npm (now that Node is installed)
+npm install -g pm2
+pm2 -v
+
+# Firewall: SSH + web only
+ufw allow OpenSSH && ufw allow 80,443/tcp && ufw --force enable
+
+# Small VPS? Add 2 GB swap so the build doesn't run out of memory
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
+
+## 2. MongoDB
+
+MongoDB 4.4, which supports Ubuntu 20.04 and doesn't need a CPU with AVX (MongoDB 5.0+ does, and many small VPS CPUs lack it). The app doesn't use any feature newer than 4.4.
+
+```bash
+curl -fsSL https://www.mongodb.org/static/pgp/server-4.4.asc | gpg -o /usr/share/keyrings/mongodb-server-4.4.gpg --dearmor
+echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-4.4.gpg ] https://repo.mongodb.org/apt/ubuntu focal/mongodb-org/4.4 multiverse" > /etc/apt/sources.list.d/mongodb-org-4.4.list
+apt update && apt install -y mongodb-org
+systemctl enable --now mongod
+systemctl status mongod --no-pager
+mongo --eval 'db.version()'      # 4.4.x  (the 4.4 shell is `mongo`, not `mongosh`)
+```
+
+MongoDB 4.4 is end-of-life (Feb 2024), so never expose it. It listens on `127.0.0.1` only by default and the firewall blocks port 27017, so it isn't reachable from outside. This short version runs it without a DB password. Add one later if you need it (see `DEPLOYMENT.md`).
+
+## 3. Get the code and build
+
+**Private repo? Log in with a GitHub token first** (skip this if the repo is public).
+
+1. On GitHub: **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Select only the `amper-e-commerce` repo, set **Contents: Read-only**, and copy the token.
+2. On the server (GitHub no longer accepts your account password for git, only a token):
+
+```bash
+read -rsp 'GitHub token: ' GH_TOKEN; echo        # paste the token, nothing is shown
+git config --global credential.helper store
+printf 'https://ulugbek1060:%s@github.com\n' "$GH_TOKEN" > ~/.git-credentials
+chmod 600 ~/.git-credentials
+unset GH_TOKEN
+```
+
+The token is saved in `~/.git-credentials` (plain text, readable by root only), so `git clone` and the later `git pull` in `deploy.sh` won't prompt. Revoke it on GitHub if the server is ever compromised.
+
+Then clone and build:
+
+```bash
+mkdir -p /var/www/lynkk && cd /var/www/lynkk
+git clone https://github.com/ulugbek1060/amper-e-commerce.git .
+git checkout main            # or the branch you're deploying
+
+npm ci
+npm run build
+```
+
+## 4. Configure `.env`
+
+Set your own admin password on the first line, then run the block:
+
+```bash
+ADMIN_PASSWORD='PUT-A-STRONG-ADMIN-PASSWORD-HERE'
+
+cat > server/.env <<EOF
+PORT=4000
+MONGODB_URI=mongodb://127.0.0.1:27017/lynkk
+ADMIN_PASSWORD=$ADMIN_PASSWORD
+JWT_SECRET=$(openssl rand -hex 48)
+CLIENT_ORIGIN=https://lynkk.uz
+EOF
+chmod 600 server/.env
+```
+
+Optional, **first deploy on an empty database only**: `npm run seed` loads demo products and fake orders. It **wipes** products, orders, dealers, cash and stock, so never run it again once you have real data. You can skip it and add products in the admin panel instead.
+
+## 5. Run the API with pm2
+
+pm2 reads `.env` itself as long as it's launched from `server/` (same rule as the systemd version: the working directory matters).
+
+```bash
+cd /var/www/lynkk/server
+pm2 start dist/index.js --name lynkk --cwd /var/www/lynkk/server --env production
+pm2 save
+curl http://127.0.0.1:4000/api/health      # → {"ok":true}
+```
+
+Make pm2 itself survive a reboot (run once, and run the exact command it prints):
+
+```bash
+pm2 startup systemd
+# ↑ copy the "sudo env PATH=... pm2 startup systemd -u root --hp /root" line it prints and run it
+pm2 save
+```
+
+Useful commands:
+
+```bash
+pm2 status              # is it running?
+pm2 logs lynkk          # tail logs (Ctrl-C to stop watching)
+pm2 restart lynkk       # after a deploy
+pm2 describe lynkk      # restart count, memory, uptime
+```
+
+## 6. Nginx
+
+```bash
+cat > /etc/nginx/sites-available/lynkk <<'EOF'
+server {
+    listen 80;
+    listen [::]:80;
+    server_name lynkk.uz www.lynkk.uz;
+
+    root /var/www/lynkk/client/dist;
+    index index.html;
+
+    client_max_body_size 10m;          # image uploads are up to 8 MB (default limit is 1 MB)
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /uploads/ {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_set_header Host $host;
+        expires 30d;
+    }
+
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri /index.html;    # React Router (/catalog, /admin, /privacy…)
+    }
+}
+EOF
+
+ln -sf /etc/nginx/sites-available/lynkk /etc/nginx/sites-enabled/lynkk
+rm -f /etc/nginx/sites-enabled/default
+nginx -t && systemctl reload nginx
+```
+
+## 7. HTTPS
+
+Once `dig +short lynkk.uz` returns `189.74.97.212`:
+
+```bash
+snap install --classic certbot
+ln -sf /snap/bin/certbot /usr/bin/certbot
+certbot --nginx -d lynkk.uz -d www.lynkk.uz --redirect
+```
+
+(The apt `certbot` on 20.04 is very old, so the snap version is used.)
+
+If you didn't create the `www` record, drop `-d www.lynkk.uz` and remove `www.lynkk.uz` from `server_name`. Certificates renew automatically.
+
+## 8. Check
+
+- `https://lynkk.uz` → storefront
+- `https://lynkk.uz/api/health` → `{"ok":true}`
+- `https://lynkk.uz/admin` → log in with the `ADMIN_PASSWORD` you set
+- Upload a product image in admin → it displays
+
+## Updating later
+
+Save as `/var/www/lynkk/deploy.sh` and `chmod +x` it:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+cd /var/www/lynkk
+git pull --ff-only
+npm ci
+npm run build
+pm2 restart lynkk
+```
+
+Then run `/var/www/lynkk/deploy.sh` on the server. Don't run `npm run seed` again.
+
+## Quick fixes
+
+| Problem | Fix |
+| --- | --- |
+| 502 Bad Gateway | `pm2 status` and `pm2 logs lynkk --lines 100` |
+| `Missing required env var` | `server/.env` missing, or pm2 wasn't started with `--cwd /var/www/lynkk/server` |
+| App not there after a reboot | `pm2 startup systemd` was never run, or `pm2 save` wasn't run after starting it |
+| 413 on image upload | `client_max_body_size 10m;` missing in Nginx |
+| 403 on the site | `chmod o+x /var/www /var/www/lynkk && chmod -R o+rX /var/www/lynkk/client/dist` |
+| 404 on refresh of `/catalog` | `try_files $uri /index.html;` missing |
+| certbot fails | DNS for `lynkk.uz` doesn't point at the server yet |
+| `mongod` won't start | `journalctl -u mongod -n 50`. A stale lock after a crash: `rm -f /tmp/mongodb-27017.sock` then `systemctl restart mongod` |
+| pm2 keeps restarting the app | `pm2 logs lynkk` for the crash, `pm2 describe lynkk` for the restart count |
+
+## Back up
+
+The state is in MongoDB and `server/uploads/`. `server/uploads/` is git-ignored, so `git pull` leaves it alone, but never delete the project folder.
+
+```bash
+mongodump --db lynkk --archive=/root/lynkk-db-$(date +%F).gz --gzip
+tar -czf /root/lynkk-uploads-$(date +%F).tar.gz -C /var/www/lynkk/server uploads
+```
+
+Copy those files off the server regularly.
+
+## Security
+
+You're running as root with a password that was pasted in chat. Change it with `passwd` after your first login. Better still, add your SSH key (`ssh-copy-id root@189.74.97.212`) and set `PermitRootLogin prohibit-password` and `PasswordAuthentication no` in `/etc/ssh/sshd_config`, then run `systemctl restart ssh`.
