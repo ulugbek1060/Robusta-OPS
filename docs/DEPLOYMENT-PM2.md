@@ -64,7 +64,7 @@ MongoDB 4.4 is end-of-life (Feb 2024), so never expose it. It listens on `127.0.
 
 **Private repo? Log in with a GitHub token first** (skip this if the repo is public).
 
-1. On GitHub: **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Select only the `amper-e-commerce` repo, set **Contents: Read-only**, and copy the token.
+1. On GitHub: **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Select only the `robusta` repo, set **Contents: Read-only**, and copy the token.
 2. On the server (GitHub no longer accepts your account password for git, only a token):
 
 ```bash
@@ -81,7 +81,7 @@ Then clone and build:
 
 ```bash
 mkdir -p /var/www/robusta && cd /var/www/robusta
-git clone https://github.com/ulugbek1060/amper-e-commerce.git .
+git clone https://github.com/ulugbek1060/robusta.git .
 git checkout main            # or the branch you're deploying
 
 npm ci
