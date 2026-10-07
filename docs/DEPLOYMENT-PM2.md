@@ -90,7 +90,7 @@ npm run build
 
 ## 4. Configure `.env`
 
-Set your own owner phone and password on the first two lines (avoid a single quote in it; `#` is fine because the value is quoted in the file), then run the block:
+Set your own owner phone and password on the first two lines (avoid a single quote in either; `#` and `!` are fine because the values are quoted in the file), then run the block:
 
 ```bash
 OWNER_PHONE='+998 90 123 45 67'
@@ -107,7 +107,7 @@ EOF
 chmod 600 server/.env
 ```
 
-Optional, **first deploy on an empty database only**: `npm run seed` loads demo products and fake orders. It **wipes** products, orders, dealers, cash and stock, so never run it again once you have real data. You can skip it and add products in the admin panel instead.
+Optional, **first deploy on an empty database only**: `npm run seed` loads demo products and fake orders. It **wipes** products, orders, dealers, cash and stock, so never run it again once you have real data. You can skip it and add products in the owner panel instead.
 
 ## 5. Run the API with pm2
 
@@ -131,7 +131,7 @@ pm2 save
 Useful commands:
 
 ```bash
-pm2 status              # is it running?
+pm2 status                # is it running?
 pm2 logs robusta          # tail logs (Ctrl-C to stop watching)
 pm2 restart robusta       # after a deploy
 pm2 describe robusta      # restart count, memory, uptime
@@ -204,7 +204,7 @@ If you didn't create the `www` record, drop `-d www.robusta.uz` and remove `www.
 - `https://robusta.uz` → storefront
 - `https://robusta.uz/api/health` → `{"ok":true}`
 - `https://robusta.uz/owner` → log in with the `OWNER_PHONE` and `OWNER_PASSWORD` you set
-- Upload a product image in admin → it displays
+- Upload a product image in the owner panel → it displays
 
 ## Updating later
 
@@ -221,6 +221,21 @@ pm2 restart robusta
 ```
 
 Then run `/var/www/robusta/deploy.sh` on the server. Don't run `npm run seed` again.
+
+## Stop and clear an old deployment
+
+Use this to start over from step 3. Back up first (see "Back up" below): the wipe deletes products, orders, customers and uploaded images.
+
+```bash
+pm2 stop robusta
+pm2 delete robusta
+pm2 save --force
+
+rm -rf /var/www/robusta                       # also removes server/.env and server/uploads
+mongo robusta --eval 'db.dropDatabase()'      # optional: truly empty database
+```
+
+`pm2 delete all` removes every pm2 app, so use it only if robusta is the only one on the server. Nginx, HTTPS, MongoDB and Node stay installed, so continue from step 3.
 
 ## Quick fixes
 
