@@ -90,21 +90,42 @@ npm run build
 
 ## 4. Configure `.env`
 
-Set your own owner phone and password on the first two lines (avoid a single quote in either; `#` and `!` are fine because the values are quoted in the file), then run the block:
+Same variables as the local `server/.env`, with production values. Set your own owner phone and password on the first two lines (avoid a single quote in either; `#` and `!` are fine because the values are quoted in the file), then run the block:
 
 ```bash
-OWNER_PHONE='+998 90 123 45 67'
+OWNER_PHONE='+998977665853'
 OWNER_PASSWORD='PUT-A-STRONG-OWNER-PASSWORD-HERE'
 
 cat > server/.env <<EOF
 PORT=4000
+NODE_ENV=production
 MONGODB_URI=mongodb://127.0.0.1:27017/robusta
 OWNER_PHONE="$OWNER_PHONE"
 OWNER_PASSWORD="$OWNER_PASSWORD"
 JWT_SECRET=$(openssl rand -hex 48)
 CLIENT_ORIGIN=https://robusta.uz
+SMS_PROVIDER=console
+PUSH_PROVIDER=fcm
+GOOGLE_APPLICATION_CREDENTIALS=/var/www/robusta/server/firebase-key.json
 EOF
 chmod 600 server/.env
+```
+
+| Variable | Notes |
+| --- | --- |
+| `OWNER_PHONE`, `OWNER_PASSWORD` | The owner app's sign-in (`/owner`). Both are required: the server won't start without them. Staff sign in with their own worker records. |
+| `JWT_SECRET` | Generated above. Changing it signs everyone out. |
+| `CLIENT_ORIGIN` | The public site URL. |
+| `NODE_ENV=production` | Makes the server refuse the `console` SMS provider (see below). |
+| `SMS_PROVIDER` | Only `console` is built in, and it is refused in production, so mobile-app OTP codes are **not delivered** until an SMS gateway is added in `server/src/lib/sms.ts`. |
+| `PUSH_PROVIDER` | `fcm` sends order-ready push notifications through Firebase. Use `console` to just log them. |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Path to the Firebase service-account key file. Alternatively set `FIREBASE_SERVICE_ACCOUNT` to the key as one-line JSON, but a file avoids quoting problems. |
+
+Upload the Firebase key from your own computer (never commit it):
+
+```bash
+scp firebase-key.json root@189.74.99.23:/var/www/robusta/server/firebase-key.json
+ssh root@189.74.99.23 chmod 600 /var/www/robusta/server/firebase-key.json
 ```
 
 Optional, **first deploy on an empty database only**: `npm run seed` loads demo products and fake orders. It **wipes** products, orders, dealers, cash and stock, so never run it again once you have real data. You can skip it and add products in the owner panel instead.
