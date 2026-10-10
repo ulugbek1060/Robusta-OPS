@@ -1,4 +1,8 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import { env } from '../config/env.js';
 import { connectDb } from '../config/db.js';
 import { Branch } from '../models/Branch.js';
 import { Worker, hashPassword } from '../models/Worker.js';
@@ -233,9 +237,52 @@ async function seed() {
   for (const w of workersData) {
     console.log(`  ${w.branchId.padEnd(12)} ${w.phone.padEnd(20)} ${w.password}  (${w.role} — ${w.name})`);
   }
-  console.log('\n[seed] owner sign-in: the OWNER_PHONE and OWNER_PASSWORD from server/.env\n');
+  reportOwnerSignIn();
 
   await mongoose.disconnect();
+}
+
+const PLACEHOLDER_PASSWORDS = ['change-me', 'PUT-A-STRONG-OWNER-PASSWORD-HERE'];
+
+/**
+ * The owner is not a database record — sign-in compares against OWNER_PHONE and
+ * OWNER_PASSWORD as the server loads them — so the seed cannot create one. It
+ * prints what the server will accept instead, and flags the usual reasons the
+ * login is refused.
+ */
+function reportOwnerSignIn() {
+  const pw = env.ownerPassword;
+  const masked = pw.length <= 2 ? '*'.repeat(pw.length) : `${pw[0]}${'*'.repeat(pw.length - 2)}${pw[pw.length - 1]}`;
+
+  console.log('\n[seed] owner sign-in (/owner — not stored in the database, read from the environment):');
+  console.log(`  phone     ${env.ownerPhone}  (type the full number, country code included)`);
+  console.log(`  password  ${masked}  (${pw.length} characters)`);
+
+  const warnings: string[] = [];
+  if (PLACEHOLDER_PASSWORDS.includes(pw)) {
+    warnings.push('OWNER_PASSWORD is still the placeholder value — set a real one in server/.env.');
+  }
+  if (pw !== pw.trim()) {
+    warnings.push('OWNER_PASSWORD starts or ends with whitespace, which is easy to miss when typing it.');
+  }
+
+  // dotenv never overwrites a variable already in the environment, so a stale
+  // export in the shell (or an env pm2 cached from an earlier start) silently
+  // wins over the file.
+  const envFile = path.resolve(process.cwd(), '.env');
+  if (fs.existsSync(envFile)) {
+    const fromFile = dotenv.parse(fs.readFileSync(envFile));
+    for (const key of ['OWNER_PHONE', 'OWNER_PASSWORD'] as const) {
+      if (fromFile[key] !== undefined && fromFile[key] !== process.env[key]) {
+        warnings.push(`${key} in the environment differs from ${envFile} and overrides it. Unset it (and use \`pm2 restart robusta --update-env\`).`);
+      }
+    }
+  } else {
+    warnings.push(`No .env at ${envFile} — the owner values came from the shell environment.`);
+  }
+
+  for (const w of warnings) console.log(`  WARNING   ${w}`);
+  console.log('  The running server only picks up .env changes after `pm2 restart robusta`.\n');
 }
 
 seed().catch((err) => {
