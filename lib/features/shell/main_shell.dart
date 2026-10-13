@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../state/app_state.dart';
 import '../../state/cart_state.dart';
 import '../../state/push_state.dart';
@@ -68,8 +69,8 @@ class _MainShellState extends ConsumerState<MainShell> {
       ref.read(orderBannerProvider.notifier).take();
       showMessage(
         context,
-        push.body ?? 'The café could not accept order #${push.orderId}.',
-        actionLabel: 'View',
+        push.body ?? context.s.notAcceptedBanner(push.orderId),
+        actionLabel: context.s.view,
         onAction: () =>
             ref.read(pendingOrderProvider.notifier).set(push.orderId),
       );
@@ -119,10 +120,10 @@ class _FloatingNav extends ConsumerWidget {
   const _FloatingNav();
 
   static const _tabs = [
-    (Icons.home_rounded, Icons.home_outlined, 'Home'),
-    (Icons.shopping_bag_rounded, Icons.shopping_bag_outlined, 'Cart'),
-    (Icons.favorite_rounded, Icons.favorite_border_rounded, 'Saved'),
-    (Icons.person_rounded, Icons.person_outline_rounded, 'Profile'),
+    (Icons.home_rounded, Icons.home_outlined),
+    (Icons.shopping_bag_rounded, Icons.shopping_bag_outlined),
+    (Icons.favorite_rounded, Icons.favorite_border_rounded),
+    (Icons.person_rounded, Icons.person_outline_rounded),
   ];
 
   @override
@@ -154,7 +155,12 @@ class _FloatingNav extends ConsumerWidget {
               _NavItem(
                 selected: i == index,
                 icon: i == index ? _tabs[i].$1 : _tabs[i].$2,
-                label: _tabs[i].$3,
+                label: [
+                  context.s.tabHome,
+                  context.s.tabCart,
+                  context.s.tabSaved,
+                  context.s.tabProfile,
+                ][i],
                 badge: i == 1 ? count : 0,
                 onTap: () => ref.read(tabIndexProvider.notifier).go(i),
               ),

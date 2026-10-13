@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -13,25 +14,13 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const _slides = [
-    (
-      'Coffee that keeps its own pace',
-      'Small-batch beans, roasted three blocks from the counter you order at.',
-    ),
-    (
-      'Order ahead, skip the line',
-      'Pick a store, pick a time. Your cup is on the pass when you walk in.',
-    ),
-    (
-      'Twelve beans, one free cup',
-      'Every order fills the card. No points, no math, just coffee.',
-    ),
-  ];
+  /// The slide count; the words come from [S.onboardingSlides].
+  static const _slideCount = 3;
 
   final _pages = PageController();
   int _index = 0;
 
-  bool get _last => _index == _slides.length - 1;
+  bool get _last => _index == _slideCount - 1;
 
   void _next() {
     if (_last) return ref.read(onboardedProvider.notifier).complete();
@@ -90,8 +79,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             alpha: 0.7,
                           ),
                         ),
-                        child: const Text(
-                          'Skip',
+                        child: Text(
+                          context.s.skip,
                           style: TextStyle(fontSize: 15),
                         ),
                       ),
@@ -101,12 +90,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 Expanded(
                   child: PageView.builder(
                     controller: _pages,
-                    itemCount: _slides.length,
+                    itemCount: _slideCount,
                     onPageChanged: (i) => setState(() => _index = i),
                     itemBuilder: (_, i) => _Slide(
                       index: i,
-                      title: _slides[i].$1,
-                      body: _slides[i].$2,
+                      title: context.s.onboardingSlides[i].$1,
+                      body: context.s.onboardingSlides[i].$2,
                     ),
                   ),
                 ),
@@ -114,7 +103,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   padding: const EdgeInsets.fromLTRB(28, 0, 28, 28),
                   child: Row(
                     children: [
-                      for (var i = 0; i < _slides.length; i++)
+                      for (var i = 0; i < _slideCount; i++)
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
                           margin: const EdgeInsets.only(right: 6),
@@ -131,7 +120,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       SizedBox(
                         width: _last ? 160 : 120,
                         child: PillButton(
-                          label: _last ? 'Get started' : 'Next',
+                          label: _last ? context.s.getStarted : context.s.next,
                           onPressed: _next,
                           style: PillStyle.cream,
                         ),

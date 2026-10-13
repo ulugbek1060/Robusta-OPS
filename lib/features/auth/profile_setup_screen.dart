@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../data/models/profile.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
@@ -53,9 +54,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     final birthDate = _birthDate;
     String? problem;
     if (name.length < 2 || name.length > 80) {
-      problem = 'Your name needs 2 to 80 characters.';
+      problem = context.s.nameLength;
     } else if (birthDate == null) {
-      problem = 'Add your date of birth.';
+      problem = context.s.addBirthDate;
     }
     if (problem != null) return setState(() => _error = problem);
 
@@ -69,7 +70,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           .saveProfile(ProfileInput(fullName: name, birthDate: birthDate!));
       if (mounted && widget.editing) Navigator.of(context).pop();
     } catch (e) {
-      if (mounted) setState(() => _error = errorText(e));
+      if (mounted) setState(() => _error = errorText(e, context.s));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -85,20 +86,20 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   Widget build(BuildContext context) {
     return AuthLayout(
       showBack: widget.editing,
-      title: widget.editing ? 'Your details' : 'Make it yours',
+      title: widget.editing ? context.s.yourDetails : context.s.makeItYours,
       subtitle: widget.editing
-          ? 'Keep your profile up to date.'
-          : 'One account for orders, favorites and pickup times.',
+          ? context.s.keepProfileUpToDate
+          : context.s.oneAccount,
       children: [
-        const FieldLabel('Name'),
+        FieldLabel(context.s.name),
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,
           autofillHints: const [AutofillHints.name],
-          decoration: const InputDecoration(hintText: 'Aziza Karimova'),
+          decoration: InputDecoration(hintText: context.s.nameExample),
         ),
         const SizedBox(height: 18),
-        const FieldLabel('Date of birth'),
+        FieldLabel(context.s.dateOfBirth),
         InkWell(
           onTap: _pickDate,
           borderRadius: BorderRadius.circular(999),
@@ -129,7 +130,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         ErrorLine(_error),
         const SizedBox(height: 28),
         PillButton(
-          label: widget.editing ? 'Save' : 'Continue',
+          label: widget.editing ? context.s.save : context.s.continueLabel,
           onPressed: _save,
           loading: _busy,
         ),
@@ -137,7 +138,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           Center(
             child: TextButton(
               onPressed: () => ref.read(sessionProvider.notifier).signOut(),
-              child: const Text('Use a different number'),
+              child: Text(context.s.useDifferentNumber),
             ),
           ),
       ],

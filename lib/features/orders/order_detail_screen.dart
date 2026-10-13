@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
+import '../../core/i18n/app_lang.dart';
 import '../../core/api/api_exception.dart';
 import '../../data/models/order.dart';
 import '../../state/cart_state.dart';
@@ -11,7 +13,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../auth/sign_up_nudge.dart';
 import 'order_acceptance.dart';
-import 'orders_screen.dart' show OrdersScreen, StatusChip, formatWhen;
+import 'orders_screen.dart' show OrdersScreen, StatusChip;
 
 /// One ticket, followed live: the status refreshes every ~12 s until it is completed or
 /// cancelled, and every 5 s while the café has yet to accept it. Waiting, accepted and
@@ -71,22 +73,21 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     final wants = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Get notified about your order?'),
-        content: const Text(
-          'We will let you know when the café confirms it, when it is ready '
-          'for pickup, and if anything changes. This screen keeps up either way.',
+        title: Text(context.s.notifyTitle),
+        content: Text(
+          context.s.notifyBody,
           style: TextStyle(color: AppColors.muted, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Not now'),
+            child: Text(context.s.notNow),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.green),
-            child: const Text(
-              'Notify me',
+            child: Text(
+              context.s.notifyMe,
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
@@ -151,8 +152,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             final kicker = switch (o) {
               _ when o.notAccepted => null,
               _ when _sawPending && o.status == OrderStatus.newOrder =>
-                'ACCEPTED',
-              _ when widget.justPlaced => 'ORDER PLACED',
+                context.s.kickerAccepted,
+              _ when widget.justPlaced => context.s.kickerPlaced,
               _ => null,
             };
             return ListView(
@@ -177,10 +178,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                             ),
                           ),
                         ),
-                      Text('Order #${o.id}', style: display(32)),
+                      Text(context.s.orderNumber(o.id), style: display(32)),
                       const SizedBox(height: 4),
                       Text(
-                        '${o.branchName} · ${formatWhen(o.placedAt)}',
+                        '${o.branchName} · ${context.s.when(o.placedAt)}',
                         style: const TextStyle(
                           color: AppColors.muted,
                           fontSize: 15,
@@ -194,7 +195,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       else
                         _StatusCard(order: o),
                       const SizedBox(height: 24),
-                      Text('YOUR DRINKS', style: overline()),
+                      Text(context.s.yourDrinks, style: overline()),
                       const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.all(18),
@@ -227,7 +228,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                       ),
                                     ),
                                     Text(
-                                      money(l.lineTotal),
+                                      money(l.lineTotal, context.lang),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -239,14 +240,23 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'Total',
+                                Text(
+                                  context.s.total,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 17,
                                   ),
                                 ),
-                                Text(money(o.total), style: display(24)),
+                                const SizedBox(width: 12),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      money(o.total, context.lang),
+                                      style: display(24),
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -255,15 +265,14 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       if (widget.justPlaced &&
                           ref.watch(sessionProvider).isGuest) ...[
                         const SizedBox(height: 24),
-                        const SignUpNudge(
-                          title: 'Sign up to earn points',
-                          body:
-                              'Guest orders do not earn points. Sign up with your number and this order stays in your history on every device.',
+                        SignUpNudge(
+                          title: context.s.signUpForPoints,
+                          body: context.s.guestNoPoints,
                         ),
                       ],
                       if (o.note != null && o.note!.isNotEmpty) ...[
                         const SizedBox(height: 20),
-                        Text('YOUR NOTE', style: overline()),
+                        Text(context.s.yourNote, style: overline()),
                         const SizedBox(height: 8),
                         Text(
                           o.note!,
@@ -303,39 +312,24 @@ class _StatusCard extends StatelessWidget {
   final Order order;
 
   static const _steps = [
-    (OrderStatus.newOrder, 'Confirmed'),
-    (OrderStatus.ready, 'Ready'),
-    (OrderStatus.completed, 'Picked up'),
+    OrderStatus.newOrder,
+    OrderStatus.ready,
+    OrderStatus.completed,
   ];
 
   @override
   Widget build(BuildContext context) {
     final cancelled = order.status == OrderStatus.cancelled;
-    final current = _steps.indexWhere((s) => s.$1 == order.status);
+    final current = _steps.indexOf(order.status);
+    final s = context.s;
+    final stepLabels = [s.stepConfirmed, s.stepReady, s.stepPickedUp];
 
-    final (headline, detail) = switch (order.status) {
-      // Shown by [WaitingForCafeCard] instead; here only for completeness.
-      OrderStatus.pending => (
-        'Waiting for the café',
-        '${order.branchName} has not accepted it yet.',
-      ),
-      OrderStatus.newOrder => (
-        'Confirmed — being prepared',
-        'The counter at ${order.branchName} has your order.',
-      ),
-      OrderStatus.ready => (
-        'Ready for pickup',
-        'Come to the counter at ${order.branchName}.',
-      ),
-      OrderStatus.completed => (
-        'Picked up — enjoy your order',
-        'Picked up at ${formatWhen(order.completedAt)}.',
-      ),
-      OrderStatus.cancelled => (
-        'Order cancelled',
-        'Ask the store if you have questions.',
-      ),
-    };
+    // [WaitingForCafeCard] covers `pending`; it is here only for completeness.
+    final (headline, detail) = s.statusCard(
+      order.status.wire,
+      order.branchName,
+      s.when(order.completedAt),
+    );
 
     return Container(
       width: double.infinity,
@@ -397,7 +391,7 @@ class _StatusCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            _steps[i].$2,
+                            stepLabels[i],
                             style: TextStyle(
                               color: AppColors.cream.withValues(
                                 alpha: i <= current ? 1 : 0.55,

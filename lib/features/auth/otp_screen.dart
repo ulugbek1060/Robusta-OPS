@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../core/api/api_exception.dart';
 import '../../data/models/profile.dart';
 import '../../state/providers.dart';
@@ -82,10 +83,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       _code.clear();
       setState(() {
         _error = switch (e.code) {
-          ApiCode.otpIncorrect =>
-            'That code is not right.${e.attemptsLeft != null ? ' ${e.attemptsLeft} attempts left.' : ''}',
-          ApiCode.otpExpired => 'That code has expired. Request a new one.',
-          _ => errorText(e),
+          ApiCode.otpIncorrect => context.s.codeWrong(e.attemptsLeft),
+          ApiCode.otpExpired => context.s.codeExpired,
+          _ => errorText(e, context.s),
         };
       });
       if (e.code == ApiCode.otpExpired) _startCountdown(0);
@@ -104,11 +104,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       _startCountdown(r.resendAfterSeconds);
       _code.clear();
       _prefillDevCode(r.devCode);
-      if (mounted) showMessage(context, 'New code sent.');
+      if (mounted) showMessage(context, context.s.newCodeSent);
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.isRateLimited) _startCountdown(e.retryAfterSec ?? 60);
-      setState(() => _error = errorText(e));
+      setState(() => _error = errorText(e, context.s));
     }
   }
 
@@ -123,10 +123,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Widget build(BuildContext context) {
     return AuthLayout(
       showBack: true,
-      title: 'Check your texts',
-      subtitle: 'We sent a 6-digit code to ${widget.phone}.',
+      title: context.s.checkTexts,
+      subtitle: context.s.codeSentTo(widget.phone),
       children: [
-        const FieldLabel('Code'),
+        FieldLabel(context.s.code),
         TextField(
           controller: _code,
           autofocus: true,
@@ -153,11 +153,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           ),
         ),
         if (_devPrefilled)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 4),
             child: Center(
               child: Text(
-                'Dev code (prefilled — debug build only)',
+                context.s.devCode,
                 style: TextStyle(fontSize: 12, color: AppColors.forest),
               ),
             ),
@@ -165,7 +165,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         ErrorLine(_error),
         const SizedBox(height: 24),
         PillButton(
-          label: 'Verify',
+          label: context.s.verify,
           onPressed: _code.text.length == 6 ? _verify : null,
           loading: _busy,
         ),
@@ -174,7 +174,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           child: TextButton(
             onPressed: _resendIn > 0 ? null : _resend,
             child: Text(
-              _resendIn > 0 ? 'Resend code in ${_resendIn}s' : 'Resend code',
+              _resendIn > 0
+                  ? context.s.resendIn(_resendIn)
+                  : context.s.resendCode,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),

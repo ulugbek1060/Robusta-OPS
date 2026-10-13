@@ -43,7 +43,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Place order · \$4.75'));
+    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
     await tester.pumpAndSettle();
     return (api, push);
   }
@@ -144,7 +144,7 @@ void main() {
     expect(api.requests.last, 'GET /cart');
     expect(find.text('Your order'), findsOneWidget);
     expect(find.text('Prepared at Old Town'), findsOneWidget);
-    expect(find.text('Place order · \$4.75'), findsOneWidget);
+    expect(find.text("Place order · 25\u00A0000\u00A0so'm"), findsOneWidget);
 
     await leave(tester);
   });

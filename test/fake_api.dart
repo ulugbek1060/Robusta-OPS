@@ -10,7 +10,7 @@ const fakeMenu = [
     'id': 'flat-white',
     'name': 'Flat White',
     'category': 'Coffee',
-    'price': 4.75,
+    'price': 25000,
     'description': 'Ristretto and silky whole milk.',
     'roast': 'Medium',
     'origin': 'Ethiopia',
@@ -27,7 +27,7 @@ const fakeMenu = [
     'id': 'honey-oat',
     'name': 'Honey Oat Latte',
     'category': 'Coffee',
-    'price': 5.5,
+    'price': 32000,
     'description':
         'Wildflower honey stirred into the shot while it is still warm, then oat milk over ice.',
     'roast': 'Light',
@@ -45,7 +45,7 @@ const fakeMenu = [
     'id': 'nitro',
     'name': 'Nitro Cold Brew',
     'category': 'Coffee',
-    'price': 5.25,
+    'price': 30000,
     'description': '18h steep, nitrogen infused.',
     'origin': '18h steep',
     'imageUrl': '',
@@ -54,7 +54,7 @@ const fakeMenu = [
     'id': 'matcha',
     'name': 'Matcha Cloud',
     'category': 'Tea',
-    'price': 5.75,
+    'price': 34000,
     'description': 'Ceremonial matcha, cold foam.',
     'origin': 'Ceremonial',
     'imageUrl': '',
@@ -63,7 +63,7 @@ const fakeMenu = [
     'id': 'sencha',
     'name': 'Sencha',
     'category': 'Tea',
-    'price': 3.5,
+    'price': 18000,
     'description': 'Green tea.',
     'imageUrl': '',
   },
@@ -71,7 +71,7 @@ const fakeMenu = [
     'id': 'bun',
     'name': 'Cardamom Bun',
     'category': 'Pastry',
-    'price': 3.9,
+    'price': 22000,
     'description': 'Baked at 5am.',
     'origin': 'Baked at 5am',
     'imageUrl': '',
@@ -88,6 +88,9 @@ class FakeApi implements HttpClientAdapter {
   /// The device the server has an FCM token for, as `PUT /push/token` left it.
   /// `null` before the first call and after `DELETE /push/token`.
   Map? pushDevice;
+
+  /// `Accept-Language` of the latest request, `null` when it had none.
+  String? language;
   Map<String, int> cartLines = {};
   String? cartBranchId;
   Map<String, dynamic>? order;
@@ -223,6 +226,7 @@ class FakeApi implements HttpClientAdapter {
     Future<void>? cancel,
   ) async {
     requests.add('${o.method} ${o.path}');
+    language = o.headers['accept-language'] as String?;
     if (offline) {
       throw DioException.connectionError(requestOptions: o, reason: 'offline');
     }
@@ -388,6 +392,12 @@ class FakeApi implements HttpClientAdapter {
           out = {'error': 'Send deviceId, token and platform.'};
           break;
         }
+        if (data.containsKey('lang') &&
+            !['uz', 'ru', 'en'].contains(data['lang'])) {
+          status = 400;
+          out = {'error': 'lang must be "uz", "ru" or "en".'};
+          break;
+        }
         pushDevice = data;
         out = {'ok': true};
       case 'DELETE /push/token':
@@ -420,8 +430,13 @@ class FakeApi implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-ApiClient fakeClient(FakeApi api, TokenStorage tokens) => ApiClient(
+ApiClient fakeClient(
+  FakeApi api,
+  TokenStorage tokens, {
+  String Function()? language,
+}) => ApiClient(
   tokens: tokens,
+  language: language,
   dio: Dio(
     BaseOptions(baseUrl: 'http://x/api/app', validateStatus: (_) => true),
   )..httpClientAdapter = api,

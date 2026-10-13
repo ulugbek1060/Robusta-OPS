@@ -9,6 +9,7 @@ import '../data/repositories/menu_repository.dart';
 import '../data/repositories/orders_repository.dart';
 import '../data/repositories/profile_repository.dart';
 import '../data/repositories/push_repository.dart';
+import 'language_state.dart';
 import 'session.dart';
 
 final tokenStorageProvider = Provider<TokenStorage>(
@@ -23,6 +24,7 @@ final apiClientProvider = Provider<ApiClient>(
     // A cart/order call says the profile is incomplete: fall back to the profile screen.
     onProfileIncomplete: () =>
         ref.read(sessionProvider.notifier).profileIncomplete(),
+    language: () => ref.read(languageProvider).code,
   ),
 );
 

@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
+import '../../core/i18n/app_lang.dart';
 import '../../data/models/menu.dart';
 import '../../data/models/order.dart';
 import '../../state/app_state.dart';
@@ -23,15 +25,16 @@ Future<void> quickAdd(
   MenuItem item,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
+  final s = context.s;
   try {
     await ref.read(cartProvider.notifier).add(item);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Added ${item.name}'),
+          content: Text(s.added(item.name)),
           action: SnackBarAction(
-            label: 'View cart',
+            label: s.viewCart,
             onPressed: () => ref.read(tabIndexProvider.notifier).go(1),
           ),
         ),
@@ -39,7 +42,7 @@ Future<void> quickAdd(
   } catch (e) {
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(errorText(e))));
+      ..showSnackBar(SnackBar(content: Text(errorText(e, s))));
   }
 }
 
@@ -137,13 +140,13 @@ class HomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
               _CategoryChip(
-                label: 'All',
+                label: context.s.all,
                 selected: category == null,
                 onTap: () => ref.read(menuCategoryProvider.notifier).set(null),
               ),
               for (final c in categories)
                 _CategoryChip(
-                  label: c.label,
+                  label: c.labelIn(context.lang),
                   selected: category == c,
                   onTap: () => ref.read(menuCategoryProvider.notifier).set(c),
                 ),
@@ -152,24 +155,24 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
       if (browsing && items.isNotEmpty) ...[
-        const SliverToBoxAdapter(child: _SectionTitle('Top picks')),
+        SliverToBoxAdapter(child: _SectionTitle(context.s.topPicks)),
         SliverToBoxAdapter(child: _HeroPager(items: items.take(6).toList())),
       ],
       SliverToBoxAdapter(
         child: _ListHeader(
           title: query.trim().isNotEmpty
-              ? 'Results'
-              : (category?.label ?? 'All drinks'),
+              ? context.s.results
+              : (category?.labelIn(context.lang) ?? context.s.allDrinks),
           itemCount: filtered.length,
         ),
       ),
       if (filtered.isEmpty)
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.all(32),
             child: Center(
               child: Text(
-                'Nothing matches that.',
+                context.s.nothingMatches,
                 style: TextStyle(color: AppColors.muted),
               ),
             ),
@@ -218,17 +221,20 @@ class _Header extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Hello,',
+                Text(
+                  context.s.hello,
                   style: TextStyle(color: AppColors.muted, fontSize: 20),
                 ),
-                Text(first.isEmpty ? 'Welcome' : first, style: display(28)),
+                Text(
+                  first.isEmpty ? context.s.welcome : first,
+                  style: display(28),
+                ),
               ],
             ),
           ),
           RoundIconButton(
             icon: Icons.notifications_none_rounded,
-            onTap: () => showMessage(context, 'No new notifications'),
+            onTap: () => showMessage(context, context.s.noNotifications),
             color: AppColors.ink,
             size: 52,
           ),
@@ -270,13 +276,13 @@ class _BranchCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Choose a pickup branch for your order',
+                  context.s.chooseBranchForOrder,
                   style: display(20, color: AppColors.cream),
                 ),
               ),
               const SizedBox(width: 12),
               _GlassButton(
-                label: 'Choose',
+                label: context.s.choose,
                 onTap: () => showBranchSheet(context),
               ),
             ],
@@ -285,7 +291,7 @@ class _BranchCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'PICKUP AT',
+                context.s.pickupAt,
                 style: overline(color: AppColors.cream.withValues(alpha: 0.7)),
               ),
               const SizedBox(height: 6),
@@ -307,8 +313,8 @@ class _BranchCard extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       b.isOpen
-                          ? 'Open · until ${b.closesAt}'
-                          : 'Closed · opens ${b.opensAt}',
+                          ? context.s.openUntil(b.closesAt)
+                          : context.s.closedOpensAt(b.opensAt),
                       style: TextStyle(
                         color: AppColors.cream.withValues(alpha: 0.85),
                         fontSize: 14,
@@ -316,7 +322,7 @@ class _BranchCard extends ConsumerWidget {
                     ),
                   ),
                   _GlassButton(
-                    label: 'Change',
+                    label: context.s.change,
                     onTap: () => showBranchSheet(context),
                   ),
                 ],
@@ -431,17 +437,17 @@ class _ActiveOrder extends ConsumerWidget {
                     children: [
                       Text(
                         ready
-                            ? 'Ready for pickup'
+                            ? context.s.readyForPickup
                             : waiting
-                            ? 'Waiting for café'
-                            : 'Being prepared',
+                            ? context.s.waitingForCafe
+                            : context.s.beingPrepared,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                         ),
                       ),
                       Text(
-                        'Order #${active.id} · ${active.branchName}',
+                        context.s.orderAt(active.id, active.branchName),
                         style: const TextStyle(
                           color: AppColors.muted,
                           fontSize: 13,
@@ -469,8 +475,8 @@ class _SearchField extends ConsumerWidget {
     child: TextField(
       onChanged: ref.read(menuSearchProvider.notifier).set,
       textInputAction: TextInputAction.search,
-      decoration: const InputDecoration(
-        hintText: 'Search...',
+      decoration: InputDecoration(
+        hintText: context.s.search,
         prefixIcon: Icon(Icons.search_rounded, color: AppColors.muted),
         prefixIconConstraints: BoxConstraints(minWidth: 52),
         contentPadding: EdgeInsets.symmetric(vertical: 16),
@@ -552,7 +558,7 @@ class _ListHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '$itemCount ${itemCount == 1 ? 'item' : 'items'}',
+                  context.s.itemCount(itemCount),
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 13.5,
@@ -562,7 +568,7 @@ class _ListHeader extends StatelessWidget {
                 const SizedBox(width: 6),
                 RoundIconButton(
                   icon: Icons.tune_rounded,
-                  onTap: () => showMessage(context, 'Filters coming soon'),
+                  onTap: () => showMessage(context, context.s.filtersSoon),
                   color: AppColors.ink,
                   size: 36,
                   iconSize: 16,
@@ -788,11 +794,12 @@ class _HeroCard extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
+            // Square like the photos, and inside the card so nothing is cut off.
             Positioned(
-              right: -10,
+              right: 8,
               bottom: 76,
-              width: 226,
-              height: 262,
+              width: 230,
+              height: 230,
               child: Hero(
                 tag: 'pick-${item.id}',
                 child: CoffeeThumb(
@@ -831,7 +838,7 @@ class _HeroCard extends ConsumerWidget {
               right: 16,
               bottom: 16,
               child: _PriceAddBar(
-                price: money(item.price),
+                price: money(item.price, context.lang),
                 onAdd: () => quickAdd(context, ref, item),
               ),
             ),
@@ -874,10 +881,10 @@ class _GridCard extends ConsumerWidget {
         child: Stack(
           children: [
             Positioned(
-              right: -8,
-              bottom: 46,
-              width: 104,
-              height: 132,
+              right: 6,
+              bottom: 50,
+              width: 118,
+              height: 118,
               child: Hero(
                 tag: 'grid-${item.id}',
                 child: CoffeeThumb(
@@ -914,7 +921,7 @@ class _GridCard extends ConsumerWidget {
               right: 10,
               bottom: 10,
               child: _PriceAddBar(
-                price: money(item.price),
+                price: money(item.price, context.lang),
                 onAdd: () => quickAdd(context, ref, item),
                 compact: true,
               ),

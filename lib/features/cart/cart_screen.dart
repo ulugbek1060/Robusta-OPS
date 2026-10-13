@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
+import '../../core/i18n/app_lang.dart';
 import '../../core/api/api_exception.dart';
 import '../../data/models/cart.dart';
 import '../../state/app_state.dart';
@@ -43,7 +45,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     try {
       await ref.read(cartProvider.notifier).setQty(id, qty);
     } catch (e) {
-      if (mounted) showMessage(context, errorText(e));
+      if (mounted) showMessage(context, errorText(e, context.s));
     }
   }
 
@@ -52,7 +54,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final guest = ref.read(sessionProvider).isGuest;
     final name = _name.text.trim();
     if (guest && (name.length < 2 || name.length > 80)) {
-      setState(() => _nameError = 'Your name needs 2 to 80 characters.');
+      setState(() => _nameError = context.s.nameLength);
       return;
     }
     setState(() {
@@ -85,18 +87,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       showMessage(context, switch (e.code) {
-        ApiCode.cartChanged =>
-          'Your cart changed, so we did not place the order. Check it and confirm again.',
-        ApiCode.branchClosed =>
-          'That branch is closed right now. Pick another store or try later.',
-        ApiCode.branchUnavailable =>
-          'That branch is no longer available. Pick another store.',
-        ApiCode.branchRequired => 'Choose a pickup branch first.',
-        ApiCode.cartEmpty => 'Your cart is empty.',
-        ApiCode.nameRequired => 'Add your name so the barista can call it.',
+        ApiCode.cartChanged => context.s.cartChanged,
+        ApiCode.branchClosed => context.s.branchClosed,
+        ApiCode.branchUnavailable => context.s.branchGone,
+        ApiCode.branchRequired => context.s.branchRequired,
+        ApiCode.cartEmpty => context.s.cartEmpty,
+        ApiCode.nameRequired => context.s.nameRequired,
         _ when e.isRateLimited && e.retryAfterSec != null =>
-          'You have ordered a lot lately. Try again in ${e.retryAfterSec}s.',
-        _ => errorText(e),
+          context.s.orderRateLimited(e.retryAfterSec!),
+        _ => errorText(e, context.s),
       });
       if (e.code == ApiCode.branchRequired) showBranchSheet(context);
     } finally {
@@ -137,7 +136,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, kNavClearance),
       children: [
-        Text('Your order', style: display(32)),
+        Text(context.s.yourOrder, style: display(32)),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
@@ -158,7 +157,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      chosen ? 'Prepared at ${branch.name}' : 'Prepared at',
+                      chosen
+                          ? context.s.preparedAt(branch.name)
+                          : context.s.preparedAtLabel,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
@@ -166,10 +167,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     ),
                     Text(
                       closed
-                          ? 'Closed right now'
+                          ? context.s.closedNow
                           : (chosen
-                                ? 'Open until ${branch.closesAt}'
-                                : 'Choose a branch'),
+                                ? context.s.openUntilShort(branch.closesAt)
+                                : context.s.chooseBranch),
                       style: TextStyle(
                         color: closed ? AppColors.terracotta : AppColors.muted,
                         fontSize: 13,
@@ -187,7 +188,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                 ),
                 child: Text(
-                  chosen ? 'Change' : 'Choose',
+                  chosen ? context.s.change : context.s.choose,
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -203,7 +204,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         if (cart.lines.isNotEmpty) ...[
           if (guest) ...[
             const SizedBox(height: 8),
-            Text('NAME FOR THE ORDER', style: overline()),
+            Text(context.s.nameForOrder, style: overline()),
             const SizedBox(height: 8),
             TextField(
               controller: _name,
@@ -212,13 +213,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               autofillHints: const [AutofillHints.name],
               onChanged: (_) => setState(() => _nameError = null),
               decoration: InputDecoration(
-                hintText: 'Jamshid',
+                hintText: context.s.nameHint,
                 counterText: '',
                 errorText: _nameError,
               ),
             ),
             const SizedBox(height: 16),
-            Text('PHONE (OPTIONAL)', style: overline()),
+            Text(context.s.phoneOptional, style: overline()),
             const SizedBox(height: 8),
             TextField(
               controller: _phone,
@@ -232,14 +233,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             const SizedBox(height: 16),
           ],
           const SizedBox(height: 8),
-          Text('NOTE FOR THE BARISTA', style: overline()),
+          Text(context.s.noteForBarista, style: overline()),
           const SizedBox(height: 8),
           TextField(
             controller: _note,
             maxLength: 300,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              hintText: 'Oat milk please',
+            decoration: InputDecoration(
+              hintText: context.s.noteHint,
               counterText: '',
             ),
           ),
@@ -252,7 +253,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             ),
             child: Column(
               children: [
-                _TotalRow('Items', '${cart.itemCount}'),
+                _TotalRow(context.s.items, '${cart.itemCount}'),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
                   child: Divider(height: 1, color: AppColors.line),
@@ -260,14 +261,24 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Total',
+                    Text(
+                      context.s.total,
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
                       ),
                     ),
-                    Text(money(cart.total), style: display(26)),
+                    const SizedBox(width: 12),
+                    // Sums run long ("125 000 so'm"): shrink rather than overflow.
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          money(cart.total, context.lang),
+                          style: display(26),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -275,7 +286,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           ),
           const SizedBox(height: 20),
           PillButton(
-            label: 'Place order · ${money(cart.total)}',
+            label: context.s.placeOrder(money(cart.total, context.lang)),
             onPressed: cart.canOrder ? _place : null,
             loading: _placing,
           ),
@@ -310,10 +321,10 @@ class _EmptyCart extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
-          Text('Nothing here yet', style: display(26)),
+          Text(context.s.cartEmptyTitle, style: display(26)),
           const SizedBox(height: 8),
-          const Text(
-            'Add a drink from the menu and it will wait for you here.',
+          Text(
+            context.s.cartEmptyBody,
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted, fontSize: 15),
           ),
@@ -321,7 +332,7 @@ class _EmptyCart extends ConsumerWidget {
           SizedBox(
             width: 200,
             child: PillButton(
-              label: 'Browse drinks',
+              label: context.s.browseDrinks,
               onPressed: () => ref.read(tabIndexProvider.notifier).go(0),
             ),
           ),
@@ -362,7 +373,7 @@ class _LineCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '${money(line.price)} each',
+                context.s.each(money(line.price, context.lang)),
                 style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
               const SizedBox(height: 8),
@@ -375,12 +386,20 @@ class _LineCard extends StatelessWidget {
             ],
           ),
         ),
-        Text(
-          money(line.lineTotal),
-          style: const TextStyle(
-            color: AppColors.forest,
-            fontWeight: FontWeight.w800,
-            fontSize: 16,
+        const SizedBox(width: 8),
+        // Keeps room for the name and stepper however long the sum is.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 110),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              money(line.lineTotal, context.lang),
+              style: const TextStyle(
+                color: AppColors.forest,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 4),
@@ -413,7 +432,7 @@ class _RemovedNotice extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            '${line.name} is not available right now, so it is not in your total.',
+            context.s.unavailable(line.name),
             style: const TextStyle(fontSize: 14),
           ),
         ),

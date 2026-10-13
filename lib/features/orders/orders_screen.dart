@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
+import '../../core/i18n/app_lang.dart';
 import '../../data/models/order.dart';
 import '../../state/orders_state.dart';
 import '../../theme/app_theme.dart';
@@ -34,7 +36,7 @@ class OrdersScreen extends ConsumerWidget {
                   ),
                   Expanded(
                     child: Text(
-                      'Order history',
+                      context.s.orderHistory,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: display(26),
@@ -51,9 +53,9 @@ class OrdersScreen extends ConsumerWidget {
                   onRetry: () => ref.invalidate(ordersProvider),
                 ),
                 data: (page) => page.docs.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
-                          'No orders yet.',
+                          context.s.noOrders,
                           style: TextStyle(
                             color: AppColors.muted,
                             fontSize: 16,
@@ -85,28 +87,6 @@ class OrdersScreen extends ConsumerWidget {
   }
 }
 
-String formatWhen(DateTime? t) {
-  if (t == null) return '';
-  final l = t.toLocal();
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final hh = l.hour.toString().padLeft(2, '0');
-  final mm = l.minute.toString().padLeft(2, '0');
-  return '${months[l.month - 1]} ${l.day} · $hh:$mm';
-}
-
 class StatusChip extends StatelessWidget {
   const StatusChip(this.order, {super.key});
 
@@ -114,30 +94,20 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg, label) = switch (order.status) {
-      OrderStatus.pending => (
-        AppColors.card,
-        AppColors.forest,
-        'Waiting for café',
-      ),
-      OrderStatus.cancelled when order.notAccepted => (
-        AppColors.terracotta.withValues(alpha: 0.18),
-        const Color(0xFF8A4A22),
-        'Not accepted',
-      ),
+    final (bg, fg) = switch (order.status) {
+      OrderStatus.pending => (AppColors.card, AppColors.forest),
       OrderStatus.newOrder => (
         AppColors.tan.withValues(alpha: 0.6),
         AppColors.forest,
-        'Preparing',
       ),
-      OrderStatus.ready => (AppColors.green, Colors.white, 'Ready'),
-      OrderStatus.completed => (AppColors.sage, AppColors.forest, 'Completed'),
+      OrderStatus.ready => (AppColors.green, Colors.white),
+      OrderStatus.completed => (AppColors.sage, AppColors.forest),
       OrderStatus.cancelled => (
         AppColors.terracotta.withValues(alpha: 0.18),
         const Color(0xFF8A4A22),
-        'Cancelled',
       ),
     };
+    final label = orderStatusLabel(order, context.lang);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -204,8 +174,8 @@ class _OrderCard extends ConsumerWidget {
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
                       left == Duration.zero
-                          ? 'Still waiting for the café…'
-                          : '${formatCountdown(left)} left for the café to accept',
+                          ? context.s.stillWaitingForCafe
+                          : context.s.leftToAccept(formatCountdown(left)),
                       style: const TextStyle(
                         color: AppColors.green,
                         fontSize: 13,
@@ -219,7 +189,7 @@ class _OrderCard extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      formatWhen(order.placedAt),
+                      context.s.when(order.placedAt),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -235,16 +205,22 @@ class _OrderCard extends ConsumerWidget {
                         foregroundColor: AppColors.green,
                         visualDensity: VisualDensity.compact,
                       ),
-                      child: const Text(
-                        'Try again',
+                      child: Text(
+                        context.s.tryAgain,
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 8),
                   ],
-                  Text(
-                    money(order.total),
-                    style: display(18, color: AppColors.green),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 130),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        money(order.total, context.lang),
+                        style: display(18, color: AppColors.green),
+                      ),
+                    ),
                   ),
                 ],
               ),

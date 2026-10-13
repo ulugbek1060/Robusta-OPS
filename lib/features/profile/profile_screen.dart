@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
+import '../../core/i18n/app_lang.dart';
 import '../../state/app_state.dart';
 import '../../state/branch_state.dart';
+import '../../state/language_state.dart';
 import '../../state/orders_state.dart';
 import '../../state/push_state.dart';
 import '../../state/session.dart';
@@ -66,7 +69,7 @@ class ProfileScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            guest ? 'Guest' : profile?.fullName ?? '',
+                            guest ? context.s.guest : profile?.fullName ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: display(24, color: AppColors.cream),
@@ -74,10 +77,10 @@ class ProfileScreen extends ConsumerWidget {
                           const SizedBox(height: 4),
                           Text(
                             guest
-                                ? 'Ordering without an account'
+                                ? context.s.orderingWithoutAccount
                                 : [
                                     if (profile != null) '+${profile.phone}',
-                                    if (since != null) 'since $since',
+                                    if (since != null) context.s.since(since),
                                   ].join(' · '),
                             style: TextStyle(
                               color: AppColors.cream.withValues(alpha: 0.75),
@@ -94,17 +97,17 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     _Stat(
                       value: orders == null ? '–' : '${orders.totalDocs}',
-                      label: 'Orders',
+                      label: context.s.statOrders,
                     ),
                     const SizedBox(width: 10),
                     _Stat(
                       value: orders == null
                           ? '–'
                           : '${orders.docs.where((o) => !o.status.isFinal).length}',
-                      label: 'In progress',
+                      label: context.s.statInProgress,
                     ),
                     const SizedBox(width: 10),
-                    _Stat(value: '$favorites', label: 'Saved'),
+                    _Stat(value: '$favorites', label: context.s.statSaved),
                   ],
                 ),
               ],
@@ -112,11 +115,10 @@ class ProfileScreen extends ConsumerWidget {
           ),
           if (guest) ...[
             const SizedBox(height: 18),
-            const SignUpNudge(
-              title: 'Earn points on every order',
-              body:
-                  'Sign up with your number to collect points and keep your order history on every device. Your cart and past orders come with you.',
-              action: 'Sign up or sign in',
+            SignUpNudge(
+              title: context.s.earnPointsTitle,
+              body: context.s.earnPointsBody,
+              action: context.s.signUpOrSignIn,
             ),
           ],
           const SizedBox(height: 18),
@@ -130,7 +132,7 @@ class ProfileScreen extends ConsumerWidget {
                 if (!guest)
                   _Row(
                     icon: Icons.person_outline_rounded,
-                    label: 'Your details',
+                    label: context.s.yourDetails,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const ProfileSetupScreen(editing: true),
@@ -139,14 +141,20 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 _Row(
                   icon: Icons.storefront_outlined,
-                  label: 'Pickup store',
+                  label: context.s.pickupStore,
                   value: branch?.name,
                   onTap: () => showBranchSheet(context),
                 ),
                 _NotificationsRow(),
                 _Row(
+                  icon: Icons.translate_rounded,
+                  label: context.s.language,
+                  value: context.lang.nativeName,
+                  onTap: () => _pickLanguage(context, ref),
+                ),
+                _Row(
                   icon: Icons.receipt_long_outlined,
-                  label: 'Order history',
+                  label: context.s.orderHistory,
                   value: orders == null ? null : '${orders.totalDocs}',
                   last: true,
                   onTap: () => Navigator.of(context).push(
@@ -161,7 +169,7 @@ class ProfileScreen extends ConsumerWidget {
           if (!guest) ...[
             const SizedBox(height: 18),
             PillButton(
-              label: 'Sign out',
+              label: context.s.signOut,
               style: PillStyle.outline,
               onPressed: () => _signOut(context, ref),
             ),
@@ -170,7 +178,7 @@ class ProfileScreen extends ConsumerWidget {
               child: TextButton(
                 onPressed: () => _deleteAccount(context, ref),
                 style: TextButton.styleFrom(foregroundColor: AppColors.muted),
-                child: const Text('Delete account'),
+                child: Text(context.s.deleteAccount),
               ),
             ),
           ],
@@ -179,13 +187,52 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
+  /// Takes effect on the next request (`Accept-Language`) and re-sends this
+  /// device's push token with the new `lang`; nothing on screen needs reloading.
+  Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(languageProvider);
+    final picked = await showModalBottomSheet<AppLang>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(context.s.language, style: display(28)),
+              const SizedBox(height: 8),
+              for (final lang in AppLang.values)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    lang.nativeName,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: lang == current
+                      ? const Icon(Icons.check_rounded, color: AppColors.green)
+                      : null,
+                  onTap: () => Navigator.pop(ctx, lang),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null && picked != current) {
+      ref.read(languageProvider.notifier).set(picked);
+    }
+  }
+
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     final ok = await _confirm(
       context,
-      title: 'Sign out?',
-      body:
-          'This signs you out on all your devices. You can sign back in with a text code.',
-      action: 'Sign out',
+      title: context.s.signOutTitle,
+      body: context.s.signOutBody,
+      action: context.s.signOut,
     );
     if (ok != true) return;
     try {
@@ -198,17 +245,16 @@ class ProfileScreen extends ConsumerWidget {
   Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
     final ok = await _confirm(
       context,
-      title: 'Delete your account?',
-      body:
-          'Your profile and cart are removed and this cannot be undone. Orders you already placed stay with the store.',
-      action: 'Delete',
+      title: context.s.deleteTitle,
+      body: context.s.deleteBody,
+      action: context.s.delete,
       destructive: true,
     );
     if (ok != true) return;
     try {
       await ref.read(sessionProvider.notifier).deleteAccount();
     } catch (e) {
-      if (context.mounted) showMessage(context, errorText(e));
+      if (context.mounted) showMessage(context, errorText(e, context.s));
     }
   }
 }
@@ -230,7 +276,7 @@ Future<bool?> _confirm(
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(ctx, false),
-        child: const Text('Cancel'),
+        child: Text(context.s.cancel),
       ),
       TextButton(
         onPressed: () => Navigator.pop(ctx, true),
@@ -273,9 +319,9 @@ class _NotificationsRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Text(
-              'Order ready alerts',
+              context.s.orderReadyAlerts,
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
@@ -296,10 +342,7 @@ class _NotificationsRow extends ConsumerWidget {
     // The only answer the app cannot act on: the OS is refusing, and only the
     // system settings can change that.
     if (want && !ref.read(pushProvider).granted) {
-      showMessage(
-        context,
-        'Allow notifications for Robusta in your phone settings to get these.',
-      );
+      showMessage(context, context.s.allowNotifications);
     }
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../core/api/api_exception.dart';
 import '../../data/models/menu.dart';
 import '../../state/app_state.dart';
@@ -36,7 +37,7 @@ class _BranchSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Pickup store', style: display(28)),
+            Text(context.s.pickupStore, style: display(28)),
             const SizedBox(height: 16),
             Flexible(
               child: branches.when(
@@ -68,15 +69,16 @@ class _BranchSheet extends ConsumerWidget {
 
   Future<void> _pick(BuildContext context, WidgetRef ref, Branch b) async {
     final messenger = ScaffoldMessenger.of(context);
+    final s = context.s;
     Navigator.of(context).pop();
     try {
       await ref.read(cartProvider.notifier).setBranch(b.id);
     } on ApiException catch (e) {
       // The list may be stale (the branch was archived): refresh it for the next attempt.
       if (e.code == ApiCode.branchNotFound) ref.invalidate(branchesProvider);
-      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e, s))));
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e, s))));
     }
   }
 }
@@ -164,7 +166,7 @@ class _OpenChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
     ),
     child: Text(
-      open ? 'Open' : 'Closed',
+      open ? context.s.open : context.s.closed,
       style: TextStyle(
         color: open ? Colors.white : AppColors.muted,
         fontWeight: FontWeight.w700,

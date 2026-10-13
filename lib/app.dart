@@ -1,25 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/i18n/app_lang.dart';
 import 'features/auth/profile_setup_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'state/app_state.dart';
+import 'state/language_state.dart';
 import 'state/push_state.dart';
 import 'state/session.dart';
 import 'theme/app_theme.dart';
 import 'widgets/common.dart';
 
-class RobustaApp extends StatelessWidget {
+class RobustaApp extends ConsumerWidget {
   const RobustaApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Robusta',
-    debugShowCheckedModeBanner: false,
-    theme: buildTheme(),
-    home: const AppGate(),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(languageProvider);
+    return MaterialApp(
+      title: 'Robusta',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      // Flutter's own texts (date picker, text selection menu) follow the same
+      // language; it ships Uzbek and Russian for them.
+      locale: Locale(lang.code),
+      supportedLocales: [for (final l in AppLang.values) Locale(l.code)],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // Above the navigator, so every route — dialogs and sheets too — sees a switch.
+      builder: (_, child) => LanguageScope(lang: lang, child: child!),
+      home: const AppGate(),
+    );
+  }
 }
 
 /// Chooses the screen from the session: the "Recommended app flow" in docs/mobile-api.md.

@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../core/i18n/strings.dart';
 import '../core/api/api_config.dart';
 import '../core/api/api_exception.dart';
+import '../core/i18n/app_lang.dart';
 import '../data/models/menu.dart';
 import '../theme/app_theme.dart';
 
-String money(num v) => '\$${v.toStringAsFixed(2)}';
-
 /// Text shown for a failed call: the server's message, or a rate-limit hint.
-String errorText(Object e) {
+String errorText(Object e, S s) {
   if (e is ApiException) {
     if (e.isRateLimited && e.retryAfterSec != null) {
-      return 'Too many attempts. Try again in ${e.retryAfterSec}s.';
+      return s.tooManyAttempts(e.retryAfterSec!);
     }
+    // Already in the app's language: the server reads `Accept-Language`, and the
+    // client writes its own network message from the same setting.
     return e.message;
   }
-  return 'Something went wrong. Please try again.';
+  return s.genericError;
 }
 
 void showMessage(
@@ -197,9 +199,11 @@ class CoffeeThumb extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         child: url == null
             ? fallback
+            // Menu photos are square cut-outs on a transparent background, so
+            // the whole drink is shown; `cover` would crop it to the box.
             : Image.network(
                 url,
-                fit: BoxFit.cover,
+                fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => fallback,
                 loadingBuilder: (_, child, p) => p == null ? child : fallback,
               ),
@@ -280,7 +284,7 @@ class ErrorRetry extends StatelessWidget {
           const Icon(Icons.cloud_off_rounded, size: 40, color: AppColors.muted),
           const SizedBox(height: 12),
           Text(
-            errorText(error),
+            errorText(error, context.s),
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.muted, fontSize: 15),
           ),
@@ -288,7 +292,7 @@ class ErrorRetry extends StatelessWidget {
           SizedBox(
             width: 160,
             child: PillButton(
-              label: 'Try again',
+              label: context.s.tryAgain,
               onPressed: onRetry,
               style: PillStyle.outline,
               height: 46,
@@ -356,12 +360,12 @@ class ScreenTitle extends StatelessWidget {
   );
 }
 
-String menuSubtitle(MenuItem i) {
+String menuSubtitle(MenuItem i, AppLang lang) {
   final parts = [
     if (i.origin?.isNotEmpty ?? false) i.origin!,
-    if (i.roast?.isNotEmpty ?? false) i.roast!,
+    if (i.roast?.isNotEmpty ?? false) roastLabel(i.roast!, lang),
   ];
   if (parts.isNotEmpty) return parts.join(' · ');
   if (i.description.isNotEmpty) return i.description;
-  return i.category?.label ?? '';
+  return i.category?.labelIn(lang) ?? '';
 }

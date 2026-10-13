@@ -1,0 +1,627 @@
+import 'package:flutter/widgets.dart';
+
+import 'app_lang.dart';
+
+/// Every word the app writes itself, in the three languages the API speaks.
+/// Each entry lists English, Uzbek (Latin) and Russian side by side, so a missing
+/// translation is a compile error rather than a blank.
+///
+/// Server texts (`error`, pushes, the OTP SMS) are translated by the server from
+/// `Accept-Language`, and owner-entered content (menu, branches) is shown as typed.
+class S {
+  const S(this.lang);
+
+  final AppLang lang;
+
+  static S of(BuildContext context) => S(AppLang.of(context));
+
+  String _t(String en, String uz, String ru) => switch (lang) {
+    AppLang.en => en,
+    AppLang.uz => uz,
+    AppLang.ru => ru,
+  };
+
+  // ---- Common ---------------------------------------------------------------
+
+  String get tryAgain => _t('Try again', "Qayta urinish", 'Повторить');
+  String get cancel => _t('Cancel', 'Bekor qilish', 'Отмена');
+  String get change => _t('Change', "O'zgartirish", 'Изменить');
+  String get choose => _t('Choose', 'Tanlash', 'Выбрать');
+  String get viewCart => _t('View cart', "Savatni ko'rish", 'Открыть корзину');
+  String get view => _t('View', "Ko'rish", 'Открыть');
+  String get total => _t('Total', 'Jami', 'Итого');
+  String get open => _t('Open', 'Ochiq', 'Открыто');
+  String get closed => _t('Closed', 'Yopiq', 'Закрыто');
+  String get language => _t('Language', 'Til', 'Язык');
+  String get networkError => _t(
+    'Could not reach the server. Check your connection.',
+    "Serverga ulanib bo'lmadi. Internetni tekshiring.",
+    'Не удалось связаться с сервером. Проверьте подключение.',
+  );
+  String get genericError => _t(
+    'Something went wrong. Please try again.',
+    "Nimadir xato ketdi. Qaytadan urinib ko'ring.",
+    'Что-то пошло не так. Попробуйте ещё раз.',
+  );
+  String tooManyAttempts(int seconds) => _t(
+    'Too many attempts. Try again in ${seconds}s.',
+    "Urinishlar juda ko'p. $seconds soniyadan so'ng qayta urining.",
+    'Слишком много попыток. Повторите через $seconds с.',
+  );
+  String get nameLength => _t(
+    'Your name needs 2 to 80 characters.',
+    "Ism 2 dan 80 tagacha belgidan iborat bo'lishi kerak.",
+    'Имя должно содержать от 2 до 80 символов.',
+  );
+
+  /// "Mar 4 · 09:41", with the month in this language.
+  String when(DateTime? t) {
+    if (t == null) return '';
+    final l = t.toLocal();
+    final month = switch (lang) {
+      AppLang.en => const [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      ],
+      AppLang.uz => const [
+        'yan', 'fev', 'mar', 'apr', 'may', 'iyn', //
+        'iyl', 'avg', 'sen', 'okt', 'noy', 'dek',
+      ],
+      AppLang.ru => const [
+        'янв', 'фев', 'мар', 'апр', 'мая', 'июн', //
+        'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
+      ],
+    }[l.month - 1];
+    final hh = l.hour.toString().padLeft(2, '0');
+    final mm = l.minute.toString().padLeft(2, '0');
+    final date = lang == AppLang.en ? '$month ${l.day}' : '${l.day} $month';
+    return '$date · $hh:$mm';
+  }
+
+  // ---- Onboarding -----------------------------------------------------------
+
+  List<(String, String)> get onboardingSlides => [
+    (
+      _t(
+        'Coffee that keeps its own pace',
+        "O'z maromidagi qahva",
+        'Кофе в своём ритме',
+      ),
+      _t(
+        'Small-batch beans, roasted three blocks from the counter you order at.',
+        "Kichik partiyalarda, buyurtma beradigan peshtaxtangizdan uch ko'cha narida qovurilgan donlar.",
+        'Зёрна небольшими партиями, обжаренные в трёх кварталах от вашей стойки.',
+      ),
+    ),
+    (
+      _t(
+        'Order ahead, skip the line',
+        "Oldindan buyurtma bering, navbat kutmang",
+        'Закажите заранее — без очереди',
+      ),
+      _t(
+        'Pick a store, pick a time. Your cup is on the pass when you walk in.',
+        "Filialni tanlang — kirib kelganingizda qahvangiz tayyor turadi.",
+        'Выберите кофейню — к вашему приходу напиток уже будет ждать.',
+      ),
+    ),
+    (
+      _t(
+        'Twelve beans, one free cup',
+        "O'n ikki don — bir piyola bepul",
+        'Двенадцать зёрен — чашка в подарок',
+      ),
+      _t(
+        'Every order fills the card. No points, no math, just coffee.',
+        "Har bir buyurtma kartani to'ldiradi. Hisob-kitobsiz, faqat qahva.",
+        'Каждый заказ заполняет карту. Никаких расчётов — просто кофе.',
+      ),
+    ),
+  ];
+  String get skip => _t('Skip', "O'tkazib yuborish", 'Пропустить');
+  String get next => _t('Next', 'Keyingi', 'Далее');
+  String get getStarted => _t('Get started', 'Boshlash', 'Начать');
+
+  // ---- Shell ----------------------------------------------------------------
+
+  String get tabHome => _t('Home', 'Asosiy', 'Главная');
+  String get tabCart => _t('Cart', 'Savat', 'Корзина');
+  String get tabSaved => _t('Saved', 'Saqlangan', 'Избранное');
+  String get tabProfile => _t('Profile', 'Profil', 'Профиль');
+  String notAcceptedBanner(String orderId) => _t(
+    'The café could not accept order #$orderId.',
+    "Kofexona #$orderId buyurtmani qabul qila olmadi.",
+    'Кофейня не смогла принять заказ #$orderId.',
+  );
+
+  // ---- Home -----------------------------------------------------------------
+
+  String added(String name) =>
+      _t('Added $name', "$name qo'shildi", '$name добавлен в корзину');
+  String addedQty(int qty, String name) => qty > 1
+      ? _t(
+          'Added $qty × $name',
+          "$qty × $name qo'shildi",
+          '$qty × $name добавлено в корзину',
+        )
+      : added(name);
+  String get all => _t('All', 'Hammasi', 'Все');
+  String get topPicks => _t('Top picks', 'Tavsiya etamiz', 'Рекомендуем');
+  String get results => _t('Results', 'Natijalar', 'Результаты');
+  String get allDrinks => _t('All drinks', 'Barcha ichimliklar', 'Все напитки');
+  String get nothingMatches => _t(
+    'Nothing matches that.',
+    'Hech narsa topilmadi.',
+    'Ничего не найдено.',
+  );
+  String get hello => _t('Hello,', 'Salom,', 'Привет,');
+  String get welcome => _t('Welcome', 'Xush kelibsiz', 'Добро пожаловать');
+  String get noNotifications => _t(
+    'No new notifications',
+    "Yangi bildirishnomalar yo'q",
+    'Новых уведомлений нет',
+  );
+  String get chooseBranchForOrder => _t(
+    'Choose a pickup branch for your order',
+    'Buyurtmani olib ketish uchun filialni tanlang',
+    'Выберите кофейню, где заберёте заказ',
+  );
+  String get pickupAt => _t('PICKUP AT', 'OLIB KETISH JOYI', 'ГДЕ ЗАБРАТЬ');
+  String openUntil(String time) =>
+      _t('Open · until $time', 'Ochiq · $time gacha', 'Открыто · до $time');
+  String closedOpensAt(String time) => _t(
+    'Closed · opens $time',
+    'Yopiq · $time da ochiladi',
+    'Закрыто · откроется в $time',
+  );
+  String get readyForPickup =>
+      _t('Ready for pickup', 'Olib ketishga tayyor', 'Готов к выдаче');
+  String get waitingForCafe =>
+      _t('Waiting for café', 'Kofexona kutilmoqda', 'Ждём кофейню');
+  String get beingPrepared =>
+      _t('Being prepared', 'Tayyorlanmoqda', 'Готовится');
+  String orderAt(String id, String branch) => _t(
+    'Order #$id · $branch',
+    'Buyurtma #$id · $branch',
+    'Заказ #$id · $branch',
+  );
+  String get search => _t('Search...', 'Qidirish...', 'Поиск...');
+  String itemCount(int n) => switch (lang) {
+    AppLang.en => '$n ${n == 1 ? 'item' : 'items'}',
+    AppLang.uz => '$n ta',
+    AppLang.ru => '$n ${_ruPlural(n, 'позиция', 'позиции', 'позиций')}',
+  };
+  String get filtersSoon =>
+      _t('Filters coming soon', 'Filtrlar tez orada', 'Фильтры скоро появятся');
+
+  // ---- Item detail ----------------------------------------------------------
+
+  String get roast => _t('Roast', 'Qovurilish', 'Обжарка');
+  String get origin => _t('Origin', 'Kelib chiqishi', 'Происхождение');
+  String get caffeine => _t('Caffeine', 'Kofein', 'Кофеин');
+  String get calories => _t('Calories', 'Kaloriya', 'Калории');
+  String get prep => _t('Prep', 'Tayyorlash', 'Приготовление');
+  String mg(int n) => _t('$n mg', '$n mg', '$n мг');
+  String kcal(int n) => _t('$n kcal', '$n kkal', '$n ккал');
+  String minutes(int n) => _t('$n min', '$n daq', '$n мин');
+  String get details => _t('DETAILS', "MA'LUMOT", 'ПОДРОБНОСТИ');
+  String get ingredients => _t('INGREDIENTS', 'TARKIBI', 'СОСТАВ');
+  String addToOrder(String price) => _t(
+    'Add to order · $price',
+    "Buyurtmaga qo'shish · $price",
+    'В заказ · $price',
+  );
+
+  // ---- Favorites ------------------------------------------------------------
+
+  String get favorites => _t('Favorites', 'Sevimlilar', 'Избранное');
+  String get favoritesEmpty => _t(
+    'Tap the heart on a drink and it will show up here for a quick reorder.',
+    "Ichimlikdagi yurakchani bosing — u tez qayta buyurtma berish uchun shu yerda paydo bo'ladi.",
+    'Нажмите на сердечко у напитка — он появится здесь, чтобы быстро заказать снова.',
+  );
+  String reorder(String price) =>
+      _t('Reorder $price', 'Yana buyurtma · $price', 'Заказать снова · $price');
+
+  // ---- Cart -----------------------------------------------------------------
+
+  String get yourOrder => _t('Your order', 'Buyurtmangiz', 'Ваш заказ');
+  String get preparedAtLabel =>
+      _t('Prepared at', 'Tayyorlanadigan joy', 'Где приготовят');
+  String preparedAt(String branch) => _t(
+    'Prepared at $branch',
+    '$branch da tayyorlanadi',
+    'Приготовят в $branch',
+  );
+  String get closedNow =>
+      _t('Closed right now', 'Hozir yopiq', 'Сейчас закрыто');
+  String openUntilShort(String time) =>
+      _t('Open until $time', '$time gacha ochiq', 'Открыто до $time');
+  String get chooseBranch =>
+      _t('Choose a branch', 'Filialni tanlang', 'Выберите кофейню');
+  String get nameForOrder =>
+      _t('NAME FOR THE ORDER', 'BUYURTMA UCHUN ISM', 'ИМЯ ДЛЯ ЗАКАЗА');
+  String get nameHint => _t('Jamshid', 'Jamshid', 'Джамшид');
+  String get phoneOptional =>
+      _t('PHONE (OPTIONAL)', 'TELEFON (IXTIYORIY)', 'ТЕЛЕФОН (НЕОБЯЗАТЕЛЬНО)');
+  String get noteForBarista => _t(
+    'NOTE FOR THE BARISTA',
+    'BARISTA UCHUN IZOH',
+    'КОММЕНТАРИЙ ДЛЯ БАРИСТЫ',
+  );
+  String get noteHint => _t(
+    'Oat milk please',
+    "Suli sutida, iltimos",
+    'На овсяном молоке, пожалуйста',
+  );
+  String get items => _t('Items', 'Mahsulotlar', 'Позиций');
+  String placeOrder(String price) => _t(
+    'Place order · $price',
+    'Buyurtma berish · $price',
+    'Оформить заказ · $price',
+  );
+  String each(String price) =>
+      _t('$price each', 'donasi $price', '$price за шт.');
+  String get cartEmptyTitle =>
+      _t('Nothing here yet', "Hozircha bo'sh", 'Пока пусто');
+  String get cartEmptyBody => _t(
+    'Add a drink from the menu and it will wait for you here.',
+    "Menyudan ichimlik qo'shing — u shu yerda kutib turadi.",
+    'Добавьте напиток из меню — он будет ждать вас здесь.',
+  );
+  String get browseDrinks =>
+      _t('Browse drinks', "Ichimliklarni ko'rish", 'Смотреть напитки');
+  String unavailable(String name) => _t(
+    '$name is not available right now, so it is not in your total.',
+    "$name hozir mavjud emas, shuning uchun jamiga kiritilmadi.",
+    '$name сейчас недоступен, поэтому не входит в сумму.',
+  );
+  String get cartChanged => _t(
+    'Your cart changed, so we did not place the order. Check it and confirm again.',
+    "Savatingiz o'zgardi, shuning uchun buyurtma berilmadi. Tekshirib, qayta tasdiqlang.",
+    'Корзина изменилась, поэтому заказ не оформлен. Проверьте её и подтвердите снова.',
+  );
+  String get branchClosed => _t(
+    'That branch is closed right now. Pick another store or try later.',
+    "Bu filial hozir yopiq. Boshqasini tanlang yoki keyinroq urinib ko'ring.",
+    'Эта кофейня сейчас закрыта. Выберите другую или попробуйте позже.',
+  );
+  String get branchGone => _t(
+    'That branch is no longer available. Pick another store.',
+    'Bu filial endi mavjud emas. Boshqasini tanlang.',
+    'Эта кофейня больше недоступна. Выберите другую.',
+  );
+  String get branchRequired => _t(
+    'Choose a pickup branch first.',
+    'Avval olib ketish filialini tanlang.',
+    'Сначала выберите кофейню.',
+  );
+  String get cartEmpty =>
+      _t('Your cart is empty.', "Savatingiz bo'sh.", 'Ваша корзина пуста.');
+  String get nameRequired => _t(
+    'Add your name so the barista can call it.',
+    'Barista chaqirishi uchun ismingizni yozing.',
+    'Укажите имя, чтобы бариста мог вас позвать.',
+  );
+  String orderRateLimited(int seconds) => _t(
+    'You have ordered a lot lately. Try again in ${seconds}s.',
+    "Yaqinda juda ko'p buyurtma berdingiz. $seconds soniyadan so'ng urinib ko'ring.",
+    'Вы недавно сделали много заказов. Повторите через $seconds с.',
+  );
+
+  // ---- Branches -------------------------------------------------------------
+
+  String get pickupStore =>
+      _t('Pickup store', 'Olib ketish filiali', 'Кофейня для самовывоза');
+
+  // ---- Orders ---------------------------------------------------------------
+
+  String get orderHistory =>
+      _t('Order history', 'Buyurtmalar tarixi', 'История заказов');
+  String get noOrders =>
+      _t('No orders yet.', "Hozircha buyurtmalar yo'q.", 'Заказов пока нет.');
+  String get stillWaitingForCafe => _t(
+    'Still waiting for the café…',
+    'Kofexona javobi hali kutilmoqda…',
+    'Всё ещё ждём ответа кофейни…',
+  );
+  String leftToAccept(String countdown) => _t(
+    '$countdown left for the café to accept',
+    'Kofexona qabul qilishiga $countdown qoldi',
+    'У кофейни осталось $countdown, чтобы принять заказ',
+  );
+  String get waitingForAcceptance => _t(
+    'Waiting for the café to accept your order…',
+    'Kofexona buyurtmangizni qabul qilishi kutilmoqda…',
+    'Ждём, когда кофейня примет ваш заказ…',
+  );
+  String get reconnecting =>
+      _t('Reconnecting…', 'Qayta ulanmoqda…', 'Переподключение…');
+  String get stillWaiting =>
+      _t('Still waiting…', 'Hali kutilmoqda…', 'Всё ещё ждём…');
+  String get canLeave => _t(
+    'You can leave this screen. Your order keeps waiting.',
+    'Bu ekrandan chiqishingiz mumkin. Buyurtmangiz kutishda davom etadi.',
+    'Можно уйти с этого экрана — заказ продолжит ждать.',
+  );
+  String get cafeTimedOut => _t(
+    "The café didn't respond in time. Please try your order again.",
+    "Kofexona o'z vaqtida javob bermadi. Buyurtmani qaytadan bering.",
+    'Кофейня не ответила вовремя. Попробуйте оформить заказ ещё раз.',
+  );
+  String get cafeDeclined => _t(
+    "The café couldn't accept your order.",
+    'Kofexona buyurtmangizni qabul qila olmadi.',
+    'Кофейня не смогла принять ваш заказ.',
+  );
+  String get itemsBackInCart => _t(
+    'Your items are back in your cart, so you can check them and place the order again.',
+    'Mahsulotlar savatingizga qaytarildi — tekshirib, buyurtmani qayta berishingiz mumkin.',
+    'Позиции вернулись в корзину — проверьте их и оформите заказ снова.',
+  );
+  String get backToMenu =>
+      _t('Back to menu', 'Menyuga qaytish', 'Вернуться в меню');
+  String get notifyTitle => _t(
+    'Get notified about your order?',
+    'Buyurtma haqida xabar olasizmi?',
+    'Получать уведомления о заказе?',
+  );
+  String get notifyBody => _t(
+    'We will let you know when the café confirms it, when it is ready '
+        'for pickup, and if anything changes. This screen keeps up either way.',
+    'Kofexona tasdiqlaganda, buyurtma tayyor bo\'lganda va biror narsa '
+        "o'zgarsa, xabar beramiz. Bu ekran baribir yangilanib turadi.",
+    'Сообщим, когда кофейня подтвердит заказ, когда он будет готов '
+        'и если что-то изменится. Этот экран обновляется в любом случае.',
+  );
+  String get notNow => _t('Not now', 'Hozir emas', 'Не сейчас');
+  String get notifyMe => _t('Notify me', 'Xabar berilsin', 'Уведомлять');
+  String get kickerAccepted => _t('ACCEPTED', 'QABUL QILINDI', 'ПРИНЯТ');
+  String get kickerPlaced =>
+      _t('ORDER PLACED', 'BUYURTMA BERILDI', 'ЗАКАЗ ОФОРМЛЕН');
+  String orderNumber(String id) =>
+      _t('Order #$id', 'Buyurtma #$id', 'Заказ #$id');
+  String get yourDrinks =>
+      _t('YOUR DRINKS', 'ICHIMLIKLARINGIZ', 'ВАШИ НАПИТКИ');
+  String get yourNote => _t('YOUR NOTE', 'IZOHINGIZ', 'ВАШ КОММЕНТАРИЙ');
+  String get signUpForPoints => _t(
+    'Sign up to earn points',
+    "Ball to'plash uchun ro'yxatdan o'ting",
+    'Зарегистрируйтесь, чтобы копить баллы',
+  );
+  String get guestNoPoints => _t(
+    'Guest orders do not earn points. Sign up with your number and this order stays in your history on every device.',
+    "Mehmon buyurtmalariga ball berilmaydi. Raqamingiz bilan ro'yxatdan o'ting — bu buyurtma barcha qurilmalaringizdagi tarixda qoladi.",
+    'За гостевые заказы баллы не начисляются. Зарегистрируйтесь по номеру — и этот заказ сохранится в истории на всех устройствах.',
+  );
+  String get stepConfirmed => _t('Confirmed', 'Tasdiqlandi', 'Подтверждён');
+  String get stepReady => _t('Ready', 'Tayyor', 'Готов');
+  String get stepPickedUp => _t('Picked up', 'Olib ketildi', 'Получен');
+
+  /// The status card's headline and detail line for each step.
+  (String, String) statusCard(
+    String status,
+    String branch,
+    String pickedUpAt,
+  ) => switch (status) {
+    'pending' => (
+      _t('Waiting for the café', 'Kofexona kutilmoqda', 'Ждём кофейню'),
+      _t(
+        '$branch has not accepted it yet.',
+        '$branch hali qabul qilmadi.',
+        '$branch ещё не принял заказ.',
+      ),
+    ),
+    'new' => (
+      _t(
+        'Confirmed — being prepared',
+        'Tasdiqlandi — tayyorlanmoqda',
+        'Подтверждён — готовится',
+      ),
+      _t(
+        'The counter at $branch has your order.',
+        'Buyurtmangiz $branch peshtaxtasida.',
+        'Ваш заказ уже у стойки в $branch.',
+      ),
+    ),
+    'ready' => (
+      readyForPickup,
+      _t(
+        'Come to the counter at $branch.',
+        '$branch peshtaxtasiga keling.',
+        'Подойдите к стойке в $branch.',
+      ),
+    ),
+    'completed' => (
+      _t(
+        'Picked up — enjoy your order',
+        'Olib ketildi — yoqimli ishtaha',
+        'Получен — приятного аппетита',
+      ),
+      _t(
+        'Picked up at $pickedUpAt.',
+        'Olib ketilgan vaqt: $pickedUpAt.',
+        'Получен $pickedUpAt.',
+      ),
+    ),
+    _ => (
+      _t('Order cancelled', 'Buyurtma bekor qilindi', 'Заказ отменён'),
+      _t(
+        'Ask the store if you have questions.',
+        "Savollaringiz bo'lsa, filialga murojaat qiling.",
+        'Если есть вопросы, обратитесь в кофейню.',
+      ),
+    ),
+  };
+
+  // ---- Profile --------------------------------------------------------------
+
+  String get guest => _t('Guest', 'Mehmon', 'Гость');
+  String get orderingWithoutAccount => _t(
+    'Ordering without an account',
+    'Akkauntsiz buyurtma',
+    'Заказы без аккаунта',
+  );
+  String since(int year) =>
+      _t('since $year', '$year yildan beri', 'с $year года');
+  String get statOrders => _t('Orders', 'Buyurtmalar', 'Заказы');
+  String get statInProgress => _t('In progress', 'Jarayonda', 'В работе');
+  String get statSaved => _t('Saved', 'Saqlangan', 'Избранное');
+  String get earnPointsTitle => _t(
+    'Earn points on every order',
+    "Har bir buyurtmadan ball to'plang",
+    'Копите баллы за каждый заказ',
+  );
+  String get earnPointsBody => _t(
+    'Sign up with your number to collect points and keep your order history on every device. Your cart and past orders come with you.',
+    "Ball to'plash va buyurtmalar tarixini barcha qurilmalarda saqlash uchun raqamingiz bilan ro'yxatdan o'ting. Savatingiz va avvalgi buyurtmalaringiz saqlanib qoladi.",
+    'Зарегистрируйтесь по номеру, чтобы копить баллы и видеть историю заказов на всех устройствах. Корзина и прошлые заказы сохранятся.',
+  );
+  String get signUpOrSignIn => _t(
+    'Sign up or sign in',
+    "Ro'yxatdan o'tish yoki kirish",
+    'Регистрация или вход',
+  );
+  String get yourDetails =>
+      _t('Your details', "Ma'lumotlaringiz", 'Ваши данные');
+  String get orderReadyAlerts => _t(
+    'Order ready alerts',
+    'Buyurtma bildirishnomalari',
+    'Уведомления о заказе',
+  );
+  String get allowNotifications => _t(
+    'Allow notifications for Robusta in your phone settings to get these.',
+    'Ularni olish uchun telefon sozlamalarida Robusta bildirishnomalariga ruxsat bering.',
+    'Чтобы получать их, разрешите уведомления для Robusta в настройках телефона.',
+  );
+  String get signOut => _t('Sign out', 'Chiqish', 'Выйти');
+  String get signOutTitle => _t('Sign out?', 'Chiqasizmi?', 'Выйти?');
+  String get signOutBody => _t(
+    'This signs you out on all your devices. You can sign back in with a text code.',
+    'Barcha qurilmalaringizdan chiqasiz. SMS kod orqali qayta kirishingiz mumkin.',
+    'Вы выйдете на всех устройствах. Войти снова можно по коду из SMS.',
+  );
+  String get deleteAccount =>
+      _t('Delete account', "Akkauntni o'chirish", 'Удалить аккаунт');
+  String get deleteTitle => _t(
+    'Delete your account?',
+    "Akkauntingiz o'chirilsinmi?",
+    'Удалить аккаунт?',
+  );
+  String get deleteBody => _t(
+    'Your profile and cart are removed and this cannot be undone. Orders you already placed stay with the store.',
+    "Profilingiz va savatingiz o'chiriladi, buni qaytarib bo'lmaydi. Berilgan buyurtmalar filialda saqlanib qoladi.",
+    'Профиль и корзина будут удалены без возможности восстановления. Уже оформленные заказы останутся в кофейне.',
+  );
+  String get delete => _t('Delete', "O'chirish", 'Удалить');
+
+  // ---- Sign in --------------------------------------------------------------
+
+  String get signUp => _t('Sign up', "Ro'yxatdan o'tish", 'Регистрация');
+  String get signInOrSignUp => _t(
+    'Sign in or sign up',
+    "Kirish yoki ro'yxatdan o'tish",
+    'Вход или регистрация',
+  );
+  String get phoneIntro => _t(
+    'Enter your number and we will text you a code. Your cart and orders come with you, and every order earns points.',
+    "Raqamingizni kiriting — SMS orqali kod yuboramiz. Savat va buyurtmalaringiz saqlanadi, har bir buyurtma ball keltiradi.",
+    'Введите номер — мы пришлём код в SMS. Корзина и заказы сохранятся, а каждый заказ приносит баллы.',
+  );
+  String get phone => _t('Phone', 'Telefon', 'Телефон');
+  String get phoneInvalid => _t(
+    'Enter your phone number with the country code.',
+    'Telefon raqamini mamlakat kodi bilan kiriting.',
+    'Введите номер телефона с кодом страны.',
+  );
+  String get sendCode => _t('Send code', 'Kod yuborish', 'Отправить код');
+  String get checkTexts =>
+      _t('Check your texts', "SMS'ni tekshiring", 'Проверьте SMS');
+  String codeSentTo(String phone) => _t(
+    'We sent a 6-digit code to $phone.',
+    '$phone raqamiga 6 xonali kod yubordik.',
+    'Мы отправили 6-значный код на $phone.',
+  );
+  String get code => _t('Code', 'Kod', 'Код');
+  String get devCode => _t(
+    'Dev code (prefilled — debug build only)',
+    "Dev kod (avtomatik to'ldirilgan — faqat debug)",
+    'Dev-код (подставлен — только в debug-сборке)',
+  );
+  String get verify => _t('Verify', 'Tasdiqlash', 'Подтвердить');
+  String resendIn(int seconds) => _t(
+    'Resend code in ${seconds}s',
+    'Kodni $seconds soniyadan so\'ng qayta yuborish',
+    'Отправить снова через $seconds с',
+  );
+  String get resendCode =>
+      _t('Resend code', 'Kodni qayta yuborish', 'Отправить код снова');
+  String get newCodeSent =>
+      _t('New code sent.', 'Yangi kod yuborildi.', 'Новый код отправлен.');
+  String codeWrong(int? attemptsLeft) {
+    final base = _t(
+      'That code is not right.',
+      "Kod noto'g'ri.",
+      'Неверный код.',
+    );
+    if (attemptsLeft == null) return base;
+    return '$base ${_t('$attemptsLeft attempts left.', '$attemptsLeft ta urinish qoldi.', 'Осталось попыток: $attemptsLeft.')}';
+  }
+
+  String get codeExpired => _t(
+    'That code has expired. Request a new one.',
+    "Kod muddati o'tdi. Yangisini so'rang.",
+    'Срок действия кода истёк. Запросите новый.',
+  );
+
+  // ---- Profile setup --------------------------------------------------------
+
+  String get makeItYours =>
+      _t('Make it yours', "O'zingizga moslang", 'Расскажите о себе');
+  String get keepProfileUpToDate => _t(
+    'Keep your profile up to date.',
+    "Profilingizni yangilab turing.",
+    'Поддерживайте профиль в актуальном состоянии.',
+  );
+  String get oneAccount => _t(
+    'One account for orders, favorites and pickup times.',
+    'Buyurtmalar, sevimlilar va olib ketish vaqtlari uchun bitta akkaunt.',
+    'Один аккаунт для заказов, избранного и времени самовывоза.',
+  );
+  String get name => _t('Name', 'Ism', 'Имя');
+  String get nameExample =>
+      _t('Aziza Karimova', 'Aziza Karimova', 'Азиза Каримова');
+  String get dateOfBirth =>
+      _t('Date of birth', "Tug'ilgan sana", 'Дата рождения');
+  String get addBirthDate => _t(
+    'Add your date of birth.',
+    "Tug'ilgan sanangizni kiriting.",
+    'Укажите дату рождения.',
+  );
+  String get save => _t('Save', 'Saqlash', 'Сохранить');
+  String get continueLabel => _t('Continue', 'Davom etish', 'Продолжить');
+  String get useDifferentNumber => _t(
+    'Use a different number',
+    'Boshqa raqamdan foydalanish',
+    'Другой номер',
+  );
+
+  // ---- Notifications (local fallback) ---------------------------------------
+
+  String get orderUpdated => _t(
+    'Your order has been updated.',
+    'Buyurtmangiz yangilandi.',
+    'Ваш заказ обновлён.',
+  );
+
+  static String _ruPlural(int n, String one, String few, String many) {
+    final mod10 = n % 10, mod100 = n % 100;
+    if (mod10 == 1 && mod100 != 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+    return many;
+  }
+}
+
+extension StringsContext on BuildContext {
+  S get s => S.of(this);
+}

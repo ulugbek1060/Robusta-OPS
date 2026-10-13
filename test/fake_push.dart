@@ -1,3 +1,4 @@
+import 'package:robustamobile/core/i18n/strings.dart';
 import 'package:robustamobile/core/notifications/notification_service.dart';
 import 'package:robustamobile/core/notifications/order_push.dart';
 
@@ -35,7 +36,7 @@ class FakeNotificationService extends NotificationService {
   Future<String?> token() async => granted ? fcmToken : null;
 
   @override
-  Future<void> show(OrderPush push) async => shown.add(push);
+  Future<void> show(OrderPush push, S strings) async => shown.add(push);
 
   /// A push arriving while the app is open.
   void arrive(OrderPush push) => foregroundSink.add(push);

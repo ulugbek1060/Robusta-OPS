@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/i18n/app_lang.dart';
 import '../data/models/menu.dart';
 import 'providers.dart';
 import 'session.dart';
@@ -94,7 +95,8 @@ bool matchesQuery(MenuItem i, String q) {
   if (needle.isEmpty) return true;
   return [
     i.name,
-    i.category?.label,
+    // Any language's word for the category finds it, whichever the app is in.
+    for (final lang in AppLang.values) i.category?.labelIn(lang),
     i.origin,
     i.description,
   ].whereType<String>().any((s) => s.toLowerCase().contains(needle));

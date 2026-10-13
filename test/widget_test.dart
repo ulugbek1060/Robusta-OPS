@@ -172,7 +172,7 @@ void main() {
     // No name yet: stopped on the device, nothing is sent.
     await tester.drag(find.byType(ListView).first, const Offset(0, -600));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Place order · \$4.75'));
+    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
     await tester.pumpAndSettle();
     expect(find.text('Your name needs 2 to 80 characters.'), findsOneWidget);
     expect(api.requests, isNot(contains('POST /orders')));
@@ -187,7 +187,7 @@ void main() {
     );
     await tester.drag(find.byType(ListView).first, const Offset(0, -600));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Place order · \$4.75'));
+    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
     await tester.pumpAndSettle();
 
     expect(api.orderBody, {'name': 'Jamshid', 'phone': '+998 90 555 00 11'});
@@ -220,7 +220,7 @@ void main() {
     expect(find.byType(Hero), findsWidgets);
     await tester.pumpAndSettle();
 
-    expect(find.text('Add to order · \$4.75'), findsOneWidget);
+    expect(find.text("Add to order · 25\u00A0000\u00A0so'm"), findsOneWidget);
   });
 
   testWidgets('signed in: home shows the branch and menu; + adds to the cart', (
@@ -252,10 +252,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your order'), findsOneWidget);
     expect(find.text('Prepared at Old Town'), findsOneWidget);
-    expect(find.text('Place order · \$4.75'), findsOneWidget);
+    expect(find.text("Place order · 25\u00A0000\u00A0so'm"), findsOneWidget);
 
     // Checkout: the ticket opens on its tracking screen.
-    await tester.tap(find.text('Place order · \$4.75'));
+    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
     await tester.pumpAndSettle();
     expect(api.requests, contains('POST /orders'));
     // A customer sends nothing extra and is not asked to sign up.

@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_exception.dart';
+import '../core/i18n/strings.dart';
 import '../core/notifications/device_id.dart';
 import '../core/notifications/order_push.dart';
 import 'app_state.dart';
+import 'language_state.dart';
 import 'orders_state.dart';
 import 'providers.dart';
 import 'session.dart';
@@ -57,6 +59,9 @@ class PushController extends Notifier<PushState> {
     ref.listen(sessionProvider.select((s) => s.status), (_, status) {
       if (_hasToken(status)) _register();
     });
+    // Pushes go out long after the app's last request, so the server keeps the
+    // language with the device; a switch has to reach it the same way.
+    ref.listen(languageProvider, (_, _) => _register());
     return PushState(
       enabled: ref.read(prefsProvider).getBool(_enabledKey) ?? true,
     );
@@ -170,6 +175,7 @@ class PushController extends Notifier<PushState> {
             deviceId: deviceId(ref.read(prefsProvider)),
             token: token,
             platform: platform,
+            lang: ref.read(languageProvider).code,
           );
       state = state.copyWith(registered: true);
     } on ApiException catch (e) {
@@ -210,7 +216,9 @@ class PushController extends Notifier<PushState> {
     if (push.notAccepted) {
       ref.read(orderBannerProvider.notifier).show(push);
     } else {
-      ref.read(notificationServiceProvider).show(push);
+      ref
+          .read(notificationServiceProvider)
+          .show(push, S(ref.read(languageProvider)));
     }
   }
 

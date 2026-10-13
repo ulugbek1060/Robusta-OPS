@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import 'phone_screen.dart';
@@ -15,12 +16,14 @@ class SignUpNudge extends StatelessWidget {
     super.key,
     required this.title,
     required this.body,
-    this.action = 'Sign up',
+    this.action,
   });
 
   final String title;
   final String body;
-  final String action;
+
+  /// The button's label; "Sign up" in the app's language when left out.
+  final String? action;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -44,7 +47,10 @@ class SignUpNudge extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        PillButton(label: action, onPressed: () => openSignUp(context)),
+        PillButton(
+          label: action ?? context.s.signUp,
+          onPressed: () => openSignUp(context),
+        ),
       ],
     ),
   );

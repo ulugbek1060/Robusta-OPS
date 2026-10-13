@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import 'auth_layout.dart';
@@ -27,7 +28,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
 
   Future<void> _send() async {
     if (!_valid) {
-      setState(() => _error = 'Enter your phone number with the country code.');
+      setState(() => _error = context.s.phoneInvalid);
       return;
     }
     setState(() {
@@ -44,7 +45,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
         ),
       );
     } catch (e) {
-      if (mounted) setState(() => _error = errorText(e));
+      if (mounted) setState(() => _error = errorText(e, context.s));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -60,11 +61,10 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
   Widget build(BuildContext context) {
     return AuthLayout(
       showBack: true,
-      title: 'Sign in or sign up',
-      subtitle:
-          'Enter your number and we will text you a code. Your cart and orders come with you, and every order earns points.',
+      title: context.s.signInOrSignUp,
+      subtitle: context.s.phoneIntro,
       children: [
-        const FieldLabel('Phone'),
+        FieldLabel(context.s.phone),
         TextField(
           controller: _phone,
           keyboardType: TextInputType.phone,
@@ -79,7 +79,11 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
         ),
         ErrorLine(_error),
         const SizedBox(height: 24),
-        PillButton(label: 'Send code', onPressed: _send, loading: _loading),
+        PillButton(
+          label: context.s.sendCode,
+          onPressed: _send,
+          loading: _loading,
+        ),
       ],
     );
   }

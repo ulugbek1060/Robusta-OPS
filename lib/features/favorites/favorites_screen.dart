@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
+import '../../core/i18n/app_lang.dart';
 import '../../data/models/menu.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
@@ -35,7 +37,7 @@ class FavoritesScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
                   child: ScreenTitle(
-                    'Favorites',
+                    context.s.favorites,
                     subtitle:
                         '${favs.length} ${favs.length == 1 ? 'drink' : 'drinks'} saved',
                   ),
@@ -70,11 +72,11 @@ class _Empty extends StatelessWidget {
   const _Empty();
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     child: Padding(
       padding: EdgeInsets.fromLTRB(40, 0, 40, kNavClearance),
       child: Text(
-        'Tap the heart on a drink and it will show up here for a quick reorder.',
+        context.s.favoritesEmpty,
         textAlign: TextAlign.center,
         style: TextStyle(color: AppColors.muted, fontSize: 15, height: 1.4),
       ),
@@ -137,14 +139,14 @@ class _FavCard extends ConsumerWidget {
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
             Text(
-              menuSubtitle(item),
+              menuSubtitle(item, context.lang),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
             const Spacer(),
             PillButton(
-              label: 'Reorder ${money(item.price)}',
+              label: context.s.reorder(money(item.price, context.lang)),
               onPressed: () => quickAdd(context, ref, item),
               style: PillStyle.outline,
               height: 42,

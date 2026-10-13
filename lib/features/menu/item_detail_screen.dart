@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
+import '../../core/i18n/app_lang.dart';
 import '../../data/models/menu.dart';
 import '../../state/app_state.dart';
 import '../../state/cart_state.dart';
@@ -37,6 +39,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
   Future<void> _add() async {
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
+    final s = context.s;
     setState(() => _busy = true);
     try {
       await ref.read(cartProvider.notifier).add(widget.item, qty: _qty);
@@ -45,17 +48,15 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(
-              'Added ${_qty > 1 ? '$_qty × ' : ''}${widget.item.name}',
-            ),
+            content: Text(s.addedQty(_qty, widget.item.name)),
             action: SnackBarAction(
-              label: 'View cart',
+              label: s.viewCart,
               onPressed: () => ref.read(tabIndexProvider.notifier).go(1),
             ),
           ),
         );
     } catch (e) {
-      if (mounted) showMessage(context, errorText(e));
+      if (mounted) showMessage(context, errorText(e, context.s));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -74,11 +75,15 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
       favoritesProvider.select((f) => f.contains(item.id)),
     );
     final facts = <(String, String)>[
-      if (item.roast?.isNotEmpty ?? false) ('Roast', item.roast!),
-      if (item.origin?.isNotEmpty ?? false) ('Origin', item.origin!),
-      if (item.caffeineMg != null) ('Caffeine', '${item.caffeineMg} mg'),
-      if (item.calories != null) ('Calories', '${item.calories} kcal'),
-      if (item.prepMinutes != null) ('Prep', '${item.prepMinutes} min'),
+      if (item.roast?.isNotEmpty ?? false)
+        (context.s.roast, roastLabel(item.roast!, context.lang)),
+      if (item.origin?.isNotEmpty ?? false) (context.s.origin, item.origin!),
+      if (item.caffeineMg != null)
+        (context.s.caffeine, context.s.mg(item.caffeineMg!)),
+      if (item.calories != null)
+        (context.s.calories, context.s.kcal(item.calories!)),
+      if (item.prepMinutes != null)
+        (context.s.prep, context.s.minutes(item.prepMinutes!)),
     ];
 
     return Scaffold(
@@ -98,16 +103,16 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                 ),
                 child: Stack(
                   children: [
-                    // Same proportions as the "Top picks" card's cup, only
-                    // larger, so the hero flight is a clean scale-up.
+                    // Square like the "Top picks" card's photo, only larger, so
+                    // the hero flight is a clean scale-up.
                     Positioned(
                       left: 0,
                       right: 0,
                       bottom: 16,
                       child: Center(
                         child: SizedBox(
-                          width: 310,
-                          height: 360,
+                          width: 330,
+                          height: 330,
                           child: _cup(item),
                         ),
                       ),
@@ -154,7 +159,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          item.category!.label,
+                          item.category!.labelIn(context.lang),
                           style: const TextStyle(
                             color: AppColors.forest,
                             fontWeight: FontWeight.w600,
@@ -171,7 +176,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: Text(
-                            money(item.price),
+                            money(item.price, context.lang),
                             style: display(24, color: AppColors.green),
                           ),
                         ),
@@ -190,7 +195,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                     ],
                     if (facts.isNotEmpty) ...[
                       const SizedBox(height: 24),
-                      Text('DETAILS', style: overline()),
+                      Text(context.s.details, style: overline()),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 10,
@@ -203,7 +208,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                     ],
                     if (item.ingredients.isNotEmpty) ...[
                       const SizedBox(height: 24),
-                      Text('INGREDIENTS', style: overline()),
+                      Text(context.s.ingredients, style: overline()),
                       const SizedBox(height: 10),
                       for (final i in item.ingredients)
                         Container(
@@ -272,7 +277,9 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: PillButton(
-                      label: 'Add to order · ${money(item.price * _qty)}',
+                      label: context.s.addToOrder(
+                        money(item.price * _qty, context.lang),
+                      ),
                       onPressed: _add,
                       loading: _busy,
                     ),

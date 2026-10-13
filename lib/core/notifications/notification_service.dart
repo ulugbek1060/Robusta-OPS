@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../i18n/strings.dart';
 import 'order_push.dart';
 
 /// Must run as a top-level (or static) function: FCM calls it in a background
@@ -156,7 +157,9 @@ class NotificationService {
   ///
   /// The server's title and body are shown as they are, so its wording can change
   /// without an app release; the fallback is only for a push that lost them.
-  Future<void> show(OrderPush push) async {
+  ///
+  /// [strings] puts that fallback in the app's language.
+  Future<void> show(OrderPush push, S strings) async {
     await _localNotifications.show(
       // Android replaces a notification with the same tag *and* id, and FCM posts
       // its own with id 0 — so this one and the system's replace each other.
@@ -164,8 +167,8 @@ class NotificationService {
       id: defaultTargetPlatform == TargetPlatform.android
           ? 0
           : push.tag.hashCode,
-      title: push.title ?? 'Order #${push.orderId}',
-      body: push.body ?? 'Your order has been updated.',
+      title: push.title ?? strings.orderNumber(push.orderId),
+      body: push.body ?? strings.orderUpdated,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           channelId,

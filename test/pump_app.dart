@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:robustamobile/app.dart';
 import 'package:robustamobile/core/api/token_storage.dart';
 import 'package:robustamobile/state/app_state.dart';
+import 'package:robustamobile/state/language_state.dart';
 import 'package:robustamobile/state/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,7 +33,13 @@ Future<void> pumpApp(
         prefsProvider.overrideWithValue(sp),
         tokenStorageProvider.overrideWithValue(tokens),
         if (api != null)
-          apiClientProvider.overrideWith((ref) => fakeClient(api, tokens)),
+          apiClientProvider.overrideWith(
+            (ref) => fakeClient(
+              api,
+              tokens,
+              language: () => ref.read(languageProvider).code,
+            ),
+          ),
         // Always replaced: the real one needs Firebase and the notification plugin.
         notificationServiceProvider.overrideWithValue(
           push ?? FakeNotificationService(),

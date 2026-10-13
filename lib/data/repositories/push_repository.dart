@@ -10,13 +10,22 @@ class PushRepository {
   /// Saves this device's token for the current token holder (guest or customer).
   /// Repeating the same values is harmless. `400` means a malformed device id,
   /// token or platform; `401` that the bearer token is gone.
+  ///
+  /// [lang] (`uz`, `ru` or `en`) is the language of this device's order pushes
+  /// (docs/mobile-language.md); calling again with a new one only changes this device.
   Future<void> register({
     required String deviceId,
     required String token,
     required String platform,
+    required String lang,
   }) => _api.put(
     '/push/token',
-    body: {'deviceId': deviceId, 'token': token, 'platform': platform},
+    body: {
+      'deviceId': deviceId,
+      'token': token,
+      'platform': platform,
+      'lang': lang,
+    },
   );
 
   /// Stops notifications to this device. Logout and account deletion already clear

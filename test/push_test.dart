@@ -34,7 +34,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Place order · \$4.75'));
+    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
     await tester.pumpAndSettle();
   }
 
@@ -309,10 +309,7 @@ void main() {
     expect(api.pushDevice, isNull);
 
     await placeAnOrder(tester);
-    expect(
-      find.text('Get notified about your order?'),
-      findsOneWidget,
-    );
+    expect(find.text('Get notified about your order?'), findsOneWidget);
 
     await tester.tap(find.text('Notify me'));
     await tester.pumpAndSettle();
@@ -351,10 +348,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
     await tester.pumpAndSettle();
     await placeAnOrder(tester);
-    expect(
-      find.text('Get notified about your order?'),
-      findsNothing,
-    );
+    expect(find.text('Get notified about your order?'), findsNothing);
 
     await stopPolling(tester);
   });

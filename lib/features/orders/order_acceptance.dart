@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../data/models/cart.dart';
 import '../../data/models/order.dart';
 import '../../state/app_state.dart';
@@ -158,16 +159,16 @@ class WaitingForCafeCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Waiting for the café to accept your order…',
+                      context.s.waitingForAcceptance,
                       style: display(21, color: AppColors.cream),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       reconnecting
-                          ? 'Reconnecting…'
+                          ? context.s.reconnecting
                           : over
-                          ? 'Still waiting…'
-                          : 'You can leave this screen. Your order keeps waiting.',
+                          ? context.s.stillWaiting
+                          : context.s.canLeave,
                       style: TextStyle(
                         color: AppColors.cream.withValues(alpha: 0.8),
                         fontSize: 14,
@@ -208,8 +209,8 @@ class _NotAcceptedCardState extends ConsumerState<NotAcceptedCard> {
   @override
   Widget build(BuildContext context) {
     final headline = widget.order.cancelReason == CancelReason.timeout
-        ? "The café didn't respond in time. Please try your order again."
-        : "The café couldn't accept your order.";
+        ? context.s.cafeTimedOut
+        : context.s.cafeDeclined;
 
     return Column(
       children: [
@@ -225,18 +226,22 @@ class _NotAcceptedCardState extends ConsumerState<NotAcceptedCard> {
             children: [
               Text(headline, style: display(22)),
               const SizedBox(height: 6),
-              const Text(
-                'Your items are back in your cart, so you can check them and place the order again.',
+              Text(
+                context.s.itemsBackInCart,
                 style: TextStyle(color: AppColors.muted, fontSize: 15),
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        PillButton(label: 'Try again', onPressed: _tryAgain, loading: _busy),
+        PillButton(
+          label: context.s.tryAgain,
+          onPressed: _tryAgain,
+          loading: _busy,
+        ),
         const SizedBox(height: 10),
         PillButton(
-          label: 'Back to menu',
+          label: context.s.backToMenu,
           style: PillStyle.outline,
           onPressed: _busy ? null : () => backToMenu(context, ref),
         ),

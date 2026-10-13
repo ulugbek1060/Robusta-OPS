@@ -1,5 +1,8 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
+import '../i18n/app_lang.dart';
+import '../i18n/strings.dart';
 import 'api_config.dart';
 import 'api_exception.dart';
 import 'auth_interceptor.dart';
@@ -13,6 +16,7 @@ class ApiClient {
     Dio? dio,
     this.onUnauthorized,
     this.onProfileIncomplete,
+    this.language,
   }) : _dio =
            dio ??
            Dio(
@@ -28,6 +32,28 @@ class ApiClient {
     _dio.interceptors.add(
       AuthInterceptor(tokens: tokens, onUnauthorized: onUnauthorized),
     );
+    // Read per request, so a language switch applies to the very next call.
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final lang = language?.call();
+          if (lang != null) options.headers['accept-language'] = lang;
+          handler.next(options);
+        },
+      ),
+    );
+    // Debug builds only. Headers stay out of the log so the bearer token is never printed.
+    if (kDebugMode) {
+      _dio.interceptors.add(
+        LogInterceptor(
+          requestHeader: false,
+          responseHeader: false,
+          requestBody: true,
+          responseBody: true,
+          logPrint: (o) => debugPrint(o.toString()),
+        ),
+      );
+    }
   }
 
   final Dio _dio;
@@ -39,6 +65,10 @@ class ApiClient {
   /// Called after a `403 PROFILE_INCOMPLETE` on any call, so the app falls back to the profile
   /// screen without every cart/order call site having to check for it.
   final void Function()? onProfileIncomplete;
+
+  /// The `Accept-Language` for each request (`uz`, `ru` or `en`): the server writes its
+  /// `error` texts and the OTP SMS in it. Without one the server answers in English.
+  final String Function()? language;
 
   Future<Json> get(String path, {Json? query, bool auth = true}) =>
       _send('GET', path, query: query, auth: auth);
@@ -73,7 +103,7 @@ class ApiClient {
       );
     } on DioException catch (e) {
       throw ApiException(
-        message: 'Could not reach the server. Check your connection.',
+        message: S(AppLang.parse(language?.call()) ?? AppLang.en).networkError,
         code: ApiCode.network,
         statusCode: e.response?.statusCode,
       );
