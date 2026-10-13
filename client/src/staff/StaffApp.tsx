@@ -5,6 +5,7 @@ import { UiProvider } from '../state/UiContext';
 import { Toast } from '../components/Toast';
 import { useT } from '../i18n/I18nContext';
 import LandingPage from '../pages/LandingPage';
+import PrivacyPage from '../pages/privacy/PrivacyPage';
 import { AdminProvider } from '../pages/admin/AdminContext';
 import AdminLayout from '../pages/admin/AdminLayout';
 import type { StaffSession } from '../types/session';
@@ -12,8 +13,16 @@ import type { StaffSession } from '../types/session';
 /**
  * The staff app, served at `/`. A worker signs in and lands in their own
  * branch; there is no branch switcher and no owner code in this bundle.
+ *
+ * `/privacy` is served from this entry too (nginx falls back to index.html),
+ * and shows the policy whether or not anyone is signed in.
  */
 export default function StaffApp() {
+  if (window.location.pathname.replace(/\/+$/, '') === '/privacy') return <PrivacyPage />;
+  return <StaffShell />;
+}
+
+function StaffShell() {
   const { t } = useT();
   const [status, setStatus] = useState<'checking' | 'out' | 'in'>('checking');
   const [session, setSession] = useState<StaffSession | null>(null);

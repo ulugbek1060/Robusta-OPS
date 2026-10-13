@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { Storefront, Phone, LockKey, ArrowRight } from '@phosphor-icons/react';
+import { Storefront, Phone, LockKey, ArrowRight, Coffee, Timer, Gift, MapPin } from '@phosphor-icons/react';
 import { staffApi } from '../lib/staffApi';
 import type { StaffSession } from '../types/session';
 import { errorMessage } from '../lib/http';
 import { BrandMark } from '../components/BrandMark';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { PhoneMockup } from '../components/PhoneMockup';
 import { useT } from '../i18n/I18nContext';
 
 /**
- * The way into the staff app. A worker enters the phone number and password
- * the owner issued them and lands in their own filial — the branch comes from
- * their record on the server, so there is nothing here to choose.
+ * The public front page at `/`: what the Robusta app does, shown on two app
+ * screenshots, and — further down — the way into the staff app. A worker enters the
+ * phone number and password the owner issued them and lands in their own
+ * filial; the branch comes from their record on the server, so there is
+ * nothing here to choose.
  *
  * The owner panel is a separate app at /owner, with its own sign-in.
  */
@@ -34,36 +37,76 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
     }
   };
 
+  const features = [
+    { icon: Coffee, title: t('landing.f1Title'), text: t('landing.f1Text') },
+    { icon: Timer, title: t('landing.f2Title'), text: t('landing.f2Text') },
+    { icon: Gift, title: t('landing.f3Title'), text: t('landing.f3Text') },
+    { icon: MapPin, title: t('landing.f4Title'), text: t('landing.f4Text') },
+  ];
+
   return (
-    <main className="lp-shell">
+    <div className="lp">
+      <header className="lp-nav">
+        <a href="/" className="lp-brand">
+          <BrandMark size={30} />
+          <span>Robusta</span>
+        </a>
+        <LanguageSwitcher style={{ marginLeft: 'auto' }} />
+        <a href="#sign-in" className="btn btn-secondary">
+          {t('landing.navSignIn')}
+        </a>
+      </header>
+
       <section className="lp-hero">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 }}>
-          <BrandMark size={34} />
-          <span style={{ fontFamily: 'var(--font-heading)', fontSize: 22, letterSpacing: '-0.02em' }}>Robusta</span>
-          <LanguageSwitcher style={{ marginLeft: 'auto' }} />
+        <div className="lp-hero-copy">
+          <div className="lp-kicker">{t('landing.appKicker')}</div>
+          <h1>{t('landing.appTitle')}</h1>
+          <p className="text-muted lp-lead">{t('landing.appLead')}</p>
+          <div className="lp-stores">
+            <span className="lp-store">App Store</span>
+            <span className="lp-store">Google Play</span>
+            <span className="text-muted" style={{ fontSize: 13 }}>
+              {t('landing.storesSoon')}
+            </span>
+          </div>
         </div>
-
-        <h1 style={{ fontSize: 'clamp(34px, 5vw, 52px)', margin: '0 0 14px', maxWidth: '13ch' }}>{t('landing.title')}</h1>
-        <p className="text-muted" style={{ fontSize: 16, maxWidth: '46ch', margin: '0 0 32px' }}>
-          {t('landing.lead')}
-        </p>
-
-        <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {[t('landing.point1'), t('landing.point2'), t('landing.point3')].map((line) => (
-            <li key={line} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}>
-              <Storefront weight="fill" style={{ color: 'var(--color-accent)', fontSize: 16, flexShrink: 0 }} />
-              {line}
-            </li>
-          ))}
-        </ul>
+        <div className="lp-phones">
+          <PhoneMockup src="/screens/app-home.jpg" alt={t('landing.shotHome')} className="phone-back" />
+          <PhoneMockup src="/screens/app-cart.jpg" alt={t('landing.shotCart')} className="phone-front" />
+        </div>
       </section>
 
-      <section className="lp-panel">
-        <div className="lp-card">
-          <div className="text-muted" style={{ fontSize: 12, letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 8 }}>
-            {t('landing.kicker')}
+      <section className="lp-features">
+        {features.map(({ icon: Icon, title, text }) => (
+          <div key={title} className="lp-feature">
+            <span className="lp-feature-icon">
+              <Icon weight="fill" />
+            </span>
+            <h3>{title}</h3>
+            <p className="text-muted">{text}</p>
           </div>
-          <h2 style={{ fontSize: 26, margin: '0 0 6px' }}>{t('landing.heading')}</h2>
+        ))}
+      </section>
+
+      <section className="lp-staff" id="sign-in">
+        <div className="lp-staff-copy">
+          <div className="lp-kicker">{t('landing.kicker')}</div>
+          <h2>{t('landing.title')}</h2>
+          <p className="text-muted" style={{ maxWidth: '46ch' }}>
+            {t('landing.lead')}
+          </p>
+          <ul className="lp-points">
+            {[t('landing.point1'), t('landing.point2'), t('landing.point3')].map((line) => (
+              <li key={line}>
+                <Storefront weight="fill" />
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="lp-card">
+          <h3 style={{ margin: '0 0 6px' }}>{t('landing.heading')}</h3>
           <p className="text-muted" style={{ fontSize: 14, margin: '0 0 22px' }}>
             {t('landing.subtitle')}
           </p>
@@ -76,7 +119,6 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
                 <input
                   className="input"
                   type="tel"
-                  autoFocus
                   autoComplete="username"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -117,6 +159,12 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
           </div>
         </div>
       </section>
-    </main>
+
+      <footer className="lp-footer">
+        <span className="text-muted">© {new Date().getFullYear()} Robusta</span>
+        <a href="/privacy">{t('privacy.link')}</a>
+        <a href="/owner">{t('landing.footerOwner')}</a>
+      </footer>
+    </div>
   );
 }
