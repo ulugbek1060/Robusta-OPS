@@ -14,7 +14,7 @@ import { cartView } from './appCart.controller.js';
 import { publishOrder } from '../lib/orderEvents.js';
 import { nextTicketId } from '../lib/ticketIds.js';
 import { withExpiry } from '../lib/orderAcceptance.js';
-import { round2 } from '../lib/money.js';
+import { roundSum } from '../lib/money.js';
 import { oneOf } from '../lib/parse.js';
 import { HOUR_MS } from '../lib/time.js';
 
@@ -40,7 +40,7 @@ function orderView(order: OrderDoc, branchName: string | null) {
     branchId: o.branchId,
     branchName,
     status: o.status,
-    lines: o.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price, lineTotal: round2(l.price * l.qty) })),
+    lines: o.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price, lineTotal: roundSum(l.price * l.qty) })),
     total: o.total,
     note: o.note,
     placedAt: o.placedAt,

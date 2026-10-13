@@ -3,7 +3,7 @@ import { Branch } from '../models/Branch.js';
 import { Cart, GUEST_CART_TTL_MS, type CartDoc } from '../models/Cart.js';
 import { MenuItem } from '../models/MenuItem.js';
 import type { Shopper } from '../middleware/customerSession.js';
-import { round2 } from '../lib/money.js';
+import { roundSum } from '../lib/money.js';
 
 const MAX_LINES = 50;
 const MAX_QTY = 99;
@@ -73,7 +73,7 @@ export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null)
         name: item.name,
         price: item.price,
         qty: line.qty,
-        lineTotal: round2(item.price * line.qty),
+        lineTotal: roundSum(item.price * line.qty),
         imageUrl: item.imageUrl,
       });
     }
@@ -82,7 +82,7 @@ export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null)
     branchId,
     branch: await activeBranch(branchId),
     lines,
-    total: round2(lines.reduce((a, l) => a + l.lineTotal, 0)),
+    total: roundSum(lines.reduce((a, l) => a + l.lineTotal, 0)),
     removed,
   };
 }

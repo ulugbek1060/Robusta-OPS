@@ -17,28 +17,52 @@ const branchesData = [
  * One chain-wide menu, served by every branch — with the coffee detail the
  * owner's Menu screen captures.
  */
-const menuData = [
-  { id: 'espresso', name: 'Espresso', category: 'Coffee' as const, price: 3.0, description: 'Double shot, pulled to order.', roast: 'Dark', origin: 'Brazil, Cerrado', caffeineMg: 128, calories: 5, prepMinutes: 2,
-    ingredients: [{ name: 'Espresso beans', amount: '18 g' }, { name: 'Filtered water', amount: '36 ml' }] },
-  { id: 'iced-cortado', name: 'Iced Cortado', category: 'Coffee' as const, price: 4.75, description: 'Equal parts espresso and steamed milk, over ice.', roast: 'Medium', origin: 'Colombia, Huila', caffeineMg: 130, calories: 90, prepMinutes: 3,
-    ingredients: [{ name: 'Espresso', amount: '2 shots' }, { name: 'Whole milk', amount: '60 ml' }, { name: 'Ice', amount: '5 cubes' }] },
-  { id: 'vanilla-flat-white', name: 'Vanilla Flat White', category: 'Coffee' as const, price: 5.85, description: 'Ristretto shots, silky micro-foam, house vanilla.', roast: 'Medium', origin: 'Guatemala, Antigua', caffeineMg: 145, calories: 170, prepMinutes: 4,
-    ingredients: [{ name: 'Ristretto', amount: '2 shots' }, { name: 'Whole milk', amount: '160 ml' }, { name: 'House vanilla syrup', amount: '10 ml' }] },
-  { id: 'honey-oat-latte', name: 'Honey Oat Latte', category: 'Coffee' as const, price: 5.5, description: 'Oat milk, wildflower honey, double espresso.', roast: 'Medium', origin: 'Ethiopia, Sidamo', caffeineMg: 150, calories: 220, prepMinutes: 4,
-    ingredients: [{ name: 'Espresso', amount: '2 shots' }, { name: 'Oat milk', amount: '180 ml' }, { name: 'Wildflower honey', amount: '15 g' }] },
-  { id: 'nitro-cold-brew', name: 'Nitro Cold Brew', category: 'Coffee' as const, price: 4.5, description: 'Nitrogen-infused, 18-hour steep.', roast: 'Dark', origin: 'Kenya, Nyeri', caffeineMg: 280, calories: 10, prepMinutes: 1,
-    ingredients: [{ name: 'Cold brew concentrate', amount: '200 ml' }, { name: 'Nitrogen', amount: 'to pour' }] },
-  { id: 'espresso-tonic', name: 'Espresso Tonic', category: 'Coffee' as const, price: 5.25, description: 'Espresso over tonic water and citrus.', roast: 'Light', origin: 'Ethiopia, Yirgacheffe', caffeineMg: 128, calories: 80, prepMinutes: 3,
-    ingredients: [{ name: 'Espresso', amount: '2 shots' }, { name: 'Tonic water', amount: '150 ml' }, { name: 'Orange peel', amount: '1 twist' }] },
-  { id: 'matcha-cloud', name: 'Matcha Cloud', category: 'Tea' as const, price: 6.0, description: 'Ceremonial matcha, whipped oat foam.', origin: 'Japan, Uji', caffeineMg: 70, calories: 190, prepMinutes: 4,
-    ingredients: [{ name: 'Ceremonial matcha', amount: '4 g' }, { name: 'Oat milk', amount: '150 ml' }, { name: 'Cane sugar', amount: '8 g' }] },
-  { id: 'cardamom-bun', name: 'Cardamom Bun', category: 'Pastry' as const, price: 3.5, description: 'Laminated dough, cardamom sugar.', calories: 320, prepMinutes: 1,
-    ingredients: [{ name: 'Laminated dough', amount: '1 piece' }, { name: 'Ground cardamom', amount: '2 g' }, { name: 'Pearl sugar', amount: '5 g' }] },
-  { id: 'almond-croissant', name: 'Almond Croissant', category: 'Pastry' as const, price: 4.25, description: 'Twice-baked, almond cream filling.', calories: 410, prepMinutes: 1,
-    ingredients: [{ name: 'Croissant', amount: '1' }, { name: 'Almond cream', amount: '40 g' }, { name: 'Flaked almonds', amount: '8 g' }] },
-  { id: 'avocado-toast', name: 'Avocado Toast', category: 'Food' as const, price: 8.5, description: 'Sourdough, smashed avocado, chili flake.', calories: 430, prepMinutes: 7,
-    ingredients: [{ name: 'Sourdough', amount: '2 slices' }, { name: 'Avocado', amount: '1' }, { name: 'Chili flakes', amount: 'a pinch' }, { name: 'Lemon', amount: '1/4' }] },
+type MenuSeed = { id: string; name: string; category: 'Coffee' | 'Tea'; price: number; description: string; ingredients: { name: string; amount: string }[] };
+
+/** [name, category, prices by size]. Two prices mean S/L, three mean S/M/L. */
+const menuSource: [string, 'Coffee' | 'Tea', number[]][] = [
+  ['Эспрессо', 'Coffee', [20000]],
+  ['Ристретто', 'Coffee', [20000]],
+  ['Кортадо', 'Coffee', [20000]],
+  ['Американо', 'Coffee', [20000, 23000, 25000]],
+  ['Копучино', 'Coffee', [20000, 25000, 28000]],
+  ['Латте', 'Coffee', [20000, 25000, 28000]],
+  ['Флет Уайт', 'Coffee', [25000]],
+  ['Какао', 'Coffee', [23000, 25000, 30000]],
+  ['Горячий Шоколад', 'Coffee', [20000, 35000]],
+  ['Батч Брю (Филтр)', 'Coffee', [20000, 23000, 25000]],
+  ['Раф (классик)', 'Coffee', [35000, 40000]],
+  ['Раф фисташковый', 'Coffee', [35000, 40000]],
+  ['Раф с халвой', 'Coffee', [35000, 40000]],
+  ['Мокачино', 'Coffee', [30000, 35000]],
+  ['Матча латте', 'Coffee', [30000, 35000]],
+  ['Черный-зеленый', 'Tea', [15000, 20000]],
+  ['С лимоном', 'Tea', [20000, 22000]],
+  ['Брусника Каркаде', 'Tea', [25000]],
+  ['Имбир лимон', 'Tea', [25000]],
+  ['Смородина Чабрец', 'Tea', [25000]],
+  ['Смородина малина', 'Tea', [25000]],
+  ['Манго маракуя', 'Tea', [25000]],
+  ['Облепиха апельсин', 'Tea', [25000]],
+  ['Клюква апельсин', 'Tea', [25000]],
+  ['Глитвейн', 'Tea', [25000]],
 ];
+
+const SIZE_LABELS: Record<number, string[]> = { 2: ['S', 'L'], 3: ['S', 'M', 'L'] };
+
+export const menuData: MenuSeed[] = menuSource.flatMap(([name, category, prices], i) =>
+  prices.map((price, j) => {
+    const size = prices.length > 1 ? SIZE_LABELS[prices.length][j] : '';
+    return {
+      id: `item-${i + 1}${size ? `-${size.toLowerCase()}` : ''}`,
+      name: size ? `${name} (${size})` : name,
+      category,
+      price,
+      description: '',
+      ingredients: [],
+    };
+  })
+);
 
 /** Staff sign in with the phone number, so every one of these is unique. */
 const workersData = [
@@ -65,7 +89,7 @@ function pick<T>(arr: readonly T[]): T {
 }
 
 function money(n: number): number {
-  return Math.round(n * 100) / 100;
+  return Math.round(n);
 }
 
 type SeedCustomer = { id: string; branchId: string; name: string; phone: string; email: string; loyaltyPoints: number };
@@ -238,7 +262,9 @@ async function seed() {
   await mongoose.disconnect();
 }
 
-seed().catch((err) => {
-  console.error('[seed] failed', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()!)) {
+  seed().catch((err) => {
+    console.error('[seed] failed', err);
+    process.exit(1);
+  });
+}

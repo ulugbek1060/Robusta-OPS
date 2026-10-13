@@ -15,7 +15,7 @@ export type CancelReason = (typeof CANCEL_REASONS)[number];
 export const CHANNELS = ['app', 'kiosk', 'counter'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
-/** 1 point per whole currency unit spent, credited when a ticket completes. */
+/** 1 point per 1 000 sum spent, credited when a ticket completes. */
 export function pointsForTotal(total: number): number {
-  return Math.floor(total);
+  return Math.floor(total / 1000);
 }

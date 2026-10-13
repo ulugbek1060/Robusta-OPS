@@ -10,7 +10,7 @@ import { notifyOrderStatus } from '../lib/push.js';
 import { publishOrder } from '../lib/orderEvents.js';
 import { nextTicketId } from '../lib/ticketIds.js';
 import { afterRejected, isExpired } from '../lib/orderAcceptance.js';
-import { round2 } from '../lib/money.js';
+import { roundSum } from '../lib/money.js';
 import { oneOf } from '../lib/parse.js';
 import { DAY_MS, daysBeforeNow } from '../lib/time.js';
 
@@ -109,7 +109,7 @@ export async function createOrder(req: Request, res: Response) {
     return;
   }
 
-  const total = round2(lines.reduce((a, l) => a + l.price * l.qty, 0));
+  const total = roundSum(lines.reduce((a, l) => a + l.price * l.qty, 0));
 
   const customer = customerPhone ? await findOrCreateCustomer(branchId, customerName, customerPhone) : null;
 
