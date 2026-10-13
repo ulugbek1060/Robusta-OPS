@@ -4,6 +4,7 @@ import { useOwner } from './OwnerContext';
 import { useUi } from '../../state/UiContext';
 import { MENU_CATEGORIES, ROAST_LEVELS, type Ingredient, type MenuItem, type RoastLevel } from '../../types/menuItem';
 import { errorMessage } from '../../lib/http';
+import { useT } from '../../i18n/I18nContext';
 
 function numText(v: number | null | undefined): string {
   return typeof v === 'number' ? String(v) : '';
@@ -26,6 +27,7 @@ function withBlankRow(rows: Ingredient[]): Ingredient[] {
 export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
   const { createMenuItem, updateMenuItem, uploadMenuImage, removeMenuImage } = useOwner();
   const { flash } = useUi();
+  const { t } = useT();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
@@ -67,7 +69,7 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
-      setError('That image is over 2MB. Choose a smaller one.');
+      setError(t('menuForm.tooBig'));
       return;
     }
     setError('');
@@ -82,7 +84,7 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
     if (item && savedImage) {
       await removeMenuImage(item.id);
       setSavedImage('');
-      flash('Photo removed');
+      flash(t('menuForm.photoRemoved'));
     }
   };
 
@@ -92,7 +94,7 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
     e.preventDefault();
     const price = Number(form.price);
     if (!form.name.trim() || !Number.isFinite(price) || price <= 0) {
-      setError('Name and a price greater than zero are required.');
+      setError(t('menuForm.required'));
       return;
     }
     setSaving(true);
@@ -116,10 +118,10 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
       const saved = item ? await updateMenuItem(item.id, payload) : await createMenuItem(payload);
       if (pending) await uploadMenuImage(saved.id, pending);
 
-      flash(item ? `${payload.name} updated everywhere` : `${payload.name} added to every branch`);
+      flash(item ? t('menuForm.updatedEverywhere', { name: payload.name }) : t('menuForm.addedEverywhere', { name: payload.name }));
       onClose();
     } catch (err) {
-      setError(errorMessage(err, 'Could not save the item.'));
+      setError(errorMessage(err, t('menuForm.saveFailed')));
     } finally {
       setSaving(false);
     }
@@ -131,7 +133,7 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
     <div className="dialog-backdrop" onClick={onClose}>
       <form className="dialog" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <div style={{ display: 'flex', alignItems: 'baseline' }}>
-          <h3 style={{ fontSize: 18, margin: 0 }}>{item ? `Edit ${item.name}` : 'New menu item'}</h3>
+          <h3 style={{ fontSize: 18, margin: 0 }}>{item ? t('common.editNamed', { name: item.name }) : t('common.newMenuItem')}</h3>
           <button className="btn btn-ghost btn-icon" type="button" onClick={onClose} style={{ marginLeft: 'auto' }}>
             <X />
           </button>
@@ -161,51 +163,52 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseFile} style={{ display: 'none' }} />
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn btn-secondary" type="button" onClick={() => fileInput.current?.click()}>
-                {shown ? 'Replace photo' : 'Choose photo'}
+                {shown ? t('menuForm.replacePhoto') : t('menuForm.choosePhoto')}
               </button>
               {shown && (
                 <button className="btn btn-ghost" type="button" onClick={clearPhoto}>
-                  Remove
+                  {t('common.remove')}
                 </button>
               )}
             </div>
             <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
-              JPG, PNG or WebP, up to 2MB.{!item && pending ? ' Uploaded once the item is saved.' : ''}
+              {t('menuForm.photoHint')}
+              {!item && pending ? ` ${t('menuForm.photoLater')}` : ''}
             </div>
           </div>
         </div>
 
         <div className="field">
-          <label>Name</label>
+          <label>{t('field.itemName')}</label>
           <input className="input" autoFocus value={form.name} onChange={text('name')} placeholder="Honey Oat Latte" />
         </div>
 
         <div className="ow-form-row">
           <div className="field">
-            <label>Category</label>
+            <label>{t('field.category')}</label>
             <select className="input" value={form.category} onChange={(e) => set('category', e.target.value as MenuItem['category'])}>
               {MENU_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {t(`category.${c}`)}
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>Price, USD</label>
-            <input className="input" type="number" step="0.01" min="0" value={form.price} onChange={text('price')} placeholder="5.50" />
+            <label>{t('field.price')}</label>
+            <input className="input" type="number" step="500" min="0" value={form.price} onChange={text('price')} placeholder="25000" />
           </div>
         </div>
 
         <div className="field">
-          <label>Description</label>
-          <textarea className="input" value={form.description} onChange={text('description')} placeholder="What's in it" />
+          <label>{t('field.description')}</label>
+          <textarea className="input" value={form.description} onChange={text('description')} placeholder={t('menuForm.descPlaceholder')} />
         </div>
 
         {/* ingredients — one row per line, add as many as needed */}
         <div>
           <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 6 }}>
-            Ingredients
+            {t('menuForm.ingredients')}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {rows.map((row, i) => (
@@ -214,14 +217,14 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
                   className="input"
                   value={row.name}
                   onChange={(e) => setRow(i, { name: e.target.value })}
-                  placeholder={i === 0 ? 'Oat milk' : 'Ingredient'}
+                  placeholder={i === 0 ? t('menuForm.ingPlaceholder') : t('menuForm.ingredient')}
                 />
                 <input className="input" value={row.amount} onChange={(e) => setRow(i, { amount: e.target.value })} placeholder="180 ml" />
                 <button
                   className="btn btn-ghost btn-icon"
                   type="button"
                   onClick={() => dropRow(i)}
-                  title="Remove this ingredient"
+                  title={t('menuForm.removeIngredient')}
                   disabled={rows.length === 1}
                 >
                   <TrashSimple />
@@ -230,60 +233,60 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
             ))}
           </div>
           <button className="btn btn-ghost" type="button" onClick={addRow} style={{ gap: 5, marginTop: 6, padding: '0 4px' }}>
-            <Plus /> Add ingredient
+            <Plus /> {t('menuForm.addIngredient')}
           </button>
         </div>
 
         <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: 4 }}>
-          Coffee detail — optional
+          {t('menuForm.coffeeDetail')}
         </div>
 
         <div className="ow-form-row">
           <div className="field">
-            <label>Roast</label>
+            <label>{t('field.roast')}</label>
             <select className="input" value={form.roast} onChange={(e) => set('roast', e.target.value as RoastLevel | '')} disabled={!isDrink}>
-              <option value="">{isDrink ? 'Not set' : 'Not applicable'}</option>
+              <option value="">{isDrink ? t('menuForm.notSet') : t('menuForm.notApplicable')}</option>
               {ROAST_LEVELS.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {t(`roast.${r}`)}
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>Origin</label>
+            <label>{t('field.origin')}</label>
             <input className="input" value={form.origin} onChange={text('origin')} placeholder="Ethiopia, Yirgacheffe" />
           </div>
         </div>
 
         <div className="ow-form-row-3">
           <div className="field">
-            <label>Caffeine, mg</label>
+            <label>{t('menuForm.caffeineMg')}</label>
             <input className="input" type="number" min="0" value={form.caffeineMg} onChange={text('caffeineMg')} placeholder="128" />
           </div>
           <div className="field">
-            <label>Calories</label>
+            <label>{t('field.calories')}</label>
             <input className="input" type="number" min="0" value={form.calories} onChange={text('calories')} placeholder="220" />
           </div>
           <div className="field">
-            <label>Prep, min</label>
+            <label>{t('menuForm.prepMin')}</label>
             <input className="input" type="number" min="0" value={form.prepMinutes} onChange={text('prepMinutes')} placeholder="4" />
           </div>
         </div>
 
         <label className="radio">
           <input type="checkbox" checked={form.available} onChange={(e) => set('available', e.target.checked)} />
-          Available at every branch
+          {t('menuForm.availableEverywhere')}
         </label>
 
         {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
           <button className="btn btn-secondary" type="button" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button className="btn btn-primary" type="submit" disabled={saving}>
-            {saving ? 'Saving…' : item ? 'Save changes' : 'Add item'}
+            {saving ? t('common.saving') : item ? t('common.save') : t('common.addItem')}
           </button>
         </div>
       </form>

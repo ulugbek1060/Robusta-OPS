@@ -20,6 +20,7 @@ import {
 import { CUSTOMER_TOKEN_TTL_SECONDS, newGuestId, readGuestId, signCustomerToken, signGuestToken } from '../middleware/customerSession.js';
 import { profileView } from './appProfile.controller.js';
 import { HOUR_MS } from '../lib/time.js';
+import { otpSmsText } from '../lib/i18n.js';
 
 // Per client address, on top of the per-phone limits below: one device
 // sweeping through many phone numbers is stopped here.
@@ -128,7 +129,7 @@ export async function requestOtp(req: Request, res: Response) {
   );
 
   try {
-    await sms.send(phone, `Robusta: your code is ${code}. It expires in ${OTP_TTL_SECONDS / 60} minutes.`);
+    await sms.send(phone, otpSmsText(req.lang, code, OTP_TTL_SECONDS / 60));
   } catch (err) {
     // The send stays counted against the limits, so a failing gateway cannot
     // be used to hammer the endpoint.

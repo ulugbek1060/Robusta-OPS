@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { PushDevice } from '../models/PushDevice.js';
 import { CUSTOMER_TOKEN_TTL_SECONDS, type Shopper } from '../middleware/customerSession.js';
+import { parseLang } from '../lib/i18n.js';
 
 const PLATFORMS = ['android', 'ios'] as const;
 // Old devices beyond this are dropped, so one account cannot pile up tokens.
@@ -12,12 +13,14 @@ function readDeviceId(value: unknown): string | null {
 
 /**
  * Saves this device's FCM token for whoever holds the bearer token. Called at
- * launch, after sign-in or sign-out, and whenever Firebase rotates the token.
- * Safe to repeat: the device's previous token and owner are overwritten.
+ * launch, after sign-in or sign-out, whenever Firebase rotates the token, and
+ * when the user switches the app's language — `lang` (or, without it, the
+ * request's Accept-Language) is the language this device's pushes are sent in.
+ * Safe to repeat: the device's previous token, owner and language are overwritten.
  */
 export async function registerPushToken(req: Request, res: Response) {
   const shopper = req.shopper as Shopper;
-  const body = (req.body ?? {}) as { deviceId?: unknown; token?: unknown; platform?: unknown };
+  const body = (req.body ?? {}) as { deviceId?: unknown; token?: unknown; platform?: unknown; lang?: unknown };
 
   const deviceId = readDeviceId(body.deviceId);
   const token = typeof body.token === 'string' ? body.token.trim() : '';
@@ -26,12 +29,17 @@ export async function registerPushToken(req: Request, res: Response) {
     res.status(400).json({ error: 'Send deviceId, token and platform ("android" or "ios").' });
     return;
   }
+  const lang = body.lang === undefined ? req.lang : parseLang(body.lang);
+  if (!lang) {
+    res.status(400).json({ error: 'lang must be "uz", "ru" or "en".' });
+    return;
+  }
 
   const now = new Date();
   // A token belongs to one device. If the app was reinstalled under a new
   // device id, the old row would otherwise get the same notifications twice.
   await PushDevice.deleteMany({ token, deviceId: { $ne: deviceId } });
-  const fields = { token, platform, ownerKind: shopper.kind, ownerId: shopper.id, updatedAt: now };
+  const fields = { token, platform, lang, ownerKind: shopper.kind, ownerId: shopper.id, updatedAt: now };
   await PushDevice.updateOne(
     { deviceId },
     shopper.kind === 'guest'

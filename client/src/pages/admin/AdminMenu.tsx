@@ -3,13 +3,15 @@ import { PencilSimple, Plus, TrashSimple } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { api } from '../../lib/api';
-import { usd } from '../../lib/format';
+import { sum } from '../../lib/format';
 import type { MenuItem } from '../../types/menuItem';
 import MenuItemFormDialog from './MenuItemFormDialog';
+import { useT } from '../../i18n/I18nContext';
 
 export default function AdminMenu() {
   const { menu, refreshMenu, q, setQ } = useAdmin();
   const { flash } = useUi();
+  const { t } = useT();
   const [dialogItem, setDialogItem] = useState<MenuItem | null | 'new'>(null);
 
   const query = q.toLowerCase().trim();
@@ -23,16 +25,16 @@ export default function AdminMenu() {
   const remove = async (item: MenuItem) => {
     await api.deleteMenuItem(item.id);
     await refreshMenu();
-    flash(`${item.name} removed from the menu`);
+    flash(t('menu.removed', { name: item.name }));
   };
 
   return (
     <div>
       <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
-        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search menu" style={{ width: 'auto', minWidth: 240 }} />
+        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('menu.search')} style={{ width: 'auto', minWidth: 240 }} />
         <button className="btn btn-primary" style={{ marginLeft: 'auto', gap: 7 }} onClick={() => setDialogItem('new')}>
           <Plus />
-          New item
+          {t('common.newItem')}
         </button>
       </div>
 
@@ -40,10 +42,10 @@ export default function AdminMenu() {
         <table className="table" style={{ minWidth: 680 }}>
           <thead>
             <tr>
-              <th>Item</th>
-              <th>Category</th>
-              <th>Price</th>
-              <th>Available</th>
+              <th>{t('col.item')}</th>
+              <th>{t('col.category')}</th>
+              <th>{t('col.price')}</th>
+              <th>{t('col.available')}</th>
               <th></th>
             </tr>
           </thead>
@@ -57,20 +59,20 @@ export default function AdminMenu() {
                   </div>
                 </td>
                 <td>
-                  <span className="tag tag-neutral">{item.category}</span>
+                  <span className="tag tag-neutral">{t(`category.${item.category}`)}</span>
                 </td>
-                <td style={{ fontSize: 14 }}>{usd(item.price)}</td>
+                <td style={{ fontSize: 14 }}>{sum(item.price)}</td>
                 <td>
                   <button className={`tag ${item.available ? 'tag-teal' : 'tag-danger'}`} style={{ cursor: 'pointer', border: 0 }} onClick={() => toggleAvailable(item)}>
-                    {item.available ? 'Available' : 'Unavailable'}
+                    {item.available ? t('common.available') : t('common.unavailable')}
                   </button>
                 </td>
                 <td>
                   <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
-                    <button className="btn btn-ghost btn-icon" onClick={() => setDialogItem(item)} title="Edit">
+                    <button className="btn btn-ghost btn-icon" onClick={() => setDialogItem(item)} title={t('common.edit')}>
                       <PencilSimple />
                     </button>
-                    <button className="btn btn-ghost btn-icon" onClick={() => remove(item)} title="Remove">
+                    <button className="btn btn-ghost btn-icon" onClick={() => remove(item)} title={t('common.remove')}>
                       <TrashSimple />
                     </button>
                   </div>
@@ -81,7 +83,7 @@ export default function AdminMenu() {
         </table>
         {rows.length === 0 && (
           <div className="text-muted" style={{ padding: 40, textAlign: 'center', fontSize: 14 }}>
-            No menu items match that search.
+            {t('menu.empty')}
           </div>
         )}
       </div>

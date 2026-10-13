@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { X, PencilSimple, TrashSimple, Image as ImageIcon, Storefront } from '@phosphor-icons/react';
 import { useOwner } from './OwnerContext';
 import { useUi } from '../../state/UiContext';
-import { usd } from '../../lib/format';
+import { sum } from '../../lib/format';
 import type { MenuItem } from '../../types/menuItem';
+import { useT } from '../../i18n/I18nContext';
 
 function Row({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
@@ -27,6 +28,7 @@ export default function OwnerMenuDetail({
 }) {
   const { branches, updateMenuItem, deleteMenuItem } = useOwner();
   const { flash } = useUi();
+  const { t } = useT();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -42,7 +44,7 @@ export default function OwnerMenuDetail({
   const remove = async () => {
     await deleteMenuItem(item.id);
     setConfirming(false);
-    flash(`${item.name} removed from the menu`);
+    flash(t('menu.removed', { name: item.name }));
     onClose();
   };
 
@@ -53,11 +55,11 @@ export default function OwnerMenuDetail({
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
         <div style={{ minWidth: 0 }}>
           <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase' }}>
-            Menu item
+            {t('menuDetail.kicker')}
           </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 19 }}>{item.name}</div>
         </div>
-        <button className="btn btn-ghost btn-icon" onClick={onClose} style={{ marginLeft: 'auto' }} title="Close">
+        <button className="btn btn-ghost btn-icon" onClick={onClose} style={{ marginLeft: 'auto' }} title={t('common.close')}>
           <X />
         </button>
       </div>
@@ -78,16 +80,16 @@ export default function OwnerMenuDetail({
         ) : (
           <div className="text-muted" style={{ display: 'grid', justifyItems: 'center', gap: 6, fontSize: 12 }}>
             <ImageIcon style={{ fontSize: 26, opacity: 0.5 }} />
-            No photo yet
+            {t('menuDetail.noPhoto')}
           </div>
         )}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-        <span style={{ fontFamily: 'var(--font-heading)', fontSize: 22 }}>{usd(item.price)}</span>
-        <span className="tag tag-neutral">{item.category}</span>
+        <span style={{ fontFamily: 'var(--font-heading)', fontSize: 22 }}>{sum(item.price)}</span>
+        <span className="tag tag-neutral">{t(`category.${item.category}`)}</span>
         <button className={`tag ${item.available ? 'tag-teal' : 'tag-danger'}`} style={{ cursor: 'pointer', border: 0 }} onClick={toggle} disabled={busy}>
-          {item.available ? 'Available' : 'Unavailable'}
+          {item.available ? t('common.available') : t('common.unavailable')}
         </button>
       </div>
 
@@ -95,22 +97,22 @@ export default function OwnerMenuDetail({
         <p style={{ fontSize: 13, margin: '0 0 16px' }}>{item.description}</p>
       )}
 
-      <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 8 }}>Details</div>
+      <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 8 }}>{t('menuDetail.details')}</div>
       <div style={{ display: 'grid', gap: 7, marginBottom: 18 }}>
-        <Row label="Roast" value={item.roast || null} />
-        <Row label="Origin" value={item.origin || null} />
-        <Row label="Caffeine" value={typeof item.caffeineMg === 'number' ? `${item.caffeineMg} mg` : null} />
-        <Row label="Calories" value={typeof item.calories === 'number' ? `${item.calories} kcal` : null} />
-        <Row label="Prep time" value={typeof item.prepMinutes === 'number' ? `${item.prepMinutes} min` : null} />
+        <Row label={t('field.roast')} value={item.roast ? t(`roast.${item.roast}`) : null} />
+        <Row label={t('field.origin')} value={item.origin || null} />
+        <Row label={t('field.caffeine')} value={typeof item.caffeineMg === 'number' ? t('unit.mg', { n: item.caffeineMg }) : null} />
+        <Row label={t('field.calories')} value={typeof item.calories === 'number' ? t('unit.kcal', { n: item.calories }) : null} />
+        <Row label={t('field.prep')} value={typeof item.prepMinutes === 'number' ? t('unit.min', { n: item.prepMinutes }) : null} />
         {!item.roast && !item.origin && item.caffeineMg == null && item.calories == null && item.prepMinutes == null && (
           <div className="text-muted" style={{ fontSize: 13 }}>
-            Nothing recorded yet.
+            {t('menuDetail.nothing')}
           </div>
         )}
       </div>
 
       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 8 }}>
-        Ingredients {ingredients.length > 0 && <span className="text-muted" style={{ fontSize: 13 }}>({ingredients.length})</span>}
+        {t('menuForm.ingredients')} {ingredients.length > 0 && <span className="text-muted" style={{ fontSize: 13 }}>({ingredients.length})</span>}
       </div>
       <div style={{ display: 'grid', gap: 6, marginBottom: 18 }}>
         {ingredients.map((ing, i) => (
@@ -121,7 +123,7 @@ export default function OwnerMenuDetail({
         ))}
         {ingredients.length === 0 && (
           <div className="text-muted" style={{ fontSize: 13 }}>
-            No ingredients listed.
+            {t('menuDetail.noIngredients')}
           </div>
         )}
       </div>
@@ -131,32 +133,31 @@ export default function OwnerMenuDetail({
         style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, marginBottom: 16 }}
       >
         <Storefront style={{ flexShrink: 0 }} />
-        Served at all {branches.length} branch{branches.length === 1 ? '' : 'es'}
+        {t('menuDetail.servedAt', { n: branches.length })}
       </div>
 
       <div style={{ display: 'flex', gap: 8 }}>
         <button className="btn btn-primary" onClick={() => onEdit(item)} style={{ gap: 5 }}>
-          <PencilSimple /> Edit
+          <PencilSimple /> {t('common.edit')}
         </button>
         <button className="btn btn-ghost" onClick={() => setConfirming(true)} style={{ gap: 5, marginLeft: 'auto' }}>
-          <TrashSimple /> Remove
+          <TrashSimple /> {t('common.remove')}
         </button>
       </div>
 
       {confirming && (
         <div className="dialog-backdrop" onClick={() => setConfirming(false)}>
           <div className="dialog" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ fontSize: 19, margin: 0 }}>Remove {item.name}?</h3>
+            <h3 style={{ fontSize: 19, margin: 0 }}>{t('common.removeNamed', { name: item.name })}</h3>
             <p className="text-muted" style={{ fontSize: 14, margin: 0 }}>
-              It disappears from the menu at every branch, and its photo is deleted. Tickets that already include it keep their own copy of
-              the name and price, so order history is unaffected.
+              {t('menuDetail.confirmBody')}
             </p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
               <button className="btn btn-secondary" onClick={() => setConfirming(false)}>
-                Cancel
+                {t('common.cancel')}
               </button>
               <button className="btn btn-primary" onClick={remove}>
-                Remove
+                {t('common.remove')}
               </button>
             </div>
           </div>

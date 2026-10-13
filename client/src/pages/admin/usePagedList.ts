@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EMPTY_PAGE, type Page } from '../../lib/paged';
 import { errorMessage } from '../../lib/http';
+import { useT } from '../../i18n/I18nContext';
 
 interface Options {
   /** Debounce before refetching — search boxes fire on every keystroke. */
@@ -19,6 +20,7 @@ export function usePagedList<T>(
   deps: unknown[],
   { debounceMs = 0 }: Options = {}
 ) {
+  const { t } = useT();
   const [data, setData] = useState<Page<T>>(EMPTY_PAGE as Page<T>);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(25);
@@ -39,12 +41,12 @@ export function usePagedList<T>(
       setError('');
     } catch (err) {
       if (id !== requestId.current) return;
-      setError(errorMessage(err, 'Could not load the list.'));
+      setError(errorMessage(err, t('list.loadFailed')));
     } finally {
       if (id === requestId.current) setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, limit, ...deps]);
+  }, [page, limit, t, ...deps]);
 
   useEffect(() => {
     if (!debounceMs) {

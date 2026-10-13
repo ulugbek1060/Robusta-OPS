@@ -3,18 +3,21 @@ import { X } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { api } from '../../lib/api';
-import { CHANNEL_LABEL, orderItemsSummary, STATUS_TAG_CLASS } from '../../lib/adminCalc';
-import { usd } from '../../lib/format';
+import { orderItemsSummary, STATUS_TAG_CLASS } from '../../lib/adminCalc';
+import { sum } from '../../lib/format';
+import { intlLocale } from '../../i18n/lang';
 import type { Order, OrderStatus } from '../../types/order';
 import OrderDetailPanel from './OrderDetailPanel';
 import Pagination from './Pagination';
 import { usePagedList } from './usePagedList';
+import { useT } from '../../i18n/I18nContext';
 
 const STATUSES: OrderStatus[] = ['pending', 'new', 'ready', 'completed', 'cancelled'];
 
 export default function AdminOrderHistory() {
   const { orders, q, setQ, setOrderStatus } = useAdmin();
   const { flash } = useUi();
+  const { t, lang } = useT();
   const [status, setStatus] = useState<OrderStatus | 'All'>('All');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -43,7 +46,7 @@ export default function AdminOrderHistory() {
     setCancellingId(o.id);
     try {
       await setOrderStatus(o.id, 'cancelled');
-      flash(`#${o.id} cancelled`);
+      flash(t('live.cancelled', { id: o.id }));
     } finally {
       setCancellingId(null);
     }
@@ -55,17 +58,17 @@ export default function AdminOrderHistory() {
   };
 
   const totals = [
-    { k: 'Matching tickets', v: paged.totalDocs.toLocaleString('en-US') },
-    { k: 'Revenue on this page', v: usd(rows.filter((o) => o.status === 'completed').reduce((a, o) => a + o.total, 0)) },
-    { k: 'Completed', v: String(rows.filter((o) => o.status === 'completed').length) },
-    { k: 'Cancelled', v: String(rows.filter((o) => o.status === 'cancelled').length) },
+    { k: t('history.matching'), v: paged.totalDocs.toLocaleString(intlLocale(lang)) },
+    { k: t('history.revenuePage'), v: sum(rows.filter((o) => o.status === 'completed').reduce((a, o) => a + o.total, 0)) },
+    { k: t('status.completed'), v: String(rows.filter((o) => o.status === 'completed').length) },
+    { k: t('status.cancelled'), v: String(rows.filter((o) => o.status === 'cancelled').length) },
   ];
 
   return (
     <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ticket, name or phone" style={{ width: 'auto', minWidth: 260 }} />
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('history.search')} style={{ width: 'auto', minWidth: 260 }} />
           {(['All', ...STATUSES] as const).map((s) => {
             const on = status === s;
             return (
@@ -77,13 +80,12 @@ export default function AdminOrderHistory() {
                   fontSize: 13,
                   padding: '7px 13px',
                   borderRadius: 'var(--radius-md)',
-                  textTransform: 'capitalize',
                   background: on ? 'var(--color-accent-100)' : 'var(--color-surface)',
                   color: on ? 'var(--color-accent-400)' : 'color-mix(in srgb, var(--color-text) 70%, transparent)',
                   border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-divider)'}`,
                 }}
               >
-                {s === 'All' ? 'All statuses' : s}
+                {s === 'All' ? t('history.allStatuses') : t(`status.${s}`)}
               </button>
             );
           })}
@@ -91,15 +93,15 @@ export default function AdminOrderHistory() {
 
         <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
           <span className="text-muted" style={{ fontSize: 12 }}>
-            Placed between
+            {t('history.between')}
           </span>
           <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: 'auto' }} />
           <span className="text-muted" style={{ fontSize: 12 }}>
-            and
+            {t('history.and')}
           </span>
           <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: 'auto' }} />
           {(from || to) && (
-            <button className="btn btn-ghost btn-icon" onClick={clearDates} title="Clear date filter">
+            <button className="btn btn-ghost btn-icon" onClick={clearDates} title={t('history.clearDates')}>
               <X />
             </button>
           )}
@@ -109,12 +111,12 @@ export default function AdminOrderHistory() {
           <table className="table" style={{ minWidth: 860 }}>
             <thead>
               <tr>
-                <th>Ticket</th>
-                <th>Customer</th>
-                <th>Channel</th>
-                <th>Items</th>
-                <th>Total</th>
-                <th>Status</th>
+                <th>{t('col.ticket')}</th>
+                <th>{t('col.customer')}</th>
+                <th>{t('col.channel')}</th>
+                <th>{t('col.items')}</th>
+                <th>{t('col.total')}</th>
+                <th>{t('col.status')}</th>
                 <th></th>
               </tr>
             </thead>
@@ -137,19 +139,19 @@ export default function AdminOrderHistory() {
                       </div>
                     </td>
                     <td>
-                      <span className="tag tag-neutral">{CHANNEL_LABEL[o.channel]}</span>
+                      <span className="tag tag-neutral">{t(`channel.${o.channel}`)}</span>
                     </td>
                     <td style={{ fontSize: 13, maxWidth: 220 }}>{orderItemsSummary(o)}</td>
-                    <td style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{usd(o.total)}</td>
+                    <td style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{sum(o.total)}</td>
                     <td>
-                      <span className={`tag ${STATUS_TAG_CLASS[o.status]}`} style={{ textTransform: 'capitalize' }}>
-                        {o.status}
+                      <span className={`tag ${STATUS_TAG_CLASS[o.status]}`}>
+                        {t(`status.${o.status}`)}
                       </span>
                     </td>
                     <td>
                       {canCancel && (
                         <button className="btn btn-ghost" style={{ fontSize: 12 }} onClick={(e) => cancel(o, e)} disabled={cancellingId === o.id}>
-                          {cancellingId === o.id ? 'Cancelling…' : 'Cancel'}
+                          {cancellingId === o.id ? t('history.cancelling') : t('common.cancel')}
                         </button>
                       )}
                     </td>
@@ -160,19 +162,19 @@ export default function AdminOrderHistory() {
           </table>
           {rows.length === 0 && (
             <div className="text-muted" style={{ padding: 40, textAlign: 'center', fontSize: 14 }}>
-              {paged.loading ? 'Loading tickets…' : 'No tickets match that search.'}
+              {paged.loading ? t('history.loading') : t('history.empty')}
             </div>
           )}
-          <Pagination {...paged} onPage={paged.setPage} onLimit={paged.setLimit} noun="tickets" />
+          <Pagination {...paged} onPage={paged.setPage} onLimit={paged.setLimit} />
         </div>
 
         <div style={{ display: 'flex', gap: 26, flexWrap: 'wrap', marginTop: 16, padding: '16px 20px', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)' }}>
-          {totals.map((t) => (
-            <div key={t.k}>
+          {totals.map((total) => (
+            <div key={total.k}>
               <div className="text-muted" style={{ fontSize: 12 }}>
-                {t.k}
+                {total.k}
               </div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: 20 }}>{t.v}</div>
+              <div style={{ fontFamily: 'var(--font-heading)', fontSize: 20 }}>{total.v}</div>
             </div>
           ))}
         </div>

@@ -695,3 +695,43 @@ textarea.input {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Language switcher: UZ · RU · EN */
+.lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  flex-shrink: 0;
+}
+.lang-switch button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 5px 8px;
+  border-radius: calc(var(--radius-md) - 2px);
+  color: color-mix(in srgb, var(--color-text) 60%, transparent);
+}
+.lang-switch button:hover {
+  color: var(--color-text);
+}
+/* In the sidebar it sits above Log out; in the phone top bar, inline with it. */
+.ad-side-foot .lang-switch {
+  align-self: flex-start;
+  margin: 0 0 6px 8px;
+}
+@media (max-width: 1000px) {
+  .ad-side-foot .lang-switch {
+    align-self: center;
+    margin: 0;
+  }
+}
+.lang-switch button.is-active {
+  background: var(--color-surface);
+  color: var(--color-accent-400);
+  box-shadow: var(--shadow-sm);
+}

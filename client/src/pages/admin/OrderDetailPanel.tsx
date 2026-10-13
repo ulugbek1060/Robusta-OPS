@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { X } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
-import { CHANNEL_LABEL, STATUS_TAG_CLASS } from '../../lib/adminCalc';
-import { usd } from '../../lib/format';
+import { STATUS_TAG_CLASS } from '../../lib/adminCalc';
+import { sum } from '../../lib/format';
 import type { Order, OrderStatus } from '../../types/order';
+import type { MsgKey } from '../../i18n/en';
+import { useT } from '../../i18n/I18nContext';
 
-const NEXT_ACTION: Partial<Record<OrderStatus, { label: string; next: OrderStatus }>> = {
-  pending: { label: 'Accept order', next: 'new' },
-  new: { label: 'Mark ready', next: 'ready' },
-  ready: { label: 'Complete', next: 'completed' },
+const NEXT_ACTION: Partial<Record<OrderStatus, { label: MsgKey; next: OrderStatus }>> = {
+  pending: { label: 'action.accept', next: 'new' },
+  new: { label: 'action.markReady', next: 'ready' },
+  ready: { label: 'action.complete', next: 'completed' },
 };
 
 /** `2026-09-29T14:05:…` → `2026-09-29 14:05`. */
@@ -20,13 +22,14 @@ function stamp(iso: string): string {
 export default function OrderDetailPanel({ order, onClose }: { order: Order; onClose: () => void }) {
   const { setOrderStatus } = useAdmin();
   const { flash } = useUi();
+  const { t } = useT();
   const [busy, setBusy] = useState(false);
 
   const act = async (status: OrderStatus) => {
     setBusy(true);
     try {
       await setOrderStatus(order.id, status);
-      flash(`#${order.id} → ${status}`);
+      flash(t('order.flash', { id: order.id, status: t(`status.${status}`) }));
     } finally {
       setBusy(false);
     }
@@ -53,46 +56,46 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 4 }}>
         <div>
           <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase' }}>
-            Ticket
+            {t('order.ticket')}
           </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 19 }}>#{order.id}</div>
         </div>
-        <button className="btn btn-ghost btn-icon" onClick={onClose} style={{ marginLeft: 'auto' }} title="Close">
+        <button className="btn btn-ghost btn-icon" onClick={onClose} style={{ marginLeft: 'auto' }} title={t('common.close')}>
           <X />
         </button>
       </div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 18 }}>
-        <span className={`tag ${STATUS_TAG_CLASS[order.status]}`} style={{ textTransform: 'capitalize' }}>
-          {order.status}
+        <span className={`tag ${STATUS_TAG_CLASS[order.status]}`}>
+          {t(`status.${order.status}`)}
         </span>
-        <span className="tag tag-neutral">{CHANNEL_LABEL[order.channel]}</span>
+        <span className="tag tag-neutral">{t(`channel.${order.channel}`)}</span>
       </div>
 
       <div style={{ display: 'flex', gap: 26, marginBottom: 20 }}>
         <div>
           <div className="text-muted" style={{ fontSize: 12 }}>
-            Customer
+            {t('col.customer')}
           </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15 }}>{order.customerName}</div>
           <div className="text-muted" style={{ fontSize: 12 }}>
-            {order.customerPhone || 'No phone on file'}
+            {order.customerPhone || t('order.noPhone')}
           </div>
         </div>
       </div>
 
-      <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 10 }}>Items</div>
+      <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 10 }}>{t('order.items')}</div>
       <div style={{ display: 'grid', gap: 8, marginBottom: 16 }}>
         {order.lines.map((l) => (
           <div key={l.menuItemId} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
             <span>
               {l.qty > 1 ? `${l.name} × ${l.qty}` : l.name}
             </span>
-            <span className="text-muted">{usd(l.price * l.qty)}</span>
+            <span className="text-muted">{sum(l.price * l.qty)}</span>
           </div>
         ))}
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, fontFamily: 'var(--font-heading)', paddingTop: 8, borderTop: '1px solid var(--color-divider)' }}>
-          <span>Total</span>
-          <span>{usd(order.total)}</span>
+          <span>{t('common.total')}</span>
+          <span>{sum(order.total)}</span>
         </div>
       </div>
 
@@ -103,21 +106,21 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
       )}
 
       <div className="text-muted" style={{ fontSize: 12, marginBottom: 16 }}>
-        Placed {stamp(order.placedAt)}
-        {order.readyAt && <> · Ready {stamp(order.readyAt)}</>}
-        {order.completedAt && <> · Completed {stamp(order.completedAt)}</>}
+        {t('order.placed', { at: stamp(order.placedAt) })}
+        {order.readyAt && <> · {t('order.ready', { at: stamp(order.readyAt) })}</>}
+        {order.completedAt && <> · {t('order.completed', { at: stamp(order.completedAt) })}</>}
       </div>
 
       {(next || canCancel) && (
         <div style={{ display: 'flex', gap: 8 }}>
           {next && (
             <button className="btn btn-primary" onClick={() => act(next.next)} disabled={busy}>
-              {next.label}
+              {t(next.label)}
             </button>
           )}
           {canCancel && (
             <button className="btn btn-ghost" onClick={() => act('cancelled')} disabled={busy}>
-              Cancel ticket
+              {t('action.cancelTicket')}
             </button>
           )}
         </div>

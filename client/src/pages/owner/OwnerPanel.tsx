@@ -7,24 +7,28 @@ import OwnerWorkers from './OwnerWorkers';
 import OwnerMenu from './OwnerMenu';
 import type { Branch } from '../../types/branch';
 import { BrandMark } from '../../components/BrandMark';
+import { LanguageSwitcher } from '../../components/LanguageSwitcher';
+import { useT } from '../../i18n/I18nContext';
+import type { MsgKey } from '../../i18n/en';
 
 type Tab = 'overview' | 'branches' | 'menu' | 'workers';
 
-const TABS: { key: Tab; label: string; Icon: ComponentType<{ style?: React.CSSProperties }> }[] = [
-  { key: 'overview', label: 'Overview', Icon: ChartPieSlice },
-  { key: 'branches', label: 'Branches', Icon: Storefront },
-  { key: 'menu', label: 'Menu', Icon: ForkKnife },
-  { key: 'workers', label: 'Workers', Icon: UsersThree },
+const TABS: { key: Tab; label: MsgKey; Icon: ComponentType<{ style?: React.CSSProperties }> }[] = [
+  { key: 'overview', label: 'nav.overview', Icon: ChartPieSlice },
+  { key: 'branches', label: 'nav.branches', Icon: Storefront },
+  { key: 'menu', label: 'nav.menu', Icon: ForkKnife },
+  { key: 'workers', label: 'nav.workers', Icon: UsersThree },
 ];
 
-const PAGE_META: Record<Tab, { kicker: string; title: string; subtitle: string }> = {
-  overview: { kicker: 'Owner', title: 'All branches', subtitle: 'How every filial is trading, side by side' },
-  branches: { kicker: 'Network', title: 'Branches', subtitle: 'Open a filial, edit its hours and location, or close it down' },
-  menu: { kicker: 'Catalog', title: 'Menu', subtitle: 'One menu, served at every branch' },
-  workers: { kicker: 'Staff', title: 'Workers', subtitle: 'Who works where, and what they sign in with' },
+const PAGE_META: Record<Tab, { kicker: MsgKey; title: MsgKey; subtitle: MsgKey }> = {
+  overview: { kicker: 'page.overview.kicker', title: 'page.overview.title', subtitle: 'page.overview.subtitle' },
+  branches: { kicker: 'page.branches.kicker', title: 'nav.branches', subtitle: 'page.branches.subtitle' },
+  menu: { kicker: 'page.menu.kicker', title: 'nav.menu', subtitle: 'page.ownerMenu.subtitle' },
+  workers: { kicker: 'page.workers.kicker', title: 'nav.workers', subtitle: 'page.workers.subtitle' },
 };
 
 export default function OwnerPanel({ onLogout, onOpenBranch }: { onLogout: () => void; onOpenBranch: (b: Branch) => void }) {
+  const { t } = useT();
   const [tab, setTab] = useState<Tab>('overview');
   const { refreshAll, branches, menu } = useOwner();
   const meta = PAGE_META[tab];
@@ -38,17 +42,17 @@ export default function OwnerPanel({ onLogout, onOpenBranch }: { onLogout: () =>
           <BrandMark size={26} />
           <span style={{ fontFamily: 'var(--font-heading)', fontSize: 18, letterSpacing: '-0.02em' }}>Robusta</span>
           <span className="text-muted ad-hide-xs" style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-            Owner
+            {t('brand.owner')}
           </span>
         </div>
 
         <nav className="ad-side-nav">
-          {TABS.map((t) => {
-            const n = count(t.key);
+          {TABS.map((item) => {
+            const n = count(item.key);
             return (
-              <button key={t.key} onClick={() => setTab(t.key)} className={`ad-nav-btn${t.key === tab ? ' is-active' : ''}`}>
-                <t.Icon style={{ fontSize: 16, flexShrink: 0 }} />
-                {t.label}
+              <button key={item.key} onClick={() => setTab(item.key)} className={`ad-nav-btn${item.key === tab ? ' is-active' : ''}`}>
+                <item.Icon style={{ fontSize: 16, flexShrink: 0 }} />
+                {t(item.label)}
                 {n > 0 && <span className="ad-nav-count">{n}</span>}
               </button>
             );
@@ -56,9 +60,10 @@ export default function OwnerPanel({ onLogout, onOpenBranch }: { onLogout: () =>
         </nav>
 
         <div className="ad-side-foot">
+          <LanguageSwitcher />
           <button onClick={onLogout} className="ad-nav-btn">
             <SignOut style={{ flexShrink: 0 }} />
-            <span className="ad-hide-xs">Log out</span>
+            <span className="ad-hide-xs">{t('common.logout')}</span>
           </button>
         </div>
       </aside>
@@ -67,15 +72,15 @@ export default function OwnerPanel({ onLogout, onOpenBranch }: { onLogout: () =>
         <header style={{ display: 'flex', gap: 14, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 24 }}>
           <div>
             <div className="text-muted" style={{ fontSize: 12, letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 5 }}>
-              {meta.kicker}
+              {t(meta.kicker)}
             </div>
-            <h1 style={{ fontSize: 'clamp(22px, 4vw, 30px)', margin: 0, letterSpacing: '-0.025em' }}>{meta.title}</h1>
+            <h1 style={{ fontSize: 'clamp(22px, 4vw, 30px)', margin: 0, letterSpacing: '-0.025em' }}>{t(meta.title)}</h1>
             <div className="text-muted" style={{ fontSize: 13, marginTop: 4 }}>
-              {meta.subtitle}
+              {t(meta.subtitle)}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center' }}>
-            <button className="btn btn-secondary btn-icon" onClick={() => refreshAll()} title="Refresh">
+            <button className="btn btn-secondary btn-icon" onClick={() => refreshAll()} title={t('common.refresh')}>
               <ArrowsClockwise />
             </button>
           </div>

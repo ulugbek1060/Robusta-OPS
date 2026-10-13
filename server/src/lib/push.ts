@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { Branch } from '../models/Branch.js';
 import { PushDevice } from '../models/PushDevice.js';
 import type { OrderDoc } from '../models/Order.js';
+import { DEFAULT_LANG, isLang, statusNoticeText, unknownCafe, type Lang, type StatusNotice } from './i18n.js';
 
 export interface PushMessage {
   title: string;
@@ -87,14 +88,28 @@ function getPushProvider(): PushProvider | null {
   return provider;
 }
 
-/** Sends to every device of one app account or guest, and forgets the tokens FCM rejects. */
-async function pushToOwner(owner: { kind: 'customer' | 'guest'; id: string }, message: PushMessage) {
+/**
+ * Sends to every device of one app account or guest, each in the language that
+ * device registered with, and forgets the tokens FCM rejects.
+ */
+async function pushToOwner(owner: { kind: 'customer' | 'guest'; id: string }, messageIn: (lang: Lang) => PushMessage) {
   const push = getPushProvider();
   if (!push) return;
-  const devices = await PushDevice.find({ ownerKind: owner.kind, ownerId: owner.id }, { token: 1 }).lean();
+  const devices = await PushDevice.find({ ownerKind: owner.kind, ownerId: owner.id }, { token: 1, lang: 1 }).lean();
   if (devices.length === 0) return;
 
-  const { deadTokens } = await push.send([...new Set(devices.map((d) => d.token))], message);
+  const byLang = new Map<Lang, Set<string>>();
+  for (const d of devices) {
+    const lang = isLang(d.lang) ? d.lang : DEFAULT_LANG;
+    if (!byLang.has(lang)) byLang.set(lang, new Set());
+    byLang.get(lang)!.add(d.token);
+  }
+
+  const deadTokens: string[] = [];
+  for (const [lang, tokens] of byLang) {
+    const result = await push.send([...tokens], messageIn(lang));
+    deadTokens.push(...result.deadTokens);
+  }
   if (deadTokens.length > 0) await PushDevice.deleteMany({ token: { $in: deadTokens } });
 }
 
@@ -107,27 +122,22 @@ function ownerOf(order: Pick<OrderDoc, 'appCustomerId' | 'guestId'>) {
 type StatusOrder = Pick<OrderDoc, 'id' | 'branchId' | 'status' | 'cancelReason' | 'appCustomerId' | 'guestId'>;
 
 /**
- * What the customer is told when their ticket reaches `order.status`, or null
- * for a status that needs no notice (`pending`: they have just placed it).
- * `cafe` is the branch name, or "the café" if the branch is gone.
+ * Which notice the customer gets when their ticket reaches `order.status`, or
+ * null for a status that needs none (`pending`: they have just placed it).
+ * The wording, per language, lives in ./i18n.ts.
  */
-function statusText(order: StatusOrder, cafe: string): { title: string; body: string } | null {
-  const ticket = `order #${order.id}`;
+function statusNotice(order: StatusOrder): StatusNotice | null {
   switch (order.status) {
     case 'new':
-      return { title: 'Your order is confirmed', body: `Order #${order.id} was accepted by ${cafe} and is being prepared.` };
+      return 'confirmed';
     case 'ready':
-      return { title: 'Your order is ready', body: `Order #${order.id} is ready for pickup at ${cafe}.` };
+      return 'ready';
     case 'completed':
-      return { title: 'Enjoy your order', body: `Order #${order.id} has been picked up. Thanks for visiting ${cafe}!` };
+      return 'completed';
     case 'cancelled':
-      if (order.cancelReason === 'timeout') {
-        return { title: 'Your order was not accepted', body: `The café didn't respond in time to ${ticket}. Please try your order again.` };
-      }
-      if (order.cancelReason === 'declined') {
-        return { title: 'Your order was declined', body: `The café couldn't accept ${ticket}. Please try again.` };
-      }
-      return { title: 'Your order was cancelled', body: `Order #${order.id} was cancelled by ${cafe}. Sorry for the inconvenience.` };
+      if (order.cancelReason === 'timeout') return 'timeout';
+      if (order.cancelReason === 'declined') return 'declined';
+      return 'cancelled';
     default:
       return null;
   }
@@ -144,14 +154,14 @@ export async function notifyOrderStatus(order: StatusOrder) {
   if (!owner) return;
 
   try {
+    const notice = statusNotice(order);
+    if (!notice) return;
     const branch = await Branch.findOne({ id: order.branchId }, { name: 1 }).lean();
-    const text = statusText(order, branch?.name ?? 'the café');
-    if (!text) return;
-    await pushToOwner(owner, {
-      ...text,
+    await pushToOwner(owner, (lang) => ({
+      ...statusNoticeText(notice, lang, order.id, branch?.name ?? unknownCafe(lang)),
       data: { type: 'order_status', orderId: order.id, status: order.status, cancelReason: order.cancelReason ?? '', branchId: order.branchId },
       tag: `order-${order.id}`,
-    });
+    }));
   } catch (err) {
     console.error(`[push] could not notify order #${order.id}`, err);
   }

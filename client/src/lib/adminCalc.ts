@@ -25,9 +25,3 @@ export const STATUS_TAG_CLASS: Record<OrderStatus, string> = {
   completed: 'tag-neutral',
   cancelled: 'tag-danger',
 };
-
-export const CHANNEL_LABEL: Record<Order['channel'], string> = {
-  app: 'App',
-  kiosk: 'Kiosk',
-  counter: 'Counter',
-};

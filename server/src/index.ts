@@ -11,6 +11,7 @@ import { adminRouter } from './routes/admin.routes.js';
 import { appRouter } from './routes/app.routes.js';
 import { syncTicketCounter } from './lib/ticketIds.js';
 import { startExpirySweep } from './lib/orderAcceptance.js';
+import { localize } from './lib/i18n.js';
 
 async function main() {
   await connectDb();
@@ -21,6 +22,8 @@ async function main() {
   app.use(cors({ origin: env.clientOrigin, credentials: true }));
   app.use(express.json());
   app.use(cookieParser());
+  // Error messages in the caller's language (Accept-Language or ?lang=).
+  app.use(localize);
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 

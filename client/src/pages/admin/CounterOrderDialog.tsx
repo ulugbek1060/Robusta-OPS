@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Minus, Plus, X } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
-import { usd } from '../../lib/format';
+import { sum } from '../../lib/format';
 import { errorMessage } from '../../lib/http';
+import { useT } from '../../i18n/I18nContext';
 
 export default function CounterOrderDialog({ onClose }: { onClose: () => void }) {
   const { menu, createOrder } = useAdmin();
   const { flash } = useUi();
+  const { t } = useT();
 
   const [qtyById, setQtyById] = useState<Record<string, number>>({});
   const [customerName, setCustomerName] = useState('');
@@ -28,7 +30,7 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
 
   const submit = async () => {
     if (lines.length === 0) {
-      setError('Add at least one item.');
+      setError(t('counter.addOne'));
       return;
     }
     setSubmitting(true);
@@ -36,15 +38,15 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
     try {
       const order = await createOrder({
         channel,
-        customerName: customerName.trim() || 'Walk-in',
+        customerName: customerName.trim() || t('counter.walkIn'),
         customerPhone: customerPhone.trim(),
         note: note.trim(),
         lines: lines.map(([menuItemId, qty]) => ({ menuItemId, qty })),
       });
-      flash(`Ticket #${order.id} placed`);
+      flash(t('counter.placed', { id: order.id }));
       onClose();
     } catch (err) {
-      setError(errorMessage(err, 'Could not place the ticket.'));
+      setError(errorMessage(err, t('counter.failed')));
     } finally {
       setSubmitting(false);
     }
@@ -54,7 +56,7 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
     <div className="dialog-backdrop" onClick={onClose}>
       <div className="dialog" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'baseline' }}>
-          <h3 style={{ fontSize: 18, margin: 0 }}>Counter order</h3>
+          <h3 style={{ fontSize: 18, margin: 0 }}>{t('admin.counterOrder')}</h3>
           <button className="btn btn-ghost btn-icon" onClick={onClose} style={{ marginLeft: 'auto' }}>
             <X />
           </button>
@@ -68,7 +70,7 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 14 }}>{item.name}</div>
                   <div className="text-muted" style={{ fontSize: 12 }}>
-                    {usd(item.price)} · {item.category}
+                    {sum(item.price)} · {t(`category.${item.category}`)}
                   </div>
                 </div>
                 <button className="btn btn-secondary btn-icon" onClick={() => bump(item.id, -1)} disabled={qty === 0}>
@@ -81,38 +83,38 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
               </div>
             );
           })}
-          {available.length === 0 && <div className="text-muted" style={{ fontSize: 13, padding: '20px 0' }}>No available items on the menu.</div>}
+          {available.length === 0 && <div className="text-muted" style={{ fontSize: 13, padding: '20px 0' }}>{t('counter.noItems')}</div>}
         </div>
 
         <div className="field">
-          <label>Channel</label>
+          <label>{t('counter.channel')}</label>
           <select className="input" value={channel} onChange={(e) => setChannel(e.target.value as typeof channel)}>
-            <option value="counter">Counter</option>
-            <option value="kiosk">Kiosk</option>
-            <option value="app">App</option>
+            <option value="counter">{t('channel.counter')}</option>
+            <option value="kiosk">{t('channel.kiosk')}</option>
+            <option value="app">{t('channel.app')}</option>
           </select>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div className="field">
-            <label>Customer name (optional)</label>
-            <input className="input" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Walk-in" />
+            <label>{t('counter.customerName')}</label>
+            <input className="input" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder={t('counter.walkIn')} />
           </div>
           <div className="field">
-            <label>Phone (for loyalty)</label>
-            <input className="input" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="Optional" />
+            <label>{t('counter.phone')}</label>
+            <input className="input" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder={t('counter.optional')} />
           </div>
         </div>
         <div className="field">
-          <label>Note</label>
-          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Oat milk, extra hot, etc." />
+          <label>{t('counter.note')}</label>
+          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('counter.notePlaceholder')} />
         </div>
 
         {error && <div style={{ fontSize: 13, color: '#c0392b' }}>{error}</div>}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{usd(total)}</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{sum(total)}</div>
           <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={submit} disabled={submitting}>
-            {submitting ? 'Placing…' : 'Place ticket'}
+            {submitting ? t('counter.placing') : t('counter.place')}
           </button>
         </div>
       </div>

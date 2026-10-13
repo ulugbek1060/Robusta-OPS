@@ -3,6 +3,7 @@ import { ownerApi, type MenuPayload, type OwnerOverview, type WorkerPayload } fr
 import type { Branch } from '../../types/branch';
 import type { MenuItem } from '../../types/menuItem';
 import type { Worker } from '../../types/worker';
+import { useT } from '../../i18n/I18nContext';
 
 interface OwnerContextValue {
   branches: Branch[];
@@ -35,6 +36,7 @@ interface OwnerContextValue {
 const OwnerContext = createContext<OwnerContextValue | null>(null);
 
 export function OwnerProvider({ children }: { children: ReactNode }) {
+  const { t } = useT();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [menu, setMenu] = useState<MenuItem[]>([]);
@@ -80,8 +82,8 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
   }, [refreshAll]);
 
   const branchName = useCallback(
-    (id: string) => branches.find((b) => b.id === id)?.name ?? 'Unassigned',
-    [branches]
+    (id: string) => branches.find((b) => b.id === id)?.name ?? t('workers.unassigned'),
+    [branches, t]
   );
 
   return (

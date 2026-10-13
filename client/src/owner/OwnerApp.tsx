@@ -3,6 +3,7 @@ import { ownerApi } from '../lib/ownerApi';
 import { setActiveBranch } from '../lib/http';
 import { UiProvider } from '../state/UiContext';
 import { Toast } from '../components/Toast';
+import { useT } from '../i18n/I18nContext';
 import OwnerLogin from './OwnerLogin';
 import { OwnerProvider } from '../pages/owner/OwnerContext';
 import OwnerPanel from '../pages/owner/OwnerPanel';
@@ -17,6 +18,7 @@ import type { Branch } from '../types/branch';
  * worker without either disturbing the other.
  */
 export default function OwnerApp() {
+  const { t } = useT();
   const [status, setStatus] = useState<'checking' | 'out' | 'in'>('checking');
   const [session, setSession] = useState<OwnerSession | null>(null);
   /** Set only while the owner is inside one branch's panel. */
@@ -59,7 +61,7 @@ export default function OwnerApp() {
       <div style={{ minHeight: '100vh', background: 'var(--color-bg)', color: 'var(--color-text)' }}>
         {status === 'checking' && (
           <div style={{ padding: '60px 0', textAlign: 'center' }} className="text-muted">
-            Loading…
+            {t('common.loading')}
           </div>
         )}
 

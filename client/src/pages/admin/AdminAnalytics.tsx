@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api, type AnalyticsSummary } from '../../lib/api';
-import { CHANNEL_LABEL } from '../../lib/adminCalc';
-import { usd } from '../../lib/format';
+import { sum } from '../../lib/format';
+import { useT } from '../../i18n/I18nContext';
 
 type RangeDays = 7 | 30 | 90;
 
 export default function AdminAnalytics() {
+  const { t } = useT();
   const [range, setRange] = useState<RangeDays>(30);
   const [data, setData] = useState<AnalyticsSummary | null>(null);
 
@@ -19,7 +20,7 @@ export default function AdminAnalytics() {
     };
   }, [range]);
 
-  if (!data) return <div className="text-muted">Loading…</div>;
+  if (!data) return <div className="text-muted">{t('common.loading')}</div>;
 
   const bMax = Math.max(...data.buckets.map((b) => b.revenue), 1);
   const bucketCount = data.buckets.length;
@@ -34,19 +35,21 @@ export default function AdminAnalytics() {
   const channelMax = Math.max(...Object.values(data.perChannel).map((c) => c.revenue), 1);
 
   const kpis = [
-    { label: `Revenue, ${range} days`, value: usd(data.revenue) },
-    { label: 'Completed tickets', value: String(data.orders) },
-    { label: 'Average ticket', value: usd(data.avgOrder) },
-    { label: 'Units sold', value: String(data.unitsSold) },
+    { label: t('analytics.revenueDays', { n: range }), value: sum(data.revenue) },
+    { label: t('analytics.completed'), value: String(data.orders) },
+    { label: t('analytics.avg'), value: sum(data.avgOrder) },
+    { label: t('analytics.units'), value: String(data.unitsSold) },
   ];
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
         <select className="input" value={range} onChange={(e) => setRange(Number(e.target.value) as RangeDays)} style={{ width: 'auto' }}>
-          <option value={7}>Last 7 days</option>
-          <option value={30}>Last 30 days</option>
-          <option value={90}>Last 90 days</option>
+          {([7, 30, 90] as const).map((d) => (
+            <option key={d} value={d}>
+              {t('analytics.lastDays', { n: d })}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -64,9 +67,9 @@ export default function AdminAnalytics() {
       <div className="ad-two" style={{ marginBottom: 16 }}>
         <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
-            <h3 style={{ fontSize: 17, margin: 0 }}>Revenue, last {range} days</h3>
+            <h3 style={{ fontSize: 17, margin: 0 }}>{t('analytics.revenueLast', { n: range })}</h3>
             <span className="text-muted" style={{ fontSize: 12 }}>
-              {usd(data.revenue)} total
+              {t('analytics.total', { amount: sum(data.revenue) })}
             </span>
           </div>
           <svg viewBox="0 0 720 220" preserveAspectRatio="none" style={{ width: '100%', height: 220, display: 'block' }}>
@@ -78,46 +81,46 @@ export default function AdminAnalytics() {
             ))}
           </svg>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-            {chartTicks.map((t, i) => (
+            {chartTicks.map((tick, i) => (
               <span key={i} className="text-muted" style={{ fontSize: 11 }}>
-                {t}
+                {tick}
               </span>
             ))}
           </div>
         </div>
         <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
-          <h3 style={{ fontSize: 17, margin: '0 0 14px' }}>Top sellers</h3>
+          <h3 style={{ fontSize: 17, margin: '0 0 14px' }}>{t('analytics.topSellers')}</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {data.topItems.map((t) => (
-              <div key={t.name}>
+            {data.topItems.map((item) => (
+              <div key={item.name}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 5 }}>
-                  <span>{t.name}</span>
-                  <span className="text-muted">{usd(t.revenue)}</span>
+                  <span>{item.name}</span>
+                  <span className="text-muted">{sum(item.revenue)}</span>
                 </div>
                 <div style={{ height: 5, borderRadius: 3, background: 'var(--color-neutral-900)' }}>
-                  <div style={{ height: 5, borderRadius: 3, background: 'var(--color-accent)', width: `${Math.round((t.revenue / topMax) * 100)}%` }} />
+                  <div style={{ height: 5, borderRadius: 3, background: 'var(--color-accent)', width: `${Math.round((item.revenue / topMax) * 100)}%` }} />
                 </div>
                 <div className="text-muted" style={{ fontSize: 11, marginTop: 4 }}>
-                  {t.units} sold
+                  {t('analytics.sold', { n: item.units })}
                 </div>
               </div>
             ))}
-            {data.topItems.length === 0 && <div className="text-muted" style={{ fontSize: 13 }}>No sales in this period yet.</div>}
+            {data.topItems.length === 0 && <div className="text-muted" style={{ fontSize: 13 }}>{t('analytics.noSales')}</div>}
           </div>
         </div>
       </div>
 
       <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
-        <h3 style={{ fontSize: 17, margin: '0 0 14px' }}>Revenue by channel</h3>
+        <h3 style={{ fontSize: 17, margin: '0 0 14px' }}>{t('analytics.byChannel')}</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {(Object.keys(data.perChannel) as (keyof typeof data.perChannel)[]).map((c) => {
             const s = data.perChannel[c];
             return (
               <div key={c}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 5 }}>
-                  <span>{CHANNEL_LABEL[c]}</span>
+                  <span>{t(`channel.${c}`)}</span>
                   <span className="text-muted">
-                    {usd(s.revenue)} · {s.orders} tickets
+                    {sum(s.revenue)} · {t('analytics.tickets', { n: s.orders })}
                   </span>
                 </div>
                 <div style={{ height: 5, borderRadius: 3, background: 'var(--color-neutral-900)' }}>

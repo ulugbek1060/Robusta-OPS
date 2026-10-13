@@ -5,10 +5,12 @@ import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/http';
+import { useT } from '../../i18n/I18nContext';
 
 export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
   const { refreshMenu } = useAdmin();
   const { flash } = useUi();
+  const { t } = useT();
   const [name, setName] = useState(item?.name || '');
   const [category, setCategory] = useState(item?.category || 'Coffee');
   const [price, setPrice] = useState(item ? String(item.price) : '');
@@ -20,7 +22,7 @@ export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem |
   const submit = async () => {
     const priceNum = Number(price);
     if (!name.trim() || !Number.isFinite(priceNum) || priceNum <= 0) {
-      setError('Name and a price greater than zero are required.');
+      setError(t('menuForm.required'));
       return;
     }
     setSaving(true);
@@ -30,10 +32,10 @@ export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem |
       if (item) await api.updateMenuItem(item.id, patch);
       else await api.createMenuItem(patch);
       await refreshMenu();
-      flash(item ? 'Menu item updated' : 'Menu item added');
+      flash(item ? t('menuForm.updated') : t('menuForm.added'));
       onClose();
     } catch (err) {
-      setError(errorMessage(err, 'Could not save the item.'));
+      setError(errorMessage(err, t('menuForm.saveFailed')));
     } finally {
       setSaving(false);
     }
@@ -43,49 +45,49 @@ export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem |
     <div className="dialog-backdrop" onClick={onClose}>
       <div className="dialog" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'baseline' }}>
-          <h3 style={{ fontSize: 18, margin: 0 }}>{item ? 'Edit menu item' : 'New menu item'}</h3>
+          <h3 style={{ fontSize: 18, margin: 0 }}>{item ? t('menuForm.editTitle') : t('common.newMenuItem')}</h3>
           <button className="btn btn-ghost btn-icon" onClick={onClose} style={{ marginLeft: 'auto' }}>
             <X />
           </button>
         </div>
 
         <div className="field">
-          <label>Name</label>
+          <label>{t('field.itemName')}</label>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Honey Oat Latte" />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div className="field">
-            <label>Category</label>
+            <label>{t('field.category')}</label>
             <select className="input" value={category} onChange={(e) => setCategory(e.target.value as MenuItem['category'])}>
               {MENU_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {t(`category.${c}`)}
                 </option>
               ))}
             </select>
           </div>
           <div className="field">
-            <label>Price, USD</label>
-            <input className="input" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="5.50" />
+            <label>{t('field.price')}</label>
+            <input className="input" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="25000" />
           </div>
         </div>
         <div className="field">
-          <label>Description</label>
-          <textarea className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What's in it" />
+          <label>{t('field.description')}</label>
+          <textarea className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('menuForm.descPlaceholder')} />
         </div>
         <label className="radio">
           <input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} />
-          Available on the counter-order picker
+          {t('menuForm.availableCounter')}
         </label>
 
         {error && <div style={{ fontSize: 13, color: '#c0392b' }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button className="btn btn-ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button className="btn btn-primary" onClick={submit} disabled={saving}>
-            {saving ? 'Saving…' : item ? 'Save changes' : 'Add item'}
+            {saving ? t('common.saving') : item ? t('common.save') : t('common.addItem')}
           </button>
         </div>
       </div>

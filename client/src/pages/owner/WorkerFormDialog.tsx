@@ -3,6 +3,7 @@ import { useOwner } from './OwnerContext';
 import { useUi } from '../../state/UiContext';
 import { WORKER_ROLES, type Worker, type WorkerRole } from '../../types/worker';
 import { errorMessage } from '../../lib/http';
+import { useT } from '../../i18n/I18nContext';
 
 /**
  * Add a worker, or edit one — including moving them to a different filial,
@@ -11,6 +12,7 @@ import { errorMessage } from '../../lib/http';
 export default function WorkerFormDialog({ worker, onClose }: { worker: Worker | null; onClose: () => void }) {
   const { branches, createWorker, updateWorker } = useOwner();
   const { flash } = useUi();
+  const { t } = useT();
   const [form, setForm] = useState({
     name: worker?.name ?? '',
     phone: worker ? `+${worker.phone}` : '',
@@ -40,14 +42,14 @@ export default function WorkerFormDialog({ worker, onClose }: { worker: Worker |
           ...(form.password ? { password: form.password } : {}),
         };
         await updateWorker(worker.id, patch);
-        flash(`${form.name} updated`);
+        flash(t('common.updated', { name: form.name }));
       } else {
         await createWorker(form);
-        flash(`${form.name} added`);
+        flash(t('common.added', { name: form.name }));
       }
       onClose();
     } catch (err) {
-      setError(errorMessage(err, 'Could not save the worker.'));
+      setError(errorMessage(err, t('workerForm.failed')));
     } finally {
       setSaving(false);
     }
@@ -56,33 +58,33 @@ export default function WorkerFormDialog({ worker, onClose }: { worker: Worker |
   return (
     <div className="dialog-backdrop" onClick={onClose}>
       <form className="dialog" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
-        <h3 style={{ fontSize: 19, margin: 0 }}>{worker ? `Edit ${worker.name}` : 'Add a worker'}</h3>
+        <h3 style={{ fontSize: 19, margin: 0 }}>{worker ? t('common.editNamed', { name: worker.name }) : t('workerForm.addTitle')}</h3>
 
         <div className="field">
-          <label>Full name</label>
+          <label>{t('workerForm.fullName')}</label>
           <input className="input" autoFocus value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Dilnoza Karimova" />
         </div>
 
         <div className="field">
-          <label>Phone number — this is their sign-in</label>
+          <label>{t('workerForm.phone')}</label>
           <input className="input" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+998 90 111 22 01" />
         </div>
 
         <div className="field">
-          <label>{worker ? 'New password (leave blank to keep the current one)' : 'Password'}</label>
+          <label>{worker ? t('workerForm.newPassword') : t('auth.password')}</label>
           <input
             className="input"
             type="password"
             value={form.password}
             onChange={(e) => set('password', e.target.value)}
-            placeholder={worker ? '••••••••' : 'At least 6 characters'}
+            placeholder={worker ? '••••••••' : t('workerForm.minPassword')}
             autoComplete="new-password"
           />
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <div className="field">
-            <label>Branch</label>
+            <label>{t('col.branch')}</label>
             <select className="input" value={form.branchId} onChange={(e) => set('branchId', e.target.value)}>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -92,11 +94,11 @@ export default function WorkerFormDialog({ worker, onClose }: { worker: Worker |
             </select>
           </div>
           <div className="field">
-            <label>Role</label>
+            <label>{t('workers.colRole')}</label>
             <select className="input" value={form.role} onChange={(e) => set('role', e.target.value as WorkerRole)}>
               {WORKER_ROLES.map((r) => (
-                <option key={r} value={r} style={{ textTransform: 'capitalize' }}>
-                  {r}
+                <option key={r} value={r}>
+                  {t(`role.${r}`)}
                 </option>
               ))}
             </select>
@@ -105,17 +107,17 @@ export default function WorkerFormDialog({ worker, onClose }: { worker: Worker |
 
         <label className="radio">
           <input type="checkbox" checked={form.active} onChange={(e) => set('active', e.target.checked)} />
-          Can sign in
+          {t('workerForm.canSignIn')}
         </label>
 
         {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
           <button className="btn btn-secondary" type="button" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button className="btn btn-primary" type="submit" disabled={saving}>
-            {saving ? 'Saving…' : worker ? 'Save changes' : 'Add worker'}
+            {saving ? t('common.saving') : worker ? t('common.save') : t('workers.add')}
           </button>
         </div>
       </form>

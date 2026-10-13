@@ -1,0 +1,296 @@
+import type { NextFunction, Request, Response } from 'express';
+
+/**
+ * Response language for every API surface — the web panels and the mobile app.
+ *
+ * Controllers keep writing their messages in English; the `localize`
+ * middleware translates the `error` field of a JSON answer on the way out. So a
+ * message added without a translation still reaches the user, in English,
+ * rather than breaking anything. Machine-readable `code` fields never change.
+ */
+export const LANGS = ['en', 'ru', 'uz'] as const;
+export type Lang = (typeof LANGS)[number];
+export const DEFAULT_LANG: Lang = 'en';
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      /** Set by `localize` on every request. */
+      lang: Lang;
+    }
+  }
+}
+
+export function isLang(v: unknown): v is Lang {
+  return typeof v === 'string' && (LANGS as readonly string[]).includes(v);
+}
+
+/** `ru`, `uz-Latn-UZ`, `RU-ru` → a supported language, or null. */
+export function parseLang(v: unknown): Lang | null {
+  if (typeof v !== 'string') return null;
+  const base = v.trim().toLowerCase().split(/[-_]/)[0];
+  return isLang(base) ? base : null;
+}
+
+/**
+ * `?lang=` wins (handy from a browser or curl), then `Accept-Language` in the
+ * order the client listed it — q-values are ignored, real clients send their
+ * preference first.
+ */
+export function readLang(req: Request): Lang {
+  const fromQuery = parseLang(req.query.lang);
+  if (fromQuery) return fromQuery;
+  for (const part of (req.header('accept-language') ?? '').split(',')) {
+    const lang = parseLang(part.split(';')[0]);
+    if (lang) return lang;
+  }
+  return DEFAULT_LANG;
+}
+
+type Translations = { ru: string; uz: string };
+
+/** English message → its translations. Exact match. */
+const MESSAGES: Record<string, Translations> = {
+  // sessions
+  'Not authenticated': { ru: 'Требуется вход', uz: 'Avval tizimga kiring' },
+  'Not found': { ru: 'Не найдено', uz: 'Topilmadi' },
+  'Something went wrong': { ru: 'Что-то пошло не так', uz: 'Nimadir xato ketdi' },
+  'Choose a branch first.': { ru: 'Сначала выберите филиал.', uz: 'Avval filialni tanlang.' },
+  'Sign in to use this.': { ru: 'Войдите, чтобы воспользоваться этим.', uz: 'Bundan foydalanish uchun tizimga kiring.' },
+  'Complete your profile first.': { ru: 'Сначала заполните профиль.', uz: "Avval profilingizni to'ldiring." },
+  'Phone number or password is incorrect.': { ru: 'Неверный номер телефона или пароль.', uz: "Telefon raqami yoki parol noto'g'ri." },
+  'Your branch is not active. Ask the owner to reassign you.': {
+    ru: 'Ваш филиал не активен. Попросите владельца перевести вас в другой.',
+    uz: "Filialingiz faol emas. Egasidan sizni boshqa filialga o'tkazishni so'rang.",
+  },
+
+  // uploads
+  'Image not found': { ru: 'Изображение не найдено', uz: 'Rasm topilmadi' },
+  'That image is over 2MB. Choose a smaller one.': { ru: 'Изображение больше 2 МБ. Выберите файл поменьше.', uz: 'Rasm 2 MB dan katta. Kichikroq rasm tanlang.' },
+  'Upload one image at a time.': { ru: 'Загружайте по одному изображению.', uz: 'Bir vaqtda bitta rasm yuklang.' },
+  'Could not read that upload.': { ru: 'Не удалось прочитать файл.', uz: "Faylni o'qib bo'lmadi." },
+  'Choose a JPG, PNG or WebP image under 2MB.': { ru: 'Выберите изображение JPG, PNG или WebP до 2 МБ.', uz: 'JPG, PNG yoki WebP formatidagi 2 MB gacha rasm tanlang.' },
+
+  // not found
+  'Branch not found': { ru: 'Филиал не найден', uz: 'Filial topilmadi' },
+  'Menu item not found': { ru: 'Позиция меню не найдена', uz: 'Menyu mahsuloti topilmadi' },
+  'Customer not found': { ru: 'Клиент не найден', uz: 'Mijoz topilmadi' },
+  'Worker not found': { ru: 'Сотрудник не найден', uz: 'Xodim topilmadi' },
+  'Order not found': { ru: 'Заказ не найден', uz: 'Buyurtma topilmadi' },
+
+  // menu
+  'Name and a price greater than zero are required.': { ru: 'Укажите название и цену больше нуля.', uz: "Nomi va noldan katta narx ko'rsatilishi shart." },
+  'Price must be greater than zero.': { ru: 'Цена должна быть больше нуля.', uz: "Narx noldan katta bo'lishi kerak." },
+  'Caffeine, calories and prep time must be zero or more.': {
+    ru: 'Кофеин, калории и время приготовления не могут быть отрицательными.',
+    uz: "Kofein, kaloriya va tayyorlash vaqti manfiy bo'lishi mumkin emas.",
+  },
+
+  // customers
+  'Another customer at this branch already uses that phone number.': {
+    ru: 'Этот номер уже есть у другого клиента филиала.',
+    uz: 'Bu raqam filialdagi boshqa mijozga tegishli.',
+  },
+  'Enter a non-zero number of points.': { ru: 'Введите количество баллов, отличное от нуля.', uz: 'Noldan farqli ball sonini kiriting.' },
+  'That would take the balance below zero.': { ru: 'Баланс не может стать отрицательным.', uz: "Balans manfiy bo'lib qolmasligi kerak." },
+
+  // owner: branches and workers
+  'Branch name is required.': { ru: 'Укажите название филиала.', uz: "Filial nomini ko'rsating." },
+  'Latitude must be between -90 and 90, and longitude between -180 and 180.': {
+    ru: 'Широта должна быть от -90 до 90, долгота — от -180 до 180.',
+    uz: "Kenglik -90 dan 90 gacha, uzunlik -180 dan 180 gacha bo'lishi kerak.",
+  },
+  'Give both latitude and longitude, or leave both blank.': {
+    ru: 'Укажите и широту, и долготу или оставьте оба поля пустыми.',
+    uz: "Kenglik va uzunlikni birga kiriting yoki ikkalasini ham bo'sh qoldiring.",
+  },
+  'Worker name is required.': { ru: 'Укажите имя сотрудника.', uz: "Xodim ismini ko'rsating." },
+  'Enter a valid phone number — it is what they sign in with.': {
+    ru: 'Введите корректный номер телефона — по нему сотрудник входит.',
+    uz: "To'g'ri telefon raqamini kiriting — xodim shu raqam bilan kiradi.",
+  },
+  'Pick an active branch for this worker.': { ru: 'Выберите для сотрудника активный филиал.', uz: 'Xodim uchun faol filialni tanlang.' },
+  'Another worker already signs in with that phone number.': {
+    ru: 'Этот номер уже используется другим сотрудником.',
+    uz: 'Bu raqam bilan boshqa xodim kiradi.',
+  },
+  'That branch does not exist or is archived.': { ru: 'Такого филиала нет или он в архиве.', uz: "Bunday filial yo'q yoki arxivlangan." },
+
+  // tickets (staff)
+  'Add at least one item to the ticket.': { ru: 'Добавьте в чек хотя бы одну позицию.', uz: "Chekka kamida bitta mahsulot qo'shing." },
+  'None of the selected items could be found.': { ru: 'Ни одна из выбранных позиций не найдена.', uz: 'Tanlangan mahsulotlarning hech biri topilmadi.' },
+  'This order timed out and was not accepted.': { ru: 'Время на принятие заказа истекло.', uz: "Buyurtmani qabul qilish vaqti o'tib ketdi." },
+  'A cancelled ticket cannot be reopened.': { ru: 'Отменённый чек нельзя открыть снова.', uz: 'Bekor qilingan chekni qayta ochib bo\'lmaydi.' },
+  'A completed ticket is closed.': { ru: 'Выданный чек уже закрыт.', uz: 'Berilgan chek yopilgan.' },
+  'Accept the order first.': { ru: 'Сначала примите заказ.', uz: 'Avval buyurtmani qabul qiling.' },
+  'Invalid status': { ru: 'Недопустимый статус', uz: "Noto'g'ri holat" },
+  'This ticket was just changed on another screen.': { ru: 'Этот чек только что изменили на другом экране.', uz: "Bu chek hozirgina boshqa ekranda o'zgartirildi." },
+
+  // mobile app: sign-in
+  'Enter a valid phone number.': { ru: 'Введите корректный номер телефона.', uz: "To'g'ri telefon raqamini kiriting." },
+  'SMS delivery is not configured.': { ru: 'Отправка SMS не настроена.', uz: 'SMS yuborish sozlanmagan.' },
+  'Could not send the SMS. Try again shortly.': { ru: 'Не удалось отправить SMS. Попробуйте чуть позже.', uz: "SMS yuborib bo'lmadi. Birozdan so'ng qayta urinib ko'ring." },
+  'Enter your phone number and the 6-digit code.': { ru: 'Введите номер телефона и 6-значный код.', uz: 'Telefon raqamingiz va 6 xonali kodni kiriting.' },
+  'That code has expired or was used too many times. Request a new one.': {
+    ru: 'Срок действия кода истёк или превышено число попыток. Запросите новый.',
+    uz: "Kodning muddati o'tgan yoki urinishlar soni tugagan. Yangi kod so'rang.",
+  },
+  'Incorrect code.': { ru: 'Неверный код.', uz: "Kod noto'g'ri." },
+  'That code has already been used.': { ru: 'Этот код уже использован.', uz: 'Bu kod allaqachon ishlatilgan.' },
+  'Too many requests. Try again later.': { ru: 'Слишком много запросов. Попробуйте позже.', uz: "So'rovlar juda ko'p. Keyinroq urinib ko'ring." },
+  'Please wait before asking for another code.': { ru: 'Подождите немного, прежде чем запрашивать новый код.', uz: "Yangi kod so'rashdan oldin biroz kuting." },
+  'Too many codes requested for this number. Try again later.': {
+    ru: 'Для этого номера запрошено слишком много кодов. Попробуйте позже.',
+    uz: "Bu raqam uchun juda ko'p kod so'raldi. Keyinroq urinib ko'ring.",
+  },
+  'Too many attempts. Try again later.': { ru: 'Слишком много попыток. Попробуйте позже.', uz: "Urinishlar juda ko'p. Keyinroq urinib ko'ring." },
+
+  // mobile app: profile
+  'Full name must be between 2 and 80 characters.': { ru: 'Имя должно содержать от 2 до 80 символов.', uz: "Ism 2 dan 80 tagacha belgidan iborat bo'lishi kerak." },
+  'Birth date must be a past date written as YYYY-MM-DD.': {
+    ru: 'Дата рождения должна быть в прошлом и в формате ГГГГ-ММ-ДД.',
+    uz: "Tug'ilgan sana o'tgan sana bo'lishi va YYYY-MM-DD ko'rinishida yozilishi kerak.",
+  },
+
+  // mobile app: cart and checkout
+  'Choose a branch that exists.': { ru: 'Выберите существующий филиал.', uz: 'Mavjud filialni tanlang.' },
+  'lines must be a list of { menuItemId, qty }.': { ru: 'lines должен быть списком { menuItemId, qty }.', uz: "lines { menuItemId, qty } ro'yxati bo'lishi kerak." },
+  'Every line needs a menuItemId.': { ru: 'В каждой строке нужен menuItemId.', uz: "Har bir qatorda menuItemId bo'lishi kerak." },
+  'Your cart is empty.': { ru: 'Ваша корзина пуста.', uz: "Savatingiz bo'sh." },
+  'note must be text.': { ru: 'Комментарий должен быть текстом.', uz: "Izoh matn bo'lishi kerak." },
+  'Tell us your name (2–80 characters) so the barista can call it.': {
+    ru: 'Укажите имя (2–80 символов), чтобы бариста мог вас позвать.',
+    uz: 'Barista sizni chaqira olishi uchun ismingizni kiriting (2–80 belgi).',
+  },
+  'Enter a valid phone number, or leave it out.': { ru: 'Введите корректный номер телефона или оставьте поле пустым.', uz: "To'g'ri telefon raqamini kiriting yoki bo'sh qoldiring." },
+  'Choose the branch that should prepare your order.': { ru: 'Выберите филиал, который приготовит ваш заказ.', uz: 'Buyurtmangizni tayyorlaydigan filialni tanlang.' },
+  'That branch is no longer available. Choose another.': { ru: 'Этот филиал больше недоступен. Выберите другой.', uz: 'Bu filial endi mavjud emas. Boshqasini tanlang.' },
+  'Some items in your cart are no longer available.': { ru: 'Некоторых позиций из корзины больше нет в наличии.', uz: "Savatingizdagi ba'zi mahsulotlar endi mavjud emas." },
+  'Too many orders. Sign in, or try again later.': { ru: 'Слишком много заказов. Войдите в аккаунт или попробуйте позже.', uz: "Buyurtmalar juda ko'p. Tizimga kiring yoki keyinroq urinib ko'ring." },
+  'Your cart just changed. Review it and try again.': { ru: 'Корзина только что изменилась. Проверьте её и попробуйте снова.', uz: "Savatingiz hozirgina o'zgardi. Tekshirib, qayta urinib ko'ring." },
+
+  // mobile app: push
+  'Send deviceId, token and platform ("android" or "ios").': {
+    ru: 'Передайте deviceId, token и platform ("android" или "ios").',
+    uz: 'deviceId, token va platform ("android" yoki "ios") yuboring.',
+  },
+  'Send the deviceId.': { ru: 'Передайте deviceId.', uz: 'deviceId yuboring.' },
+  'lang must be "uz", "ru" or "en".': { ru: 'lang должен быть "uz", "ru" или "en".', uz: 'lang "uz", "ru" yoki "en" bo\'lishi kerak.' },
+};
+
+const STATUS_WORDS: Record<string, Translations> = {
+  pending: { ru: 'ожидает', uz: 'kutilmoqda' },
+  new: { ru: 'новый', uz: 'yangi' },
+  ready: { ru: 'готов', uz: 'tayyor' },
+  completed: { ru: 'выдан', uz: 'berildi' },
+  cancelled: { ru: 'отменён', uz: 'bekor qilindi' },
+};
+
+/** Messages with a value written into them. Each match returns the translations. */
+const PATTERNS: [RegExp, (m: RegExpMatchArray) => Translations][] = [
+  [/^qty must be a whole number from 1 to (\d+)\.$/, (m) => ({ ru: `Количество — целое число от 1 до ${m[1]}.`, uz: `Miqdor 1 dan ${m[1]} gacha butun son bo'lishi kerak.` })],
+  [/^At most (\d+) of one item\.$/, (m) => ({ ru: `Не больше ${m[1]} шт. одной позиции.`, uz: `Bitta mahsulotdan ko'pi bilan ${m[1]} ta.` })],
+  [/^At most (\d+) different items\.$/, (m) => ({ ru: `Не больше ${m[1]} разных позиций.`, uz: `Ko'pi bilan ${m[1]} xil mahsulot.` })],
+  [/^Unknown menu item: (.+)\.$/, (m) => ({ ru: `Неизвестная позиция меню: ${m[1]}.`, uz: `Noma'lum menyu mahsuloti: ${m[1]}.` })],
+  [/^Note must be at most (\d+) characters\.$/, (m) => ({ ru: `Комментарий — не более ${m[1]} символов.`, uz: `Izoh ko'pi bilan ${m[1]} belgidan iborat bo'lishi kerak.` })],
+  [/^(.+) is closed right now\.$/, (m) => ({ ru: `${m[1]} сейчас закрыт.`, uz: `${m[1]} hozir yopiq.` })],
+  [/^Password must be at least (\d+) characters\.$/, (m) => ({ ru: `Пароль — не менее ${m[1]} символов.`, uz: `Parol kamida ${m[1]} ta belgidan iborat bo'lishi kerak.` })],
+  [
+    /^A ticket cannot go back from (\w+) to (\w+)\.$/,
+    (m) => ({
+      ru: `Чек нельзя вернуть из статуса «${STATUS_WORDS[m[1]]?.ru ?? m[1]}» в «${STATUS_WORDS[m[2]]?.ru ?? m[2]}».`,
+      uz: `Chekni «${STATUS_WORDS[m[1]]?.uz ?? m[1]}» holatidan «${STATUS_WORDS[m[2]]?.uz ?? m[2]}» holatiga qaytarib bo'lmaydi.`,
+    }),
+  ],
+  [/^Roast must be one of (.+), or blank\.$/, (m) => ({ ru: `Обжарка: одно из ${m[1]} или пусто.`, uz: `Qovurilishi: ${m[1]} dan biri yoki bo'sh.` })],
+  [
+    /^Ingredients must be a list of at most (\d+) rows, each with a name\.$/,
+    (m) => ({ ru: `Состав — не более ${m[1]} строк, у каждой должно быть название.`, uz: `Tarkib ko'pi bilan ${m[1]} qatordan iborat va har birida nom bo'lishi kerak.` }),
+  ],
+];
+
+/** The message in `lang`, or unchanged when it is English or has no translation yet. */
+export function translateError(message: string, lang: Lang): string {
+  if (lang === 'en') return message;
+  const exact = MESSAGES[message];
+  if (exact) return exact[lang];
+  for (const [re, build] of PATTERNS) {
+    const m = message.match(re);
+    if (m) return build(m)[lang];
+  }
+  return message;
+}
+
+/**
+ * Reads the request's language and translates `{ error }` in any JSON answer.
+ * Mounted once in index.ts, ahead of every router, so no controller has to
+ * think about it.
+ */
+export function localize(req: Request, res: Response, next: NextFunction) {
+  const lang = readLang(req);
+  req.lang = lang;
+  res.vary('Accept-Language');
+  res.setHeader('Content-Language', lang);
+
+  const json = res.json.bind(res);
+  res.json = (body?: unknown) => {
+    if (lang !== 'en' && body && typeof body === 'object' && typeof (body as { error?: unknown }).error === 'string') {
+      const b = body as { error: string };
+      return json({ ...b, error: translateError(b.error, lang) });
+    }
+    return json(body);
+  };
+  next();
+}
+
+/* — Text the server writes itself: the OTP SMS and order-status pushes. — */
+
+export function otpSmsText(lang: Lang, code: string, minutes: number): string {
+  switch (lang) {
+    case 'ru':
+      return `Robusta: ваш код ${code}. Действует ${minutes} мин.`;
+    case 'uz':
+      return `Robusta: kodingiz ${code}. ${minutes} daqiqa amal qiladi.`;
+    default:
+      return `Robusta: your code is ${code}. It expires in ${minutes} minutes.`;
+  }
+}
+
+/** Used when the branch has since been removed. The brand name reads naturally in every sentence below. */
+export function unknownCafe(lang: Lang): string {
+  return lang === 'en' ? 'the café' : 'Robusta';
+}
+
+export type StatusNotice = 'confirmed' | 'ready' | 'completed' | 'timeout' | 'declined' | 'cancelled';
+
+/** The push for one step of an app ticket. `id` is the ticket number, `cafe` the branch name. */
+export function statusNoticeText(kind: StatusNotice, lang: Lang, id: string, cafe: string): { title: string; body: string } {
+  const texts: Record<Lang, Record<StatusNotice, { title: string; body: string }>> = {
+    en: {
+      confirmed: { title: 'Your order is confirmed', body: `Order #${id} was accepted by ${cafe} and is being prepared.` },
+      ready: { title: 'Your order is ready', body: `Order #${id} is ready for pickup at ${cafe}.` },
+      completed: { title: 'Enjoy your order', body: `Order #${id} has been picked up. Thanks for visiting ${cafe}!` },
+      timeout: { title: 'Your order was not accepted', body: `The café didn't respond in time to order #${id}. Please try your order again.` },
+      declined: { title: 'Your order was declined', body: `The café couldn't accept order #${id}. Please try again.` },
+      cancelled: { title: 'Your order was cancelled', body: `Order #${id} was cancelled by ${cafe}. Sorry for the inconvenience.` },
+    },
+    ru: {
+      confirmed: { title: 'Заказ подтверждён', body: `${cafe} принял заказ #${id} и уже готовит его.` },
+      ready: { title: 'Заказ готов', body: `Заказ #${id} готов — заберите его в ${cafe}.` },
+      completed: { title: 'Приятного аппетита', body: `Заказ #${id} выдан. Спасибо, что выбрали ${cafe}!` },
+      timeout: { title: 'Заказ не принят', body: `Кофейня не успела ответить на заказ #${id}. Пожалуйста, оформите его ещё раз.` },
+      declined: { title: 'Заказ отклонён', body: `Кофейня не смогла принять заказ #${id}. Пожалуйста, попробуйте ещё раз.` },
+      cancelled: { title: 'Заказ отменён', body: `${cafe} отменил заказ #${id}. Приносим извинения.` },
+    },
+    uz: {
+      confirmed: { title: 'Buyurtmangiz tasdiqlandi', body: `${cafe} #${id} buyurtmani qabul qildi va tayyorlamoqda.` },
+      ready: { title: 'Buyurtmangiz tayyor', body: `#${id} buyurtma tayyor. Uni ${cafe} filialidan olib ketishingiz mumkin.` },
+      completed: { title: 'Yoqimli ishtaha', body: `#${id} buyurtma topshirildi. ${cafe} filialiga tashrifingiz uchun rahmat!` },
+      timeout: { title: 'Buyurtma qabul qilinmadi', body: `Qahvaxona #${id} buyurtmaga o'z vaqtida javob bermadi. Iltimos, qayta buyurtma bering.` },
+      declined: { title: 'Buyurtma rad etildi', body: `Qahvaxona #${id} buyurtmani qabul qila olmadi. Iltimos, qayta urinib ko'ring.` },
+      cancelled: { title: 'Buyurtma bekor qilindi', body: `${cafe} #${id} buyurtmani bekor qildi. Noqulaylik uchun uzr so'raymiz.` },
+    },
+  };
+  return texts[lang][kind];
+}

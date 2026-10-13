@@ -1,4 +1,6 @@
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { useT } from '../../i18n/I18nContext';
+import { intlLocale } from '../../i18n/lang';
 
 const PAGE_SIZES = [10, 25, 50, 100];
 
@@ -16,7 +18,6 @@ export default function Pagination({
   loading,
   onPage,
   onLimit,
-  noun = 'rows',
 }: {
   page: number;
   totalPages: number;
@@ -27,9 +28,10 @@ export default function Pagination({
   loading?: boolean;
   onPage: (p: number) => void;
   onLimit: (n: number) => void;
-  noun?: string;
 }) {
+  const { t, lang } = useT();
   if (totalDocs === 0) return null;
+  const num = (n: number) => n.toLocaleString(intlLocale(lang));
 
   const first = (page - 1) * limit + 1;
   const last = Math.min(page * limit, totalDocs);
@@ -41,7 +43,7 @@ export default function Pagination({
       className="btn btn-ghost btn-icon"
       onClick={() => step(dir)}
       disabled={!enabled || loading}
-      title={dir === -1 ? 'Previous page' : 'Next page'}
+      title={dir === -1 ? t('pager.prev') : t('pager.next')}
       style={{ opacity: enabled ? 1 : 0.4 }}
     >
       {dir === -1 ? <CaretLeft /> : <CaretRight />}
@@ -51,13 +53,13 @@ export default function Pagination({
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 4px 4px' }}>
       <span className="text-muted" style={{ fontSize: 12 }}>
-        {first.toLocaleString('en-US')}–{last.toLocaleString('en-US')} of {totalDocs.toLocaleString('en-US')} {noun}
+        {t('pager.range', { first: num(first), last: num(last), total: num(totalDocs) })}
       </span>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
         {arrow(-1, hasPrevPage)}
         <span className="text-muted" style={{ fontSize: 12, minWidth: 92, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
-          Page {page} of {totalPages}
+          {t('pager.page', { page, pages: totalPages })}
         </span>
         {arrow(1, hasNextPage)}
       </div>
@@ -67,11 +69,11 @@ export default function Pagination({
         value={limit}
         onChange={(e) => onLimit(Number(e.target.value))}
         style={{ width: 'auto', minHeight: 32, fontSize: 12 }}
-        title="Rows per page"
+        title={t('pager.rowsPerPage')}
       >
         {PAGE_SIZES.map((n) => (
           <option key={n} value={n}>
-            {n} per page
+            {t('pager.perPage', { n })}
           </option>
         ))}
       </select>

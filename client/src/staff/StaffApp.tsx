@@ -3,6 +3,7 @@ import { staffApi } from '../lib/staffApi';
 import { setActiveBranch } from '../lib/http';
 import { UiProvider } from '../state/UiContext';
 import { Toast } from '../components/Toast';
+import { useT } from '../i18n/I18nContext';
 import LandingPage from '../pages/LandingPage';
 import { AdminProvider } from '../pages/admin/AdminContext';
 import AdminLayout from '../pages/admin/AdminLayout';
@@ -13,6 +14,7 @@ import type { StaffSession } from '../types/session';
  * branch; there is no branch switcher and no owner code in this bundle.
  */
 export default function StaffApp() {
+  const { t } = useT();
   const [status, setStatus] = useState<'checking' | 'out' | 'in'>('checking');
   const [session, setSession] = useState<StaffSession | null>(null);
 
@@ -41,7 +43,7 @@ export default function StaffApp() {
       <div style={{ minHeight: '100vh', background: 'var(--color-bg)', color: 'var(--color-text)' }}>
         {status === 'checking' && (
           <div style={{ padding: '60px 0', textAlign: 'center' }} className="text-muted">
-            Loading…
+            {t('common.loading')}
           </div>
         )}
 

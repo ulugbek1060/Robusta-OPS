@@ -4,9 +4,12 @@ import { ownerApi } from '../lib/ownerApi';
 import type { OwnerSession } from '../types/session';
 import { errorMessage } from '../lib/http';
 import { BrandMark } from '../components/BrandMark';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { useT } from '../i18n/I18nContext';
 
 /** The owner app's own sign-in — phone number and password. */
 export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSession) => void }) {
+  const { t } = useT();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -19,7 +22,7 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
     try {
       onSignedIn(await ownerApi.login(phone, password));
     } catch (err) {
-      setError(errorMessage(err, 'Sign-in failed'));
+      setError(errorMessage(err, t('auth.failed')));
     } finally {
       setSubmitting(false);
     }
@@ -31,13 +34,14 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
         <BrandMark size={30} />
         <span style={{ fontFamily: 'var(--font-heading)', fontSize: 19, letterSpacing: '-0.02em' }}>Robusta</span>
         <span className="text-muted" style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          Owner
+          {t('brand.owner')}
         </span>
+        <LanguageSwitcher style={{ marginLeft: 'auto' }} />
       </div>
 
-      <h1 style={{ fontSize: 28, margin: '0 0 6px' }}>Owner sign-in</h1>
+      <h1 style={{ fontSize: 28, margin: '0 0 6px' }}>{t('ownerLogin.title')}</h1>
       <p className="text-muted" style={{ fontSize: 14, marginBottom: 24 }}>
-        Manage every filial, its staff and its menu.
+        {t('ownerLogin.subtitle')}
       </p>
 
       <form
@@ -53,7 +57,7 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
         }}
       >
         <div className="field">
-          <label>Owner phone number</label>
+          <label>{t('ownerLogin.phone')}</label>
           <div style={{ position: 'relative' }}>
             <Phone style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 15, opacity: 0.5 }} />
             <input
@@ -70,7 +74,7 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
         </div>
 
         <div className="field">
-          <label>Owner password</label>
+          <label>{t('ownerLogin.password')}</label>
           <div style={{ position: 'relative' }}>
             <LockKey style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 15, opacity: 0.5 }} />
             <input
@@ -88,14 +92,14 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
         {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
 
         <button className="btn btn-primary btn-block" type="submit" disabled={submitting} style={{ padding: 12, gap: 8 }}>
-          {submitting ? 'Signing in…' : 'Open owner panel'}
+          {submitting ? t('auth.signingIn') : t('ownerLogin.submit')}
           {!submitting && <ArrowRight />}
         </button>
       </form>
 
       <div style={{ marginTop: 18, fontSize: 13 }}>
         <a href="/" className="btn btn-ghost" style={{ padding: 0 }}>
-          Staff sign-in instead
+          {t('ownerLogin.staffLink')}
         </a>
       </div>
     </main>

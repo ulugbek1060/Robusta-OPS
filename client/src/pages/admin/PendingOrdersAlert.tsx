@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BellRinging, CaretLeft, CaretRight } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
-import { usd } from '../../lib/format';
+import { sum } from '../../lib/format';
 import { ApiError, errorMessage } from '../../lib/http';
 import { startPendingAlarm, stopPendingAlarm } from '../../lib/chime';
 import type { Order } from '../../types/order';
+import { useT } from '../../i18n/I18nContext';
 
 /** Cards on one page of the alert grid. */
 const PAGE_SIZE = 20;
@@ -45,6 +46,7 @@ interface CardProps {
 }
 
 function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline, onBack, onDecline }: CardProps) {
+  const { t } = useT();
   const left = secondsLeft(order, now);
   const urgent = left <= URGENT_SEC;
 
@@ -52,8 +54,8 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
     <div className={`po-card${urgent ? ' po-urgent' : ''}`}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <span style={{ fontFamily: 'var(--font-heading)', fontSize: 16 }}>#{order.id}</span>
-        <span className="po-countdown" title="Time left to accept">
-          {clock(left)} left
+        <span className="po-countdown" title={t('pending.timeLeftTitle')}>
+          {t('pending.left', { time: clock(left) })}
         </span>
       </div>
       <div style={{ fontSize: 14 }}>{order.customerName}</div>
@@ -76,32 +78,32 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 'auto' }}>
         <span className="text-muted" style={{ fontSize: 12 }}>
-          Total
+          {t('common.total')}
         </span>
-        <span style={{ fontFamily: 'var(--font-heading)', fontSize: 15 }}>{usd(order.total)}</span>
+        <span style={{ fontFamily: 'var(--font-heading)', fontSize: 15 }}>{sum(order.total)}</span>
       </div>
 
       {error && <div className="po-error">{error}</div>}
 
       {confirming ? (
         <div className="po-confirm">
-          <div style={{ fontSize: 13 }}>Decline this order? The customer will be told.</div>
+          <div style={{ fontSize: 13 }}>{t('pending.declineConfirm')}</div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-secondary btn-block" onClick={onBack} disabled={busy}>
-              Back
+              {t('common.back')}
             </button>
             <button className="btn btn-danger btn-block" onClick={onDecline} disabled={busy}>
-              {busy ? 'Declining…' : 'Decline'}
+              {busy ? t('pending.declining') : t('pending.decline')}
             </button>
           </div>
         </div>
       ) : (
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn btn-secondary btn-block" onClick={onAskDecline} disabled={busy}>
-            Cancel order
+            {t('pending.cancelOrder')}
           </button>
           <button className="btn btn-primary btn-block" onClick={onAccept} disabled={busy}>
-            {busy ? 'Accepting…' : 'Accept order'}
+            {busy ? t('pending.accepting') : t('action.accept')}
           </button>
         </div>
       )}
@@ -118,6 +120,7 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
 export default function PendingOrdersAlert() {
   const { orders, setOrderStatus } = useAdmin();
   const { flash } = useUi();
+  const { t } = useT();
 
   const hasPending = orders.some((o) => o.status === 'pending');
   const now = useNow(hasPending);
@@ -164,11 +167,11 @@ export default function PendingOrdersAlert() {
       if (visible.has(id)) continue;
       const o = orders.find((x) => x.id === id);
       if (o && ((o.status === 'pending' && secondsLeft(o, now) === 0) || o.cancelReason === 'timeout')) {
-        flash(`#${id} expired — not accepted in 2 minutes`);
+        flash(t('pending.expired', { id }));
       }
     }
     shown.current = visible;
-  }, [pending, orders, now, flash]);
+  }, [pending, orders, now, flash, t]);
 
   if (pending.length === 0) return null;
 
@@ -196,7 +199,7 @@ export default function PendingOrdersAlert() {
       return 'ok';
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ORDER_EXPIRED') return 'expired';
-      setError(id, errorMessage(err, 'Something went wrong'));
+      setError(id, errorMessage(err, t('common.somethingWrong')));
       return 'failed';
     } finally {
       mark(setBusy, id, false);
@@ -204,10 +207,10 @@ export default function PendingOrdersAlert() {
   };
 
   const accept = async (id: string) => {
-    if ((await run(id, 'new')) === 'ok') flash(`#${id} accepted`);
+    if ((await run(id, 'new')) === 'ok') flash(t('pending.accepted', { id }));
   };
   const decline = async (id: string) => {
-    if ((await run(id, 'cancelled')) === 'ok') flash(`#${id} declined`);
+    if ((await run(id, 'cancelled')) === 'ok') flash(t('pending.declined', { id }));
     mark(setConfirming, id, false);
   };
 
@@ -221,7 +224,15 @@ export default function PendingOrdersAlert() {
       tally[await run(o.id, 'new')] += 1;
     }
     setAcceptingAll(false);
-    flash([`${tally.ok} accepted`, tally.expired && `${tally.expired} expired`, tally.failed && `${tally.failed} failed`].filter(Boolean).join(', '));
+    flash(
+      [
+        t('pending.tallyAccepted', { n: tally.ok }),
+        tally.expired && t('pending.tallyExpired', { n: tally.expired }),
+        tally.failed && t('pending.tallyFailed', { n: tally.failed }),
+      ]
+        .filter(Boolean)
+        .join(', ')
+    );
   };
 
   const urgentOn = (p: number) => pending.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE).filter((o) => secondsLeft(o, now) <= URGENT_SEC).length;
@@ -233,32 +244,32 @@ export default function PendingOrdersAlert() {
           <BellRinging weight="fill" className="po-bell" />
           <div style={{ flex: 1, minWidth: 0 }}>
             <h3 id="po-title" style={{ margin: 0, fontSize: 18 }}>
-              {pending.length === 1 ? '1 order waiting' : `${pending.length} orders waiting`}
+              {t('pending.waiting', { n: pending.length })}
               {pageCount > 1 && (
                 <span className="text-muted" style={{ fontSize: 14, fontWeight: 400 }}>
                   {' '}
-                  · page {current + 1} of {pageCount}
+                  · {t('pending.pageOf', { page: current + 1, pages: pageCount })}
                 </span>
               )}
             </h3>
             <div className="text-muted" style={{ fontSize: 12 }}>
-              Accept or cancel each order. Orders not accepted in 2 minutes are cancelled and the customer is asked to try again.
+              {t('pending.hint')}
             </div>
           </div>
           {onPage.length > 1 &&
             (confirmAll ? (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span style={{ fontSize: 13 }}>Accept {onPage.length} orders?</span>
+                <span style={{ fontSize: 13 }}>{t('pending.acceptAsk', { n: onPage.length })}</span>
                 <button className="btn btn-secondary" onClick={() => setConfirmAll(false)}>
-                  Back
+                  {t('common.back')}
                 </button>
                 <button className="btn btn-primary" onClick={() => void acceptAll()}>
-                  Accept {onPage.length}
+                  {t('pending.acceptN', { n: onPage.length })}
                 </button>
               </div>
             ) : (
               <button className="btn btn-primary" onClick={() => setConfirmAll(true)} disabled={acceptingAll}>
-                {acceptingAll ? 'Accepting…' : 'Accept all on this page'}
+                {acceptingAll ? t('pending.accepting') : t('pending.acceptAll')}
               </button>
             ))}
         </div>
@@ -282,7 +293,7 @@ export default function PendingOrdersAlert() {
 
         {pageCount > 1 && (
           <div className="po-pages">
-            <button className="btn btn-ghost btn-icon" onClick={() => setPage(current - 1)} disabled={current === 0} title="Previous page">
+            <button className="btn btn-ghost btn-icon" onClick={() => setPage(current - 1)} disabled={current === 0} title={t('pager.prev')}>
               <CaretLeft />
             </button>
             {Array.from({ length: pageCount }, (_, p) => {
@@ -290,11 +301,11 @@ export default function PendingOrdersAlert() {
               return (
                 <button key={p} className={p === current ? 'btn btn-primary' : 'btn btn-secondary'} onClick={() => setPage(p)}>
                   {p + 1}
-                  {urgent > 0 && <span className="po-badge">{urgent} urgent</span>}
+                  {urgent > 0 && <span className="po-badge">{t('pending.urgent', { n: urgent })}</span>}
                 </button>
               );
             })}
-            <button className="btn btn-ghost btn-icon" onClick={() => setPage(current + 1)} disabled={current === pageCount - 1} title="Next page">
+            <button className="btn btn-ghost btn-icon" onClick={() => setPage(current + 1)} disabled={current === pageCount - 1} title={t('pager.next')}>
               <CaretRight />
             </button>
           </div>

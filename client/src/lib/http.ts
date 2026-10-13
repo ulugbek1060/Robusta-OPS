@@ -1,3 +1,5 @@
+import { getLang } from '../i18n/lang';
+
 /**
  * The one fetch layer both apps share.
  *
@@ -23,8 +25,12 @@ export function getActiveBranch(): string | null {
   return activeBranchId;
 }
 
-function branchHeaders(): Record<string, string> {
-  return activeBranchId ? { 'x-branch-id': activeBranchId } : {};
+/**
+ * The branch, plus the interface language — the server answers its error
+ * messages in whichever language the person has picked.
+ */
+function baseHeaders(): Record<string, string> {
+  return { 'Accept-Language': getLang(), ...(activeBranchId ? { 'x-branch-id': activeBranchId } : {}) };
 }
 
 /** A refused request. `code` is the server's machine-readable reason, when it sent one. */
@@ -59,7 +65,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      ...branchHeaders(),
+      ...baseHeaders(),
       ...(options?.headers as Record<string, string> | undefined),
     },
   });
@@ -76,7 +82,7 @@ export async function requestForm<T>(path: string, body: FormData): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method: 'POST',
     credentials: 'include',
-    headers: branchHeaders(),
+    headers: baseHeaders(),
     body,
   });
   return unwrap<T>(res);
