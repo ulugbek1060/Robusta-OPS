@@ -25,26 +25,87 @@ abstract final class AppColors {
   ];
 }
 
+/// Fraunces and Figtree have no Cyrillic, so Russian text fell back to the
+/// phone's own font — far heavier at these weights than the Latin it sits
+/// next to. Each style falls back instead to a look-alike that has Cyrillic,
+/// loaded at the same weight: Literata for Fraunces, Onest for Figtree.
+TextStyle _withCyrillic(
+  TextStyle style,
+  TextStyle Function({FontWeight? fontWeight}) cyrillic,
+) => style.copyWith(
+  fontFamilyFallback: [
+    ...?style.fontFamilyFallback,
+    cyrillic(fontWeight: style.fontWeight).fontFamily!,
+  ],
+);
+
+TextStyle _literata({FontWeight? fontWeight}) =>
+    GoogleFonts.literata(fontWeight: fontWeight);
+
+TextStyle _onest({FontWeight? fontWeight}) =>
+    GoogleFonts.onest(fontWeight: fontWeight);
+
+/// Figtree, the body face, with its Cyrillic fallback.
+TextStyle sans({
+  double? fontSize,
+  FontWeight? fontWeight,
+  double? letterSpacing,
+  Color? color,
+}) => _withCyrillic(
+  GoogleFonts.figtree(
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    letterSpacing: letterSpacing,
+    color: color,
+  ),
+  _onest,
+);
+
 /// Fraunces, heavy: headings, prices and the wordmark.
 TextStyle display(
   double size, {
   Color color = AppColors.forest,
   double? height,
-}) => GoogleFonts.fraunces(
-  fontSize: size,
-  fontWeight: FontWeight.w900,
-  color: color,
-  height: height ?? 1.1,
-  letterSpacing: -0.5,
+}) => _withCyrillic(
+  GoogleFonts.fraunces(
+    fontSize: size,
+    fontWeight: FontWeight.w900,
+    color: color,
+    height: height ?? 1.1,
+    letterSpacing: -0.5,
+  ),
+  _literata,
 );
 
 /// Small caps label above form fields and sections ("EMAIL", "SIZE").
-TextStyle overline({Color color = AppColors.muted}) => GoogleFonts.figtree(
+TextStyle overline({Color color = AppColors.muted}) => sans(
   fontSize: 12,
   fontWeight: FontWeight.w600,
   letterSpacing: 1.1,
   color: color,
 );
+
+TextTheme _textTheme() {
+  final t = GoogleFonts.figtreeTextTheme();
+  TextStyle? f(TextStyle? s) => s == null ? null : _withCyrillic(s, _onest);
+  return t.copyWith(
+    displayLarge: f(t.displayLarge),
+    displayMedium: f(t.displayMedium),
+    displaySmall: f(t.displaySmall),
+    headlineLarge: f(t.headlineLarge),
+    headlineMedium: f(t.headlineMedium),
+    headlineSmall: f(t.headlineSmall),
+    titleLarge: f(t.titleLarge),
+    titleMedium: f(t.titleMedium),
+    titleSmall: f(t.titleSmall),
+    bodyLarge: f(t.bodyLarge),
+    bodyMedium: f(t.bodyMedium),
+    bodySmall: f(t.bodySmall),
+    labelLarge: f(t.labelLarge),
+    labelMedium: f(t.labelMedium),
+    labelSmall: f(t.labelSmall),
+  );
+}
 
 ThemeData buildTheme() {
   final scheme =
@@ -60,7 +121,7 @@ ThemeData buildTheme() {
         error: const Color(0xFFB3402A),
       );
 
-  final text = GoogleFonts.figtreeTextTheme().apply(
+  final text = _textTheme().apply(
     bodyColor: AppColors.ink,
     displayColor: AppColors.ink,
   );

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../core/i18n/strings.dart';
 import '../core/api/api_config.dart';
@@ -86,10 +85,7 @@ class PillButton extends StatelessWidget {
           elevation: 0,
           side: side,
           shape: const StadiumBorder(),
-          textStyle: GoogleFonts.figtree(
-            fontSize: fontSize,
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: sans(fontSize: fontSize, fontWeight: FontWeight.w700),
         ),
         child: loading
             ? SizedBox(

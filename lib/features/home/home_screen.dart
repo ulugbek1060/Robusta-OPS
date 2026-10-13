@@ -795,11 +795,12 @@ class _HeroCard extends ConsumerWidget {
         child: Stack(
           children: [
             // Square like the photos, and inside the card so nothing is cut off.
+            // Below the two-line name, which runs the card's full width.
             Positioned(
-              right: 8,
+              right: 12,
               bottom: 76,
-              width: 230,
-              height: 230,
+              width: 256,
+              height: 256,
               child: Hero(
                 tag: 'pick-${item.id}',
                 child: CoffeeThumb(
@@ -811,12 +812,13 @@ class _HeroCard extends ConsumerWidget {
             Positioned(
               top: 30,
               left: 24,
-              right: 150,
+              // Clear of the heart only.
+              right: 76,
               child: Text(
                 item.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: display(32, height: 1.02),
+                style: display(28, height: 1.05),
               ),
             ),
             Positioned(
@@ -883,8 +885,8 @@ class _GridCard extends ConsumerWidget {
             Positioned(
               right: 6,
               bottom: 50,
-              width: 118,
-              height: 118,
+              width: 140,
+              height: 140,
               child: Hero(
                 tag: 'grid-${item.id}',
                 child: CoffeeThumb(
@@ -896,12 +898,13 @@ class _GridCard extends ConsumerWidget {
             Positioned(
               top: 16,
               left: 16,
-              right: 74,
+              // Clear of the heart only.
+              right: 50,
               child: Text(
                 item.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: display(17, height: 1.08),
+                style: display(17, height: 1.1),
               ),
             ),
             Positioned(
