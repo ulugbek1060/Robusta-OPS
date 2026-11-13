@@ -71,16 +71,6 @@ final branchesProvider = FutureProvider<List<Branch>>(
   (ref) => ref.watch(menuRepositoryProvider).branches(),
 );
 
-class MenuCategoryFilter extends Notifier<MenuCategory?> {
-  @override
-  MenuCategory? build() => null;
-
-  void set(MenuCategory? c) => state = c;
-}
-
-final menuCategoryProvider =
-    NotifierProvider<MenuCategoryFilter, MenuCategory?>(MenuCategoryFilter.new);
-
 class MenuSearch extends Notifier<String> {
   @override
   String build() => '';

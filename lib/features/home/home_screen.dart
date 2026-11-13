@@ -16,7 +16,6 @@ import '../../widgets/motion.dart';
 import '../branches/branch_sheet.dart';
 import '../menu/item_detail_screen.dart';
 import '../orders/order_detail_screen.dart';
-import '../shell/main_shell.dart';
 
 /// Adds one drink to the cart and confirms with a snackbar that links to the cart.
 Future<void> quickAdd(
@@ -60,28 +59,208 @@ void openItem(
   ),
 );
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final menu = ref.watch(menuProvider);
-    final category = ref.watch(menuCategoryProvider);
-    final query = ref.watch(menuSearchProvider);
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
 
-    Future<void> refresh() async {
-      ref.invalidate(branchesProvider);
-      ref.invalidate(ordersProvider);
-      ref.invalidate(cartProvider);
-      ref.invalidate(menuProvider);
-      await ref.read(menuProvider.future).catchError((_) => <MenuItem>[]);
+/// The menu is one scroll: top picks, then a section per category. The
+/// category chips stay pinned at the top and follow the scroll (the chip of
+/// the section under them is selected); tapping one scrolls to its section.
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final _scroll = ScrollController();
+  final _chips = ScrollController();
+
+  /// The pinned chip bar, measured to know where content goes under it.
+  final _barKey = GlobalKey();
+
+  /// One key per category section, and per chip (to bring it into view).
+  final _sectionKeys = <MenuCategory, GlobalKey>{};
+  final _chipKeys = <MenuCategory?, GlobalKey>{};
+
+  /// `null` is "All": the top of the menu, before the first section.
+  MenuCategory? _active;
+
+  /// While a chip's scroll is running, the spy stays quiet so the chips
+  /// do not flicker through every section on the way.
+  bool _jumping = false;
+
+  /// The sections on screen, in order, as last built.
+  List<MenuCategory> _order = const [];
+
+  /// Space after the last section: just enough for it to scroll up under
+  /// the chips like the others, and never less than the nav bar needs.
+  double _tail = _minTail;
+  static const _minTail = 120.0;
+
+  /// Re-measures [_tail] once the frame is laid out.
+  void _fitTail() {
+    if (!mounted || !_scroll.hasClients || _order.isEmpty) return;
+    final box =
+        _sectionKeys[_order.last]?.currentContext?.findRenderObject()
+            as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final room = _scroll.position.viewportDimension - _ChipBar.height;
+    final next = (room - box.size.height).clamp(_minTail, double.infinity);
+    if ((next - _tail).abs() > 1) setState(() => _tail = next);
+  }
+
+  GlobalKey _sectionKey(MenuCategory c) =>
+      _sectionKeys.putIfAbsent(c, GlobalKey.new);
+  GlobalKey _chipKey(MenuCategory? c) =>
+      _chipKeys.putIfAbsent(c, GlobalKey.new);
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_spyAfterLayout);
+  }
+
+  bool _spyQueued = false;
+
+  /// The scroll listener fires before the new frame is laid out, when the
+  /// sections still report where they were; look once the frame is done.
+  void _spyAfterLayout() {
+    if (_spyQueued) return;
+    _spyQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _spyQueued = false;
+      if (mounted) _spy();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _chips.dispose();
+    super.dispose();
+  }
+
+  final _viewKey = GlobalKey();
+
+  /// Where the bar's bottom edge sits once pinned: the list's top plus the
+  /// bar. (Before the header has scrolled away the bar is lower; a jump
+  /// has to aim for where it will be.)
+  double? _pinnedLine() {
+    final box = _viewKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero).dy + _ChipBar.height;
+  }
+
+  /// The bottom edge of the pinned bar, in global coordinates.
+  double? _barBottom() {
+    final box = _barKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return box.localToGlobal(Offset(0, box.size.height)).dy;
+  }
+
+  double? _sectionTop(MenuCategory c) {
+    final box =
+        _sectionKeys[c]?.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero).dy;
+  }
+
+  /// Selects the chip of the last section whose top has passed under the bar.
+  void _spy() {
+    _menuStart();
+    if (_jumping) return;
+    final line = _barBottom();
+    if (line == null) return;
+    MenuCategory? next;
+    for (final c in _order) {
+      final top = _sectionTop(c);
+      if (top != null && top <= line + 24) next = c;
     }
+    if (next != _active) _select(next);
+  }
+
+  void _select(MenuCategory? c) {
+    setState(() => _active = c);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _revealChip(c));
+  }
+
+  /// Slides the chip row so the selected chip sits in the middle.
+  void _revealChip(MenuCategory? c) {
+    final chip = _chipKeys[c]?.currentContext?.findRenderObject() as RenderBox?;
+    final row = _chips.hasClients
+        ? _chips.position.context.notificationContext?.findRenderObject()
+              as RenderBox?
+        : null;
+    if (chip == null || row == null || !chip.attached) return;
+    final x = chip.localToGlobal(Offset.zero, ancestor: row).dx;
+    final target = (_chips.offset + x - (row.size.width - chip.size.width) / 2)
+        .clamp(0.0, _chips.position.maxScrollExtent);
+    _chips.animateTo(target, duration: Motion.medium, curve: Motion.curve);
+  }
+
+  /// Scrolls the section of [c] (or, for "All", the menu's start) up to
+  /// just under the pinned chips.
+  Future<void> _jumpTo(MenuCategory? c) async {
+    _select(c);
+    final line = _pinnedLine();
+    if (line == null || !_scroll.hasClients) return;
+    final double target;
+    if (c == null) {
+      // "All" is the menu's start: the header scrolled away, chips pinned.
+      target = _menuStart() ?? 0;
+    } else {
+      final top = _sectionTop(c);
+      if (top == null) return;
+      target = _scroll.offset + top - line;
+    }
+    _jumping = true;
+    await _scroll.animateTo(
+      target.clamp(0.0, _scroll.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeInOutCubic,
+    );
+    _jumping = false;
+  }
+
+  /// Marks where the menu begins, just under the chip bar.
+  final _topKey = GlobalKey();
+
+  /// The scroll offset at which the chip bar pins (the menu's top), noted
+  /// whenever that spot is on screen and so can be measured exactly.
+  double? _menuStartOffset;
+
+  double? _menuStart() {
+    final box = _topKey.currentContext?.findRenderObject() as RenderBox?;
+    final line = _pinnedLine();
+    if (box != null && line != null && box.attached && _scroll.hasClients) {
+      final top = box.localToGlobal(Offset.zero).dy;
+      // Only trust it while it is in view; off screen it may be stale.
+      if (top >= line - 1 - _ChipBar.height &&
+          top <= MediaQuery.sizeOf(context).height) {
+        _menuStartOffset = _scroll.offset + top - line;
+      }
+    }
+    return _menuStartOffset;
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(branchesProvider);
+    ref.invalidate(ordersProvider);
+    ref.invalidate(cartProvider);
+    ref.invalidate(menuProvider);
+    await ref.read(menuProvider.future).catchError((_) => <MenuItem>[]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final menu = ref.watch(menuProvider);
+    final query = ref.watch(menuSearchProvider);
 
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
-        onRefresh: refresh,
+        onRefresh: _refresh,
         child: CustomScrollView(
+          key: _viewKey,
+          controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             const SliverToBoxAdapter(child: FadeSlideIn(child: _Header())),
@@ -113,8 +292,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              data: (items) =>
-                  _menuSlivers(context, ref, items, category, query),
+              data: (items) => _menuSlivers(context, items, query),
             ),
           ],
         ),
@@ -124,53 +302,55 @@ class HomeScreen extends ConsumerWidget {
 
   List<Widget> _menuSlivers(
     BuildContext context,
-    WidgetRef ref,
     List<MenuItem> items,
-    MenuCategory? category,
     String query,
   ) {
-    final categories = [
-      for (final c in MenuCategory.values)
-        if (items.any((i) => i.category == c)) c,
-    ];
-    final filtered = [
+    final searching = query.trim().isNotEmpty;
+    final matches = [
       for (final i in items)
-        if ((category == null || i.category == category) &&
-            matchesQuery(i, query))
-          i,
+        if (matchesQuery(i, query)) i,
     ];
-    final browsing = category == null && query.trim().isEmpty;
+    final sections = <MenuCategory, List<MenuItem>>{
+      for (final c in MenuCategory.values)
+        c: [
+          for (final i in matches)
+            if ((i.category ?? MenuCategory.other) == c) i,
+        ],
+    }..removeWhere((_, list) => list.isEmpty);
+    _order = sections.keys.toList();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fitTail());
+    // A section the search emptied cannot stay selected.
+    if (_active != null && !sections.containsKey(_active)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _select(null);
+      });
+    }
 
     return [
-      SliverToBoxAdapter(
-        child: FadeSlideIn(
-          delay: Motion.stagger(2),
-          child: SizedBox(
-            // Tall enough, and unclipped, for the selected chip's shadow.
-            height: 64,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              children: [
-                _CategoryChip(
-                  label: context.s.all,
-                  selected: category == null,
-                  onTap: () =>
-                      ref.read(menuCategoryProvider.notifier).set(null),
-                ),
-                for (final c in categories)
-                  _CategoryChip(
-                    label: c.labelIn(context.lang),
-                    selected: category == c,
-                    onTap: () => ref.read(menuCategoryProvider.notifier).set(c),
-                  ),
-              ],
+      SliverPersistentHeader(
+        pinned: true,
+        delegate: _ChipBar(
+          barKey: _barKey,
+          controller: _chips,
+          chips: [
+            _CategoryChip(
+              key: _chipKey(null),
+              label: context.s.all,
+              selected: _active == null,
+              onTap: () => _jumpTo(null),
             ),
-          ),
+            for (final c in sections.keys)
+              _CategoryChip(
+                key: _chipKey(c),
+                label: c.labelIn(context.lang),
+                selected: _active == c,
+                onTap: () => _jumpTo(c),
+              ),
+          ],
         ),
       ),
-      if (browsing && items.isNotEmpty) ...[
+      SliverToBoxAdapter(child: SizedBox(key: _topKey, height: 0)),
+      if (!searching && items.isNotEmpty) ...[
         SliverToBoxAdapter(
           child: FadeSlideIn(
             delay: Motion.stagger(3),
@@ -185,37 +365,139 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
       ],
-      SliverToBoxAdapter(
-        child: _ListHeader(
-          title: query.trim().isNotEmpty
-              ? context.s.results
-              : (category?.labelIn(context.lang) ?? context.s.allDrinks),
-          itemCount: filtered.length,
-        ),
-      ),
-      if (filtered.isEmpty)
+      if (sections.isEmpty)
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.all(32),
+            padding: const EdgeInsets.all(32),
             child: Center(
               child: Text(
                 context.s.nothingMatches,
-                style: TextStyle(color: AppColors.muted),
+                style: const TextStyle(color: AppColors.muted),
               ),
             ),
           ),
         )
       else
+        // One box for every section, so each one can always be measured
+        // (lazily built slivers would drop the ones scrolled far away).
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            // Keyed by category so switching it replays the cards' entrance.
-            child: _DrinkGrid(key: ValueKey(category), items: filtered),
+          child: Column(
+            children: [
+              for (final MapEntry(key: c, value: list) in sections.entries)
+                Column(
+                  key: _sectionKey(c),
+                  children: [
+                    _SectionHeader(
+                      key: ValueKey('section-${c.label}'),
+                      title: c.labelIn(context.lang),
+                      itemCount: list.length,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _DrinkGrid(items: list),
+                    ),
+                  ],
+                ),
+            ],
           ),
         ),
-      const SliverToBoxAdapter(child: SizedBox(height: kNavClearance)),
+      // Room for the last section to scroll right up under the chips.
+      SliverToBoxAdapter(child: SizedBox(height: _tail)),
     ];
   }
+}
+
+/// The pinned category chips: white, with a soft shadow once content
+/// scrolls under them.
+class _ChipBar extends SliverPersistentHeaderDelegate {
+  _ChipBar({
+    required this.barKey,
+    required this.controller,
+    required this.chips,
+  });
+
+  final GlobalKey barKey;
+  final ScrollController controller;
+  final List<Widget> chips;
+
+  static const height = 68.0;
+
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      AnimatedContainer(
+        key: barKey,
+        duration: Motion.fast,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: overlaps
+              ? [
+                  BoxShadow(
+                    color: AppColors.forest.withValues(alpha: 0.07),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : const [],
+        ),
+        // Not a lazy list: every chip stays built, so any of them can be
+        // measured and slid into view (there are only a handful).
+        child: SingleChildScrollView(
+          key: const ValueKey('home-chip-bar'),
+          controller: controller,
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: chips,
+          ),
+        ),
+      );
+
+  @override
+  bool shouldRebuild(_ChipBar old) => true;
+}
+
+/// A category's title over its grid, with how many drinks it holds.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    super.key,
+    required this.title,
+    required this.itemCount,
+  });
+
+  final String title;
+  final int itemCount;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 26, 20, 14),
+    child: Row(
+      children: [
+        Expanded(child: Text(title, style: display(24))),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            context.s.itemCount(itemCount),
+            style: sans(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 String initials(String name) {
@@ -267,16 +549,31 @@ class _Header extends ConsumerWidget {
             size: 52,
           ),
           const SizedBox(width: 10),
-          GestureDetector(
-            onTap: () => ref.read(tabIndexProvider.notifier).go(3),
-            child: CircleAvatar(
-              radius: 26,
-              backgroundColor: AppColors.sage,
-              child: Text(
-                initials(name),
-                style: const TextStyle(
-                  color: AppColors.forest,
-                  fontWeight: FontWeight.w800,
+          // A coffee cup in place of the initials; still opens Profile.
+          Semantics(
+            button: true,
+            label: context.s.tabProfile,
+            child: Pressable(
+              scale: 0.9,
+              onTap: () => ref.read(tabIndexProvider.notifier).go(3),
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.green,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.green.withValues(alpha: 0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.coffee_rounded,
+                  color: Colors.white,
+                  size: 26,
                 ),
               ),
             ),
@@ -575,6 +872,7 @@ class _SearchField extends ConsumerWidget {
 
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -635,57 +933,6 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
     child: Text(text, style: display(22)),
-  );
-}
-
-/// Section title paired with a result count and a (stubbed) filter button —
-/// the design's "N items" pill next to the grid.
-class _ListHeader extends StatelessWidget {
-  const _ListHeader({required this.title, required this.itemCount});
-
-  final String title;
-  final int itemCount;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
-    child: Row(
-      children: [
-        Expanded(child: Text(title, style: display(22))),
-        Material(
-          color: AppColors.card,
-          shape: const StadiumBorder(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedSwitcher(
-                  duration: Motion.fast,
-                  child: Text(
-                    key: ValueKey(itemCount),
-                    context.s.itemCount(itemCount),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13.5,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                RoundIconButton(
-                  icon: Icons.tune_rounded,
-                  onTap: () => showMessage(context, context.s.filtersSoon),
-                  color: AppColors.ink,
-                  size: 36,
-                  iconSize: 16,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
   );
 }
 
@@ -972,7 +1219,7 @@ class _PicksRow extends StatelessWidget {
 /// cards whose photos differ in height, each new card going into whichever
 /// column is shorter so both end level.
 class _DrinkGrid extends StatelessWidget {
-  const _DrinkGrid({super.key, required this.items});
+  const _DrinkGrid({required this.items});
 
   final List<MenuItem> items;
 

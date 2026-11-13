@@ -6,6 +6,7 @@ import 'core/i18n/app_lang.dart';
 import 'features/auth/profile_setup_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/shell/main_shell.dart';
+import 'features/splash/splash_screen.dart';
 import 'state/app_state.dart';
 import 'state/language_state.dart';
 import 'state/push_state.dart';
@@ -46,6 +47,10 @@ class AppGate extends ConsumerStatefulWidget {
 class _AppGateState extends ConsumerState<AppGate> {
   Object? _error;
 
+  /// The launch animation plays once, start to finish, even when the session
+  /// is ready sooner; after that a reboot (sign-out) shows the plain logo.
+  bool _splashDone = false;
+
   @override
   void initState() {
     super.initState();
@@ -79,17 +84,42 @@ class _AppGateState extends ConsumerState<AppGate> {
     final status = ref.watch(sessionProvider.select((s) => s.status));
     final onboarded = ref.watch(onboardedProvider);
 
-    return switch (status) {
+    final Widget screen = switch (status) {
+      SessionStatus.unknown when !_splashDone || _error == null =>
+        _splashDone
+            // The same logo as the native splash, so a reboot reads as one screen.
+            ? Scaffold(body: Center(child: BrandLogo.full(size: 160)))
+            : SplashScreen(
+                onFinished: () => setState(() => _splashDone = true),
+              ),
       SessionStatus.unknown => Scaffold(
-        body: _error != null
-            ? ErrorRetry(error: _error!, onRetry: _boot)
-            // The same logo as the native splash, so launch reads as one screen.
-            : Center(child: BrandLogo.full(size: 160)),
+        body: ErrorRetry(error: _error!, onRetry: _boot),
+      ),
+      _ when !_splashDone => SplashScreen(
+        onFinished: () => setState(() => _splashDone = true),
       ),
       SessionStatus.guest =>
         onboarded ? const MainShell() : const OnboardingScreen(),
       SessionStatus.needsProfile => const ProfileSetupScreen(),
       SessionStatus.signedIn => const MainShell(),
     };
+
+    // The splash hands over with a fade and a gentle zoom.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 600),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, a) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(
+          scale: Tween(begin: 1.04, end: 1.0).animate(a),
+          child: child,
+        ),
+      ),
+      child: KeyedSubtree(
+        key: ValueKey(screen is SplashScreen ? 'splash' : status),
+        child: screen,
+      ),
+    );
   }
 }
