@@ -17,7 +17,14 @@ void main() {
     expect(api.requests, contains('POST /auth/guest'));
     expect(await tokens.read(), 'guest-tok');
 
-    expect(find.text('Coffee that keeps its own pace'), findsOneWidget);
+    // The title rises word by word; it is read out as one sentence.
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    expect(
+      find.bySemanticsLabel('Coffee that keeps its own pace'),
+      findsOneWidget,
+    );
+    semantics.dispose();
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
