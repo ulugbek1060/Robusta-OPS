@@ -7,6 +7,7 @@ import '../../data/models/menu.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../home/home_screen.dart';
 import '../shell/main_shell.dart';
 
@@ -21,48 +22,69 @@ class FavoritesScreen extends ConsumerWidget {
 
     return SafeArea(
       bottom: false,
-      child: menu.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) =>
-            ErrorRetry(error: e, onRetry: () => ref.invalidate(menuProvider)),
-        data: (items) {
-          // Anything taken off the menu since it was saved is simply not shown.
-          final favs = [
-            for (final i in items)
-              if (saved.contains(i.id)) i,
-          ];
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-                  child: ScreenTitle(
-                    context.s.favorites,
-                    subtitle:
-                        '${favs.length} ${favs.length == 1 ? 'drink' : 'drinks'} saved',
+      child: StateSwitcher(
+        child: menu.when(
+          loading: () => const Center(
+            key: ValueKey('loading'),
+            child: CircularProgressIndicator(),
+          ),
+          error: (e, _) => ErrorRetry(
+            key: const ValueKey('error'),
+            error: e,
+            onRetry: () => ref.invalidate(menuProvider),
+          ),
+          data: (items) {
+            // Anything taken off the menu since it was saved is simply not shown.
+            final favs = [
+              for (final i in items)
+                if (saved.contains(i.id)) i,
+            ];
+            return CustomScrollView(
+              key: const ValueKey('data'),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                    child: ScreenTitle(
+                      context.s.favorites,
+                      subtitle:
+                          '${favs.length} ${favs.length == 1 ? 'drink' : 'drinks'} saved',
+                    ),
                   ),
                 ),
-              ),
-              if (favs.isEmpty)
-                const SliverFillRemaining(hasScrollBody: false, child: _Empty())
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, kNavClearance),
-                  sliver: SliverGrid.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          mainAxisExtent: 246,
-                        ),
-                    itemCount: favs.length,
-                    itemBuilder: (_, i) => _FavCard(item: favs[i]),
+                if (favs.isEmpty)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _Empty(),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      20,
+                      0,
+                      20,
+                      kNavClearance,
+                    ),
+                    sliver: SliverGrid.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            mainAxisExtent: 246,
+                          ),
+                      itemCount: favs.length,
+                      itemBuilder: (_, i) => FadeSlideIn(
+                        key: ValueKey(favs[i].id),
+                        delay: Motion.stagger(i),
+                        child: _FavCard(item: favs[i]),
+                      ),
+                    ),
                   ),
-                ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -75,10 +97,41 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: Padding(
       padding: EdgeInsets.fromLTRB(40, 0, 40, kNavClearance),
-      child: Text(
-        context.s.favoritesEmpty,
-        textAlign: TextAlign.center,
-        style: TextStyle(color: AppColors.muted, fontSize: 15, height: 1.4),
+      child: FadeSlideIn(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: Motion.slow,
+              curve: Curves.elasticOut,
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: Container(
+                width: 110,
+                height: 110,
+                decoration: const BoxDecoration(
+                  color: AppColors.sage,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.favorite_border_rounded,
+                  size: 44,
+                  color: AppColors.green,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              context.s.favoritesEmpty,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.muted,
+                fontSize: 15,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -90,12 +143,21 @@ class _FavCard extends ConsumerWidget {
   final MenuItem item;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Material(
-    color: AppColors.card,
-    borderRadius: BorderRadius.circular(24),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(24),
-      onTap: () => openItem(context, item),
+  Widget build(BuildContext context, WidgetRef ref) => Pressable(
+    onTap: () => openItem(context, item),
+    child: Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.line),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.forest.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(
@@ -117,7 +179,7 @@ class _FavCard extends ConsumerWidget {
                         width: 32,
                         height: 32,
                         decoration: const BoxDecoration(
-                          color: AppColors.card,
+                          color: Colors.white,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(

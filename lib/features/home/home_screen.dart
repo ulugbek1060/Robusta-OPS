@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/strings.dart';
 import '../../core/i18n/app_lang.dart';
+import '../../data/models/cart.dart';
 import '../../data/models/menu.dart';
 import '../../data/models/order.dart';
 import '../../state/app_state.dart';
@@ -13,6 +14,7 @@ import '../../state/orders_state.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../branches/branch_sheet.dart';
 import '../menu/item_detail_screen.dart';
 import '../orders/order_detail_screen.dart';
@@ -33,6 +35,7 @@ Future<void> quickAdd(
       ..showSnackBar(
         SnackBar(
           content: Text(s.added(item.name)),
+          persist: false,
           action: SnackBarAction(
             label: s.viewCart,
             onPressed: () => ref.read(tabIndexProvider.notifier).go(1),
@@ -83,15 +86,24 @@ class HomeScreen extends ConsumerWidget {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            const SliverToBoxAdapter(child: _Header()),
+            const SliverToBoxAdapter(child: FadeSlideIn(child: _Header())),
             const SliverToBoxAdapter(child: _BranchCard()),
             const SliverToBoxAdapter(child: _ActiveOrder()),
-            const SliverToBoxAdapter(child: _SearchField()),
+            SliverToBoxAdapter(
+              child: FadeSlideIn(
+                delay: Motion.stagger(1),
+                child: const _SearchField(),
+              ),
+            ),
             ...menu.when(
               loading: () => [
                 const SliverFillRemaining(
                   hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      strokeCap: StrokeCap.round,
+                    ),
+                  ),
                 ),
               ],
               error: (e, _) => [
@@ -133,30 +145,45 @@ class HomeScreen extends ConsumerWidget {
 
     return [
       SliverToBoxAdapter(
-        child: SizedBox(
-          height: 52,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            children: [
-              _CategoryChip(
-                label: context.s.all,
-                selected: category == null,
-                onTap: () => ref.read(menuCategoryProvider.notifier).set(null),
-              ),
-              for (final c in categories)
+        child: FadeSlideIn(
+          delay: Motion.stagger(2),
+          child: SizedBox(
+            height: 52,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              children: [
                 _CategoryChip(
-                  label: c.labelIn(context.lang),
-                  selected: category == c,
-                  onTap: () => ref.read(menuCategoryProvider.notifier).set(c),
+                  label: context.s.all,
+                  selected: category == null,
+                  onTap: () =>
+                      ref.read(menuCategoryProvider.notifier).set(null),
                 ),
-            ],
+                for (final c in categories)
+                  _CategoryChip(
+                    label: c.labelIn(context.lang),
+                    selected: category == c,
+                    onTap: () => ref.read(menuCategoryProvider.notifier).set(c),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
       if (browsing && items.isNotEmpty) ...[
-        SliverToBoxAdapter(child: _SectionTitle(context.s.topPicks)),
-        SliverToBoxAdapter(child: _HeroPager(items: items.take(6).toList())),
+        SliverToBoxAdapter(
+          child: FadeSlideIn(
+            delay: Motion.stagger(3),
+            child: _SectionTitle(context.s.topPicks),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: FadeSlideIn(
+            delay: Motion.stagger(4),
+            offset: const Offset(40, 0),
+            child: _HeroPager(items: items.take(6).toList()),
+          ),
+        ),
       ],
       SliverToBoxAdapter(
         child: _ListHeader(
@@ -182,7 +209,8 @@ class HomeScreen extends ConsumerWidget {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _DrinkBento(items: filtered),
+            // Keyed by category so switching it replays the cards' entrance.
+            child: _DrinkBento(key: ValueKey(category), items: filtered),
           ),
         ),
       const SliverToBoxAdapter(child: SizedBox(height: kNavClearance)),
@@ -268,7 +296,24 @@ class _BranchCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartProvider).value;
-    if (cart == null || cart.lines.isEmpty) return const SizedBox.shrink();
+    final show = cart != null && cart.lines.isNotEmpty;
+    return AnimatedSize(
+      duration: Motion.medium,
+      curve: Motion.curve,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: Motion.medium,
+        child: show
+            ? FadeSlideIn(
+                key: const ValueKey('branch'),
+                child: _branchBody(context, cart),
+              )
+            : const SizedBox(width: double.infinity),
+      ),
+    );
+  }
+
+  Widget _branchBody(BuildContext context, Cart cart) {
     final b = cart.branch;
 
     final Widget body = b == null
@@ -305,7 +350,7 @@ class _BranchCard extends ConsumerWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: b.isOpen
-                          ? const Color(0xFF9BE3A8)
+                          ? const Color(0xFFC5D9A0)
                           : AppColors.terracotta,
                     ),
                   ),
@@ -332,29 +377,50 @@ class _BranchCard extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: ColoredBox(
-          color: AppColors.green,
-          child: Stack(
-            children: [
-              Positioned(
-                top: -70,
-                right: -50,
-                child: Container(
-                  width: 170,
-                  height: 170,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.cream.withValues(alpha: 0.10),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.green.withValues(alpha: 0.28),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF62823D), AppColors.green],
+              ),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  top: -70,
+                  right: -50,
+                  child: Container(
+                    width: 170,
+                    height: 170,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.cream.withValues(alpha: 0.10),
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: Padding(padding: const EdgeInsets.all(22), child: body),
-              ),
-            ],
+                SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: body,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -369,20 +435,22 @@ class _GlassButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.cream.withValues(alpha: 0.18),
-    shape: const StadiumBorder(),
-    child: InkWell(
-      customBorder: const StadiumBorder(),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.cream,
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
+  Widget build(BuildContext context) => Pressable(
+    child: Material(
+      color: AppColors.cream.withValues(alpha: 0.2),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.cream,
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+            ),
           ),
         ),
       ),
@@ -402,7 +470,17 @@ class _ActiveOrder extends ConsumerWidget {
         ?.docs
         .where((o) => !o.status.isFinal)
         .firstOrNull;
-    if (active == null) return const SizedBox.shrink();
+    return AnimatedSize(
+      duration: Motion.medium,
+      curve: Motion.curve,
+      alignment: Alignment.topCenter,
+      child: active == null
+          ? const SizedBox(width: double.infinity)
+          : FadeSlideIn(child: _card(context, active)),
+    );
+  }
+
+  Widget _card(BuildContext context, Order active) {
     final ready = active.status == OrderStatus.ready;
     final waiting = active.status == OrderStatus.pending;
 
@@ -411,6 +489,7 @@ class _ActiveOrder extends ConsumerWidget {
       child: Material(
         color: ready ? AppColors.sage : AppColors.card,
         borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: () => Navigator.of(context).push(
@@ -422,13 +501,22 @@ class _ActiveOrder extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Icon(
-                  ready
-                      ? Icons.check_circle_rounded
-                      : waiting
-                      ? Icons.hourglass_top_rounded
-                      : Icons.local_cafe_rounded,
-                  color: ready ? AppColors.green : AppColors.terracotta,
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    ready
+                        ? Icons.check_circle_rounded
+                        : waiting
+                        ? Icons.hourglass_top_rounded
+                        : Icons.local_cafe_rounded,
+                    color: AppColors.green,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -498,24 +586,39 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 10),
-    child: Material(
-      color: selected ? AppColors.forest : AppColors.card,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-                color: selected ? AppColors.cream : AppColors.ink,
-              ),
+    padding: const EdgeInsets.only(right: 10, top: 4, bottom: 4),
+    child: Pressable(
+      scale: 0.93,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: Motion.medium,
+        curve: Motion.curve,
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.green : Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? AppColors.green : AppColors.line,
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.green.withValues(alpha: 0.30),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : const [],
+        ),
+        child: Center(
+          child: AnimatedDefaultTextStyle(
+            duration: Motion.medium,
+            style: sans(
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
+              color: selected ? Colors.white : AppColors.ink,
             ),
+            child: Text(label),
           ),
         ),
       ),
@@ -557,12 +660,16 @@ class _ListHeader extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  context.s.itemCount(itemCount),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13.5,
-                    color: AppColors.ink,
+                AnimatedSwitcher(
+                  duration: Motion.fast,
+                  child: Text(
+                    key: ValueKey(itemCount),
+                    context.s.itemCount(itemCount),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                      color: AppColors.ink,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -600,16 +707,29 @@ class _GlassIconButton extends StatelessWidget {
   final double iconSize;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.card.withValues(alpha: 0.92),
-    shape: const CircleBorder(),
-    child: InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Icon(icon, size: iconSize, color: color),
+  Widget build(BuildContext context) => Pressable(
+    scale: 0.85,
+    child: Material(
+      color: Colors.white.withValues(alpha: 0.95),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: AnimatedSwitcher(
+            duration: Motion.medium,
+            switchInCurve: Curves.elasticOut,
+            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+            child: Icon(
+              icon,
+              key: ValueKey(icon),
+              size: iconSize,
+              color: color,
+            ),
+          ),
+        ),
       ),
     ),
   );
@@ -637,9 +757,9 @@ class _PriceAddBar extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.fromLTRB(compact ? 12 : 18, 5, 5, 5),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.55),
+            color: Colors.white.withValues(alpha: 0.75),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
           ),
           child: Row(
             children: [
@@ -654,8 +774,10 @@ class _PriceAddBar extends StatelessWidget {
                 ),
               ),
               Material(
-                color: AppColors.forest,
+                color: AppColors.green,
                 shape: const CircleBorder(),
+                elevation: 3,
+                shadowColor: AppColors.green.withValues(alpha: 0.5),
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: onAdd,
@@ -664,7 +786,7 @@ class _PriceAddBar extends StatelessWidget {
                     height: addSize,
                     child: Icon(
                       Icons.shopping_bag_rounded,
-                      color: AppColors.cream,
+                      color: Colors.white,
                       size: compact ? 16 : 22,
                     ),
                   ),
@@ -754,14 +876,14 @@ class _PageDots extends StatelessWidget {
     children: [
       for (var i = 0; i < count; i++)
         AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
+          duration: Motion.medium,
+          curve: Motion.curve,
           margin: const EdgeInsets.symmetric(horizontal: 3),
           width: i == index ? 22 : 8,
           height: 8,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            color: i == index ? AppColors.forest : AppColors.line,
+            color: i == index ? AppColors.green : AppColors.line,
           ),
         ),
     ],
@@ -781,8 +903,8 @@ class _HeroCard extends ConsumerWidget {
     );
     final tint = AppColors.cardTints[item.id.hashCode % 4];
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Pressable(
+      scale: 0.97,
       onTap: () =>
           openItem(context, item, heroTag: 'pick-${item.id}', tint: tint),
       child: Container(
@@ -865,8 +987,7 @@ class _GridCard extends ConsumerWidget {
       favoritesProvider.select((s) => s.contains(item.id)),
     );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Pressable(
       onTap: () => openItem(
         context,
         item,
@@ -939,7 +1060,7 @@ class _GridCard extends ConsumerWidget {
 /// Two hand-built columns rather than a grid — like the source design, so
 /// neighbouring cards can carry different heights and read as a bento box.
 class _DrinkBento extends StatelessWidget {
-  const _DrinkBento({required this.items});
+  const _DrinkBento({super.key, required this.items});
 
   final List<MenuItem> items;
 
@@ -950,10 +1071,14 @@ class _DrinkBento extends StatelessWidget {
     final left = <Widget>[];
     final right = <Widget>[];
     for (var i = 0; i < items.length; i++) {
-      final card = _GridCard(
-        item: items[i],
-        height: _heights[i % _heights.length],
-        tint: AppColors.cardTints[i % AppColors.cardTints.length],
+      final card = FadeSlideIn(
+        delay: Motion.stagger(i),
+        offset: const Offset(0, 36),
+        child: _GridCard(
+          item: items[i],
+          height: _heights[i % _heights.length],
+          tint: AppColors.cardTints[i % AppColors.cardTints.length],
+        ),
       );
       final column = i.isEven ? left : right;
       if (column.isNotEmpty) column.add(const SizedBox(height: 14));

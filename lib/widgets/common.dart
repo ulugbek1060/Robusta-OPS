@@ -6,6 +6,7 @@ import '../core/api/api_exception.dart';
 import '../core/i18n/app_lang.dart';
 import '../data/models/menu.dart';
 import '../theme/app_theme.dart';
+import 'motion.dart';
 
 /// Text shown for a failed call: the server's message, or a rate-limit hint.
 String errorText(Object e, S s) {
@@ -31,6 +32,7 @@ void showMessage(
   m.showSnackBar(
     SnackBar(
       content: Text(text),
+      persist: false,
       action: actionLabel == null
           ? null
           : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
@@ -62,7 +64,7 @@ class PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg, side) = switch (style) {
       PillStyle.filled => (AppColors.green, Colors.white, BorderSide.none),
-      PillStyle.cream => (AppColors.cream, AppColors.forest, BorderSide.none),
+      PillStyle.cream => (Colors.white, AppColors.green, BorderSide.none),
       PillStyle.outline => (
         Colors.transparent,
         AppColors.green,
@@ -70,30 +72,45 @@ class PillButton extends StatelessWidget {
       ),
     };
     final enabled = onPressed != null && !loading;
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: FilledButton(
-        onPressed: enabled ? onPressed : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: bg,
-          foregroundColor: fg,
-          disabledBackgroundColor: style == PillStyle.outline
-              ? Colors.transparent
-              : AppColors.green.withValues(alpha: 0.35),
-          disabledForegroundColor: fg.withValues(alpha: 0.6),
-          elevation: 0,
-          side: side,
-          shape: const StadiumBorder(),
-          textStyle: sans(fontSize: fontSize, fontWeight: FontWeight.w700),
+    return Pressable(
+      scale: enabled ? 0.97 : 1,
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: enabled ? onPressed : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: bg,
+            foregroundColor: fg,
+            disabledBackgroundColor: style == PillStyle.outline
+                ? Colors.transparent
+                : AppColors.green.withValues(alpha: 0.35),
+            disabledForegroundColor: fg.withValues(alpha: 0.6),
+            elevation: 0,
+            shadowColor: Colors.transparent,
+            side: side,
+            shape: const StadiumBorder(),
+            textStyle: sans(fontSize: fontSize, fontWeight: FontWeight.w700),
+          ),
+          child: AnimatedSwitcher(
+            duration: Motion.fast,
+            transitionBuilder: (c, a) => FadeTransition(
+              opacity: a,
+              child: ScaleTransition(scale: a, child: c),
+            ),
+            child: loading
+                ? SizedBox(
+                    key: const ValueKey('loading'),
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: fg,
+                    ),
+                  )
+                : Text(label, key: ValueKey(label)),
+          ),
         ),
-        child: loading
-            ? SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: fg),
-              )
-            : Text(label),
       ),
     );
   }
@@ -138,7 +155,7 @@ class BeanDot extends StatelessWidget {
     height: size,
     padding: EdgeInsets.all(size * 0.06),
     decoration: const BoxDecoration(
-      color: Color(0xFFF3EBDD),
+      color: Colors.white,
       shape: BoxShape.circle,
     ),
     child: DecoratedBox(
@@ -234,7 +251,11 @@ class QtyStepper extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: f,
-          child: Icon(i, size: 18, color: AppColors.forest),
+          child: Icon(
+            i,
+            size: 18,
+            color: f == null ? AppColors.muted : AppColors.green,
+          ),
         ),
       ),
     );
@@ -242,7 +263,7 @@ class QtyStepper extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.cream,
+        color: AppColors.sage,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -251,10 +272,28 @@ class QtyStepper extends StatelessWidget {
           btn(Icons.remove, onMinus),
           SizedBox(
             width: compact ? 30 : 38,
-            child: Text(
-              '$qty',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            child: AnimatedSwitcher(
+              duration: Motion.fast,
+              transitionBuilder: (c, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                  position: Tween(
+                    begin: const Offset(0, 0.4),
+                    end: Offset.zero,
+                  ).animate(a),
+                  child: c,
+                ),
+              ),
+              child: Text(
+                '$qty',
+                key: ValueKey(qty),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: AppColors.forest,
+                ),
+              ),
             ),
           ),
           btn(Icons.add, onPlus),
@@ -271,30 +310,36 @@ class ErrorRetry extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.cloud_off_rounded, size: 40, color: AppColors.muted),
-          const SizedBox(height: 12),
-          Text(
-            errorText(error, context.s),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted, fontSize: 15),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: 160,
-            child: PillButton(
-              label: context.s.tryAgain,
-              onPressed: onRetry,
-              style: PillStyle.outline,
-              height: 46,
+  Widget build(BuildContext context) => FadeSlideIn(
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.cloud_off_rounded,
+              size: 40,
+              color: AppColors.muted,
             ),
-          ),
-        ],
+            const SizedBox(height: 12),
+            Text(
+              errorText(error, context.s),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted, fontSize: 15),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: 160,
+              child: PillButton(
+                label: context.s.tryAgain,
+                onPressed: onRetry,
+                style: PillStyle.outline,
+                height: 46,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -318,16 +363,30 @@ class RoundIconButton extends StatelessWidget {
   final double iconSize;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.card.withValues(alpha: 0.92),
-    shape: const CircleBorder(),
-    child: InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Icon(icon, size: iconSize, color: color),
+  Widget build(BuildContext context) => Pressable(
+    scale: 0.9,
+    child: Material(
+      color: Colors.white,
+      shape: const CircleBorder(side: BorderSide(color: AppColors.line)),
+      shadowColor: AppColors.forest.withValues(alpha: 0.2),
+      elevation: 1.5,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: AnimatedSwitcher(
+            duration: Motion.fast,
+            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+            child: Icon(
+              icon,
+              key: ValueKey(icon),
+              size: iconSize,
+              color: color,
+            ),
+          ),
+        ),
       ),
     ),
   );
@@ -341,18 +400,21 @@ class ScreenTitle extends StatelessWidget {
   final String? subtitle;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(title, style: display(32)),
-      if (subtitle != null) ...[
-        const SizedBox(height: 4),
-        Text(
-          subtitle!,
-          style: const TextStyle(color: AppColors.muted, fontSize: 15),
-        ),
+  Widget build(BuildContext context) => FadeSlideIn(
+    offset: const Offset(0, 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: display(32)),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle!,
+            style: const TextStyle(color: AppColors.muted, fontSize: 15),
+          ),
+        ],
       ],
-    ],
+    ),
   );
 }
 

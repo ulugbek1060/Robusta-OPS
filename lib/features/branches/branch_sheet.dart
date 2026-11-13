@@ -9,6 +9,7 @@ import '../../state/branch_state.dart';
 import '../../state/cart_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 
 /// Choose or change which branch prepares the current order (`PUT /cart/branch`). The cart must
 /// already have items.
@@ -96,56 +97,59 @@ class _BranchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.sage : AppColors.card,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
+    return Pressable(
+      scale: 0.98,
+      child: Material(
+        color: selected ? AppColors.sage : Colors.white,
         borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: selected ? AppColors.green : AppColors.line,
-              width: selected ? 1.5 : 1,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: selected ? AppColors.green : AppColors.line,
+                width: selected ? 1.5 : 1,
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      branch.name,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (branch.address.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          branch.address,
-                          style: const TextStyle(color: AppColors.muted),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        branch.name,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${branch.opensAt} – ${branch.closesAt}',
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 13,
+                      if (branch.address.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            branch.address,
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${branch.opensAt} – ${branch.closesAt}',
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 13,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              _OpenChip(open: branch.isOpen),
-            ],
+                const SizedBox(width: 12),
+                _OpenChip(open: branch.isOpen),
+              ],
+            ),
           ),
         ),
       ),

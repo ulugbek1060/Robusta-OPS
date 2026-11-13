@@ -12,6 +12,7 @@ import '../../state/orders_state.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../branches/branch_sheet.dart';
 import '../orders/order_detail_screen.dart';
 import '../shell/main_shell.dart';
@@ -117,12 +118,21 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
     return SafeArea(
       bottom: false,
-      child: cart.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) =>
-            ErrorRetry(error: e, onRetry: () => ref.invalidate(cartProvider)),
-        data: (c) =>
-            c.isEmpty && c.removed.isEmpty ? const _EmptyCart() : _content(c),
+      child: StateSwitcher(
+        child: cart.when(
+          loading: () => const Center(
+            key: ValueKey('loading'),
+            child: CircularProgressIndicator(),
+          ),
+          error: (e, _) => ErrorRetry(
+            key: const ValueKey('error'),
+            error: e,
+            onRetry: () => ref.invalidate(cartProvider),
+          ),
+          data: (c) => c.isEmpty && c.removed.isEmpty
+              ? const _EmptyCart(key: ValueKey('empty'))
+              : KeyedSubtree(key: const ValueKey('cart'), child: _content(c)),
+        ),
       ),
     );
   }
@@ -136,71 +146,81 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, kNavClearance),
       children: [
-        Text(context.s.yourOrder, style: display(32)),
+        ScreenTitle(context.s.yourOrder),
         const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Row(
-            children: [
-              const CircleAvatar(
-                radius: 22,
-                backgroundColor: AppColors.sage,
-                child: Icon(Icons.place_outlined, color: AppColors.green),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      chosen
-                          ? context.s.preparedAt(branch.name)
-                          : context.s.preparedAtLabel,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
+        FadeSlideIn(
+          delay: Motion.stagger(1),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  radius: 22,
+                  backgroundColor: AppColors.sage,
+                  child: Icon(Icons.place_outlined, color: AppColors.green),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        chosen
+                            ? context.s.preparedAt(branch.name)
+                            : context.s.preparedAtLabel,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                    Text(
-                      closed
-                          ? context.s.closedNow
-                          : (chosen
-                                ? context.s.openUntilShort(branch.closesAt)
-                                : context.s.chooseBranch),
-                      style: TextStyle(
-                        color: closed ? AppColors.terracotta : AppColors.muted,
-                        fontSize: 13,
+                      Text(
+                        closed
+                            ? context.s.closedNow
+                            : (chosen
+                                  ? context.s.openUntilShort(branch.closesAt)
+                                  : context.s.chooseBranch),
+                        style: TextStyle(
+                          color: closed
+                              ? AppColors.terracotta
+                              : AppColors.muted,
+                          fontSize: 13,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              TextButton(
-                onPressed: () => showBranchSheet(context),
-                style: TextButton.styleFrom(
-                  backgroundColor: AppColors.cream,
-                  foregroundColor: AppColors.forest,
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                TextButton(
+                  onPressed: () => showBranchSheet(context),
+                  style: TextButton.styleFrom(
+                    backgroundColor: AppColors.sage,
+                    foregroundColor: AppColors.green,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                  ),
+                  child: Text(
+                    chosen ? context.s.change : context.s.choose,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
-                child: Text(
-                  chosen ? context.s.change : context.s.choose,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
         for (final r in cart.removed) _RemovedNotice(line: r),
-        for (final l in cart.lines) ...[
-          _LineCard(line: l, onQty: (q) => _setQty(l.menuItemId, q)),
-          const SizedBox(height: 12),
-        ],
+        for (final (i, l) in cart.lines.indexed)
+          FadeSlideIn(
+            key: ValueKey(l.menuItemId),
+            delay: Motion.stagger(i + 2),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _LineCard(line: l, onQty: (q) => _setQty(l.menuItemId, q)),
+            ),
+          ),
         if (cart.lines.isNotEmpty) ...[
           if (guest) ...[
             const SizedBox(height: 8),
@@ -273,9 +293,23 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(
-                          money(cart.total, context.lang),
-                          style: display(26),
+                        child: AnimatedSwitcher(
+                          duration: Motion.medium,
+                          transitionBuilder: (c, a) => FadeTransition(
+                            opacity: a,
+                            child: SlideTransition(
+                              position: Tween(
+                                begin: const Offset(0, 0.3),
+                                end: Offset.zero,
+                              ).animate(a),
+                              child: c,
+                            ),
+                          ),
+                          child: Text(
+                            money(cart.total, context.lang),
+                            key: ValueKey(cart.total),
+                            style: display(26, color: AppColors.green),
+                          ),
                         ),
                       ),
                     ),
@@ -297,7 +331,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 }
 
 class _EmptyCart extends ConsumerWidget {
-  const _EmptyCart();
+  const _EmptyCart({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Center(
@@ -306,18 +340,24 @@ class _EmptyCart extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 120,
-            height: 120,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppColors.sage,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.shopping_bag_outlined,
-              size: 48,
-              color: AppColors.green,
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: Motion.slow,
+            curve: Curves.elasticOut,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: Container(
+              width: 120,
+              height: 120,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: AppColors.sage,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.shopping_bag_outlined,
+                size: 48,
+                color: AppColors.green,
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -349,11 +389,20 @@ class _LineCard extends StatelessWidget {
   final ValueChanged<int> onQty;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: Motion.medium,
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: AppColors.card,
+      color: Colors.white,
       borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.line),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.forest.withValues(alpha: 0.05),
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ],
     ),
     child: Row(
       children: [
@@ -392,12 +441,16 @@ class _LineCard extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 110),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              money(line.lineTotal, context.lang),
-              style: const TextStyle(
-                color: AppColors.forest,
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
+            child: AnimatedSwitcher(
+              duration: Motion.fast,
+              child: Text(
+                money(line.lineTotal, context.lang),
+                key: ValueKey(line.lineTotal),
+                style: const TextStyle(
+                  color: AppColors.green,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
               ),
             ),
           ),

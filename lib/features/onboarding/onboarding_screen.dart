@@ -5,6 +5,7 @@ import '../../core/i18n/strings.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -39,7 +40,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.green,
+      backgroundColor: AppColors.cream,
       body: Stack(
         children: [
           Positioned(
@@ -62,11 +63,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     children: [
                       Row(
                         children: [
-                          BrandLogo.mark(size: 28, color: AppColors.cream),
+                          BrandLogo.badge(size: 32),
                           const SizedBox(width: 10),
                           Text(
                             'Robusta',
-                            style: display(22, color: AppColors.cream),
+                            style: display(22, color: AppColors.green),
                           ),
                         ],
                       ),
@@ -75,9 +76,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             .read(onboardedProvider.notifier)
                             .complete,
                         style: TextButton.styleFrom(
-                          foregroundColor: AppColors.cream.withValues(
-                            alpha: 0.7,
-                          ),
+                          foregroundColor: AppColors.muted,
                         ),
                         child: Text(
                           context.s.skip,
@@ -105,24 +104,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     children: [
                       for (var i = 0; i < _slideCount; i++)
                         AnimatedContainer(
-                          duration: const Duration(milliseconds: 250),
+                          duration: Motion.medium,
+                          curve: Motion.curve,
                           margin: const EdgeInsets.only(right: 6),
                           width: i == _index ? 32 : 9,
                           height: 9,
                           decoration: BoxDecoration(
-                            color: AppColors.cream.withValues(
-                              alpha: i == _index ? 1 : 0.4,
-                            ),
+                            color: i == _index
+                                ? AppColors.green
+                                : AppColors.line,
                             borderRadius: BorderRadius.circular(9),
                           ),
                         ),
                       const Spacer(),
-                      SizedBox(
+                      AnimatedContainer(
+                        duration: Motion.medium,
+                        curve: Motion.curve,
                         width: _last ? 160 : 120,
                         child: PillButton(
                           label: _last ? context.s.getStarted : context.s.next,
                           onPressed: _next,
-                          style: PillStyle.cream,
                         ),
                       ),
                     ],
@@ -149,7 +150,7 @@ class _Disc extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: AppColors.cream.withValues(alpha: opacity),
+      color: AppColors.green.withValues(alpha: opacity * 0.6),
     ),
   );
 }
@@ -168,17 +169,37 @@ class _Slide extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Center(child: _Illustration(index))),
-          Text(title, style: display(38, color: AppColors.cream, height: 1.08)),
-          const SizedBox(height: 14),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 300),
+          Expanded(
+            child: Center(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.6, end: 1),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.elasticOut,
+                builder: (_, v, child) =>
+                    Transform.scale(scale: v, child: child),
+                child: _Illustration(index),
+              ),
+            ),
+          ),
+          FadeSlideIn(
+            delay: const Duration(milliseconds: 80),
             child: Text(
-              body,
-              style: TextStyle(
-                fontSize: 17,
-                height: 1.5,
-                color: AppColors.cream.withValues(alpha: 0.72),
+              title,
+              style: display(38, color: AppColors.forest, height: 1.08),
+            ),
+          ),
+          const SizedBox(height: 14),
+          FadeSlideIn(
+            delay: const Duration(milliseconds: 160),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Text(
+                body,
+                style: const TextStyle(
+                  fontSize: 17,
+                  height: 1.5,
+                  color: AppColors.muted,
+                ),
               ),
             ),
           ),
@@ -202,7 +223,7 @@ class _Illustration extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.cream.withValues(alpha: a),
+        color: AppColors.green.withValues(alpha: a * 0.8),
       ),
     );
 
@@ -210,13 +231,13 @@ class _Illustration extends StatelessWidget {
       width: w,
       height: h,
       decoration: BoxDecoration(
-        color: AppColors.cream.withValues(alpha: 0.94),
+        color: AppColors.green,
         borderRadius: BorderRadius.circular(w * 0.34),
       ),
     );
 
     final Widget center = switch (index) {
-      0 => BrandLogo.mark(size: 130, color: AppColors.cream),
+      0 => BrandLogo.mark(size: 130, color: AppColors.green),
       1 => Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -233,10 +254,10 @@ class _Illustration extends StatelessWidget {
         height: 150,
         alignment: Alignment.center,
         decoration: const BoxDecoration(
-          color: AppColors.cream,
+          color: AppColors.green,
           shape: BoxShape.circle,
         ),
-        child: Text('12', style: display(64, color: AppColors.green)),
+        child: Text('12', style: display(64, color: Colors.white)),
       ),
     };
 

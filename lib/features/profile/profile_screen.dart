@@ -11,6 +11,7 @@ import '../../state/push_state.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../auth/profile_setup_screen.dart';
 import '../auth/sign_up_nudge.dart';
 import '../branches/branch_sheet.dart';
@@ -35,143 +36,182 @@ class ProfileScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, kNavClearance),
         children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.green,
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 32,
-                      backgroundColor: AppColors.sage,
-                      child: guest
-                          ? const Icon(
-                              Icons.person_outline_rounded,
-                              color: AppColors.forest,
-                              size: 30,
-                            )
-                          : Text(
-                              initials(profile?.fullName ?? ''),
-                              style: const TextStyle(
+          FadeSlideIn(
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF62823D), AppColors.green],
+                ),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.green.withValues(alpha: 0.28),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 32,
+                        backgroundColor: AppColors.sage,
+                        child: guest
+                            ? const Icon(
+                                Icons.person_outline_rounded,
                                 color: AppColors.forest,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 20,
+                                size: 30,
+                              )
+                            : Text(
+                                initials(profile?.fullName ?? ''),
+                                style: const TextStyle(
+                                  color: AppColors.forest,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 20,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              guest ? context.s.guest : profile?.fullName ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: display(24, color: AppColors.cream),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              guest
+                                  ? context.s.orderingWithoutAccount
+                                  : [
+                                      if (profile != null) '+${profile.phone}',
+                                      if (since != null) context.s.since(since),
+                                    ].join(' · '),
+                              style: TextStyle(
+                                color: AppColors.cream.withValues(alpha: 0.75),
+                                fontSize: 14,
                               ),
                             ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            guest ? context.s.guest : profile?.fullName ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: display(24, color: AppColors.cream),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            guest
-                                ? context.s.orderingWithoutAccount
-                                : [
-                                    if (profile != null) '+${profile.phone}',
-                                    if (since != null) context.s.since(since),
-                                  ].join(' · '),
-                            style: TextStyle(
-                              color: AppColors.cream.withValues(alpha: 0.75),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    _Stat(
-                      value: orders == null ? '–' : '${orders.totalDocs}',
-                      label: context.s.statOrders,
-                    ),
-                    const SizedBox(width: 10),
-                    _Stat(
-                      value: orders == null
-                          ? '–'
-                          : '${orders.docs.where((o) => !o.status.isFinal).length}',
-                      label: context.s.statInProgress,
-                    ),
-                    const SizedBox(width: 10),
-                    _Stat(value: '$favorites', label: context.s.statSaved),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      _Stat(
+                        value: orders == null ? '–' : '${orders.totalDocs}',
+                        label: context.s.statOrders,
+                      ),
+                      const SizedBox(width: 10),
+                      _Stat(
+                        value: orders == null
+                            ? '–'
+                            : '${orders.docs.where((o) => !o.status.isFinal).length}',
+                        label: context.s.statInProgress,
+                      ),
+                      const SizedBox(width: 10),
+                      _Stat(value: '$favorites', label: context.s.statSaved),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           if (guest) ...[
             const SizedBox(height: 18),
-            SignUpNudge(
-              title: context.s.earnPointsTitle,
-              body: context.s.earnPointsBody,
-              action: context.s.signUpOrSignIn,
+            FadeSlideIn(
+              delay: Motion.stagger(1),
+              child: SignUpNudge(
+                title: context.s.earnPointsTitle,
+                body: context.s.earnPointsBody,
+                action: context.s.signUpOrSignIn,
+              ),
             ),
           ],
           const SizedBox(height: 18),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(26),
-            ),
-            child: Column(
-              children: [
-                if (!guest)
-                  _Row(
-                    icon: Icons.person_outline_rounded,
-                    label: context.s.yourDetails,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ProfileSetupScreen(editing: true),
+          FadeSlideIn(
+            delay: Motion.stagger(2),
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              // An overlay border, so it does not push the rows down.
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: AppColors.line),
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.forest.withValues(alpha: 0.05),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: [
+                    if (!guest)
+                      _Row(
+                        icon: Icons.person_outline_rounded,
+                        label: context.s.yourDetails,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                const ProfileSetupScreen(editing: true),
+                          ),
+                        ),
+                      ),
+                    _Row(
+                      icon: Icons.storefront_outlined,
+                      label: context.s.pickupStore,
+                      value: branch?.name,
+                      onTap: () => showBranchSheet(context),
+                    ),
+                    _NotificationsRow(),
+                    _Row(
+                      icon: Icons.translate_rounded,
+                      label: context.s.language,
+                      value: context.lang.nativeName,
+                      onTap: () => _pickLanguage(context, ref),
+                    ),
+                    _Row(
+                      icon: Icons.receipt_long_outlined,
+                      label: context.s.orderHistory,
+                      value: orders == null ? null : '${orders.totalDocs}',
+                      last: true,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const OrdersScreen(),
+                        ),
                       ),
                     ),
-                  ),
-                _Row(
-                  icon: Icons.storefront_outlined,
-                  label: context.s.pickupStore,
-                  value: branch?.name,
-                  onTap: () => showBranchSheet(context),
+                  ],
                 ),
-                _NotificationsRow(),
-                _Row(
-                  icon: Icons.translate_rounded,
-                  label: context.s.language,
-                  value: context.lang.nativeName,
-                  onTap: () => _pickLanguage(context, ref),
-                ),
-                _Row(
-                  icon: Icons.receipt_long_outlined,
-                  label: context.s.orderHistory,
-                  value: orders == null ? null : '${orders.totalDocs}',
-                  last: true,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OrdersScreen(),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           if (!guest) ...[
             const SizedBox(height: 18),
-            PillButton(
-              label: context.s.signOut,
-              style: PillStyle.outline,
-              onPressed: () => _signOut(context, ref),
+            FadeSlideIn(
+              delay: Motion.stagger(3),
+              child: PillButton(
+                label: context.s.signOut,
+                style: PillStyle.outline,
+                onPressed: () => _signOut(context, ref),
+              ),
             ),
             const SizedBox(height: 8),
             Center(
@@ -315,7 +355,7 @@ class _NotificationsRow extends ConsumerWidget {
             child: Icon(
               Icons.notifications_none_rounded,
               size: 20,
-              color: AppColors.forest,
+              color: AppColors.green,
             ),
           ),
           const SizedBox(width: 14),
@@ -327,7 +367,7 @@ class _NotificationsRow extends ConsumerWidget {
           ),
           Switch(
             value: push.on,
-            activeThumbColor: AppColors.cream,
+            activeThumbColor: Colors.white,
             activeTrackColor: AppColors.green,
             onChanged: (want) => _set(context, ref, want),
           ),
@@ -364,7 +404,14 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value, style: display(22, color: AppColors.cream)),
+          AnimatedSwitcher(
+            duration: Motion.medium,
+            child: Text(
+              value,
+              key: ValueKey(value),
+              style: display(22, color: AppColors.cream),
+            ),
+          ),
           const SizedBox(height: 2),
           Text(
             label,
@@ -410,7 +457,7 @@ class _Row extends StatelessWidget {
           CircleAvatar(
             radius: 20,
             backgroundColor: AppColors.sage,
-            child: Icon(icon, size: 20, color: AppColors.forest),
+            child: Icon(icon, size: 20, color: AppColors.green),
           ),
           const SizedBox(width: 14),
           Expanded(

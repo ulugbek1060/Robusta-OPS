@@ -7,6 +7,7 @@ import '../../state/cart_state.dart';
 import '../../state/push_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../cart/cart_screen.dart';
 import '../favorites/favorites_screen.dart';
 import '../home/home_screen.dart';
@@ -24,22 +25,12 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  late final PageController _pages = PageController(
-    initialPage: ref.read(tabIndexProvider),
-  );
-
   @override
   void initState() {
     super.initState();
     // A tapped push may have cold-started the app, in which case the order was
     // waiting long before this shell (and the session's token) existed.
     Future.microtask(_openPushedOrder);
-  }
-
-  @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
   }
 
   /// Opens the order a push was tapped for. The shell is the first place with both
@@ -76,27 +67,14 @@ class _MainShellState extends ConsumerState<MainShell> {
       );
     });
 
-    // The floating nav (or anything else, e.g. "View cart") is the source of
-    // truth; this just slides the PageView to match whenever it changes.
-    ref.listen<int>(tabIndexProvider, (_, next) {
-      if (!_pages.hasClients) return;
-      if (_pages.page?.round() == next) return;
-      _pages.animateToPage(
-        next,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-      );
-    });
-
     return Scaffold(
       extendBody: true,
       body: Stack(
         children: [
-          PageView(
-            controller: _pages,
-            // Tabs are switched from the nav bar only — swiping would fight
-            // the horizontal carousels and lists inside each tab.
-            physics: const NeverScrollableScrollPhysics(),
+          // Tabs are switched from the nav bar only — swiping would fight
+          // the horizontal carousels and lists inside each tab.
+          _FadeThroughTabs(
+            index: ref.watch(tabIndexProvider),
             children: const [
               HomeScreen(),
               CartScreen(),
@@ -116,6 +94,23 @@ class _MainShellState extends ConsumerState<MainShell> {
   }
 }
 
+/// Shows only the selected tab, as the old PageView did (a tab is rebuilt
+/// fresh each time it is opened), and fades it in with a slight rise.
+class _FadeThroughTabs extends StatelessWidget {
+  const _FadeThroughTabs({required this.index, required this.children});
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => FadeSlideIn(
+    key: ValueKey(index),
+    duration: const Duration(milliseconds: 420),
+    offset: const Offset(0, 18),
+    child: children[index],
+  );
+}
+
 class _FloatingNav extends ConsumerWidget {
   const _FloatingNav();
 
@@ -132,39 +127,77 @@ class _FloatingNav extends ConsumerWidget {
     final count = ref.watch(
       cartProvider.select((c) => c.value?.itemCount ?? 0),
     );
+    final labels = [
+      context.s.tabHome,
+      context.s.tabCart,
+      context.s.tabSaved,
+      context.s.tabProfile,
+    ];
 
     return SafeArea(
       minimum: const EdgeInsets.only(bottom: 8),
       child: Container(
         height: 68,
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(7),
         decoration: BoxDecoration(
-          color: AppColors.forest,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppColors.line),
           boxShadow: [
             BoxShadow(
-              color: AppColors.forest.withValues(alpha: 0.28),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
+              color: AppColors.forest.withValues(alpha: 0.10),
+              blurRadius: 30,
+              offset: const Offset(0, 12),
+            ),
+            BoxShadow(
+              color: AppColors.forest.withValues(alpha: 0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
-        child: Row(
-          children: [
-            for (var i = 0; i < _tabs.length; i++)
-              _NavItem(
-                selected: i == index,
-                icon: i == index ? _tabs[i].$1 : _tabs[i].$2,
-                label: [
-                  context.s.tabHome,
-                  context.s.tabCart,
-                  context.s.tabSaved,
-                  context.s.tabProfile,
-                ][i],
-                badge: i == 1 ? count : 0,
-                onTap: () => ref.read(tabIndexProvider.notifier).go(i),
-              ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth / _tabs.length;
+            return Stack(
+              children: [
+                // The green pill glides under whichever tab is selected.
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 420),
+                  curve: Curves.easeOutBack,
+                  left: w * index,
+                  top: 0,
+                  bottom: 0,
+                  width: w,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.green,
+                      borderRadius: BorderRadius.circular(999),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.green.withValues(alpha: 0.35),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    for (var i = 0; i < _tabs.length; i++)
+                      _NavItem(
+                        selected: i == index,
+                        icon: i == index ? _tabs[i].$1 : _tabs[i].$2,
+                        label: labels[i],
+                        badge: i == 1 ? count : 0,
+                        onTap: () => ref.read(tabIndexProvider.notifier).go(i),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -188,72 +221,96 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected
-        ? AppColors.forest
-        : AppColors.cream.withValues(alpha: 0.85);
+    final color = selected ? Colors.white : AppColors.muted;
     return Expanded(
-      flex: selected ? 22 : 12,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.cream : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-          ),
+      child: Semantics(
+        selected: selected,
+        button: true,
+        label: label,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
           child: Center(
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Row(
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 22, color: color),
-                    if (selected) ...[
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: color,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                          ),
+                    AnimatedScale(
+                      scale: selected ? 1.12 : 1,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOutBack,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        transitionBuilder: (c, a) =>
+                            ScaleTransition(scale: a, child: c),
+                        child: Icon(
+                          icon,
+                          key: ValueKey(icon),
+                          size: 22,
+                          color: color,
                         ),
                       ),
-                    ],
-                  ],
-                ),
-                if (badge > 0)
-                  Positioned(
-                    top: -8,
-                    right: selected ? -22 : -10,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 18),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.terracotta,
-                        borderRadius: BorderRadius.circular(9),
+                    ),
+                    const SizedBox(height: 2),
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 220),
+                      style: sans(
+                        fontSize: 11,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: color,
                       ),
                       child: Text(
-                        '$badge',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                Positioned(
+                  top: -6,
+                  right: -12,
+                  child: AnimatedScale(
+                    scale: badge > 0 ? 1 : 0,
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutBack,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      transitionBuilder: (c, a) =>
+                          ScaleTransition(scale: a, child: c),
+                      child: Container(
+                        key: ValueKey(badge),
+                        constraints: const BoxConstraints(minWidth: 18),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected ? Colors.white : AppColors.terracotta,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(
+                            color: selected ? AppColors.green : Colors.white,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Text(
+                          '$badge',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: selected ? AppColors.green : Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
                   ),
+                ),
               ],
             ),
           ),

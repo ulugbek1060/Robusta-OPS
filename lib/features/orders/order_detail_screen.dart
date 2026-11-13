@@ -11,6 +11,7 @@ import '../../state/push_state.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 import '../auth/sign_up_nudge.dart';
 import 'order_acceptance.dart';
 import 'orders_screen.dart' show OrdersScreen, StatusChip;
@@ -380,7 +381,9 @@ class _StatusCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
+                          AnimatedContainer(
+                            duration: Motion.slow,
+                            curve: Motion.curve,
                             height: 6,
                             decoration: BoxDecoration(
                               color: AppColors.cream.withValues(

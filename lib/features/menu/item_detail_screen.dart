@@ -8,6 +8,7 @@ import '../../state/app_state.dart';
 import '../../state/cart_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/motion.dart';
 
 /// Detail for one drink. The design's size/milk/add-on pickers have no API behind them,
 /// so this shows what the menu really carries: roast, origin, caffeine, calories, prep time
@@ -49,6 +50,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
         ..showSnackBar(
           SnackBar(
             content: Text(s.addedQty(_qty, widget.item.name)),
+            persist: false,
             action: SnackBarAction(
               label: s.viewCart,
               onPressed: () => ref.read(tabIndexProvider.notifier).go(1),
@@ -145,103 +147,113 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 130),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (item.category != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.sage,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          item.category!.labelIn(context.lang),
-                          style: const TextStyle(
-                            color: AppColors.forest,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
+                child: FadeSlideIn(
+                  delay: const Duration(milliseconds: 120),
+                  offset: const Offset(0, 30),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (item.category != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.sage,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            item.category!.labelIn(context.lang),
+                            style: const TextStyle(
+                              color: AppColors.green,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: Text(item.name, style: display(32))),
+                          const SizedBox(width: 12),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              money(item.price, context.lang),
+                              style: display(24, color: AppColors.green),
+                            ),
+                          ),
+                        ],
                       ),
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: Text(item.name, style: display(32))),
-                        const SizedBox(width: 12),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            money(item.price, context.lang),
-                            style: display(24, color: AppColors.green),
+                      if (item.description.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          item.description,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 16,
+                            height: 1.45,
                           ),
                         ),
                       ],
-                    ),
-                    if (item.description.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        item.description,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 16,
-                          height: 1.45,
+                      if (facts.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        Text(context.s.details, style: overline()),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            for (final (n, f) in facts.indexed)
+                              FadeSlideIn(
+                                delay: Motion.stagger(n + 3),
+                                offset: const Offset(0, 16),
+                                child: _FactTile(label: f.$1, value: f.$2),
+                              ),
+                          ],
                         ),
-                      ),
-                    ],
-                    if (facts.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Text(context.s.details, style: overline()),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          for (final f in facts)
-                            _FactTile(label: f.$1, value: f.$2),
-                        ],
-                      ),
-                    ],
-                    if (item.ingredients.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Text(context.s.ingredients, style: overline()),
-                      const SizedBox(height: 10),
-                      for (final i in item.ingredients)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 14,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.card,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: AppColors.line),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  i.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
+                      ],
+                      if (item.ingredients.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        Text(context.s.ingredients, style: overline()),
+                        const SizedBox(height: 10),
+                        for (final i in item.ingredients)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.card,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: AppColors.line),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    i.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 15,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Text(
-                                i.amount,
-                                style: const TextStyle(color: AppColors.muted),
-                              ),
-                            ],
+                                Text(
+                                  i.amount,
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -250,41 +262,48 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                14,
-                20,
-                14 + MediaQuery.paddingOf(context).bottom,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.cream,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.forest.withValues(alpha: 0.08),
-                    blurRadius: 20,
-                    offset: const Offset(0, -6),
+            child: FadeSlideIn(
+              delay: const Duration(milliseconds: 180),
+              offset: const Offset(0, 80),
+              child: Container(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  14,
+                  20,
+                  14 + MediaQuery.paddingOf(context).bottom,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
                   ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  QtyStepper(
-                    qty: _qty,
-                    onMinus: _qty > 1 ? () => setState(() => _qty--) : null,
-                    onPlus: _qty < 99 ? () => setState(() => _qty++) : null,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: PillButton(
-                      label: context.s.addToOrder(
-                        money(item.price * _qty, context.lang),
-                      ),
-                      onPressed: _add,
-                      loading: _busy,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.forest.withValues(alpha: 0.08),
+                      blurRadius: 24,
+                      offset: const Offset(0, -6),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    QtyStepper(
+                      qty: _qty,
+                      onMinus: _qty > 1 ? () => setState(() => _qty--) : null,
+                      onPlus: _qty < 99 ? () => setState(() => _qty++) : null,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: PillButton(
+                        label: context.s.addToOrder(
+                          money(item.price * _qty, context.lang),
+                        ),
+                        onPressed: _add,
+                        loading: _busy,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -305,15 +324,18 @@ class _FactTile extends StatelessWidget {
     constraints: const BoxConstraints(minWidth: 96),
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
     decoration: BoxDecoration(
-      color: AppColors.card,
+      color: AppColors.sage.withValues(alpha: 0.6),
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.line),
     ),
     child: Column(
       children: [
         Text(
           value,
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+            color: AppColors.forest,
+          ),
         ),
         const SizedBox(height: 2),
         Text(

@@ -1,27 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Palette and type from the "Organic" Coffee app design.
-abstract final class AppColors {
-  static const cream = Color(0xFFF1EAD8);
-  static const card = Color(0xFFF8F4EB);
-  static const forest = Color(0xFF1F4A33);
-  static const green = Color(0xFF2F6F4E);
-  static const sage = Color(0xFFDFEBCB);
-  static const terracotta = Color(0xFFC97B4A);
-  static const ink = Color(0xFF26261F);
-  static const muted = Color(0xFF7B7565);
-  static const line = Color(0xFFE2D9C3);
-  static const tan = Color(0xFFD9C6A5);
-  static const bean = Color(0xFFBC8A5A);
+import '../widgets/motion.dart';
 
-  /// Rotating pastel washes behind a drink photo on the home screen's
+/// Palette: white is the primary surface, green the accent.
+/// Names are kept from the earlier palette so every screen picks the new
+/// colours up: `cream` is the page (white), `card` a soft green-grey surface.
+abstract final class AppColors {
+  static const cream = Color(0xFFFFFFFF);
+  static const card = Color(0xFFF5F7F0);
+  static const forest = Color(0xFF2C3E1B);
+  static const green = Color(0xFF4D692F);
+  static const sage = Color(0xFFECF1E2);
+  static const terracotta = Color(0xFFE0603F);
+  static const ink = Color(0xFF1D2216);
+  static const muted = Color(0xFF737A69);
+  static const line = Color(0xFFE5EADC);
+  static const tan = Color(0xFFE9EEDF);
+  static const bean = Color(0xFFA8825D);
+
+  /// Rotating light-green washes behind a drink photo on the home screen's
   /// hero and grid cards, cycled by position.
   static const cardTints = [
-    Color(0xFFDFEBCB), // sage
-    Color(0xFFF0E2C9), // warm tan
-    Color(0xFFE7DCC9), // taupe
-    Color(0xFFE7E7D6), // soft moss
+    Color(0xFFEBF0DF), // soft olive
+    Color(0xFFF3F5EE), // cloud
+    Color(0xFFE3EAD3), // fresh leaf
+    Color(0xFFEEF2E6), // pale sage
   ];
 }
 
@@ -117,8 +122,10 @@ ThemeData buildTheme() {
         onPrimary: Colors.white,
         surface: AppColors.cream,
         onSurface: AppColors.ink,
-        secondary: AppColors.terracotta,
-        error: const Color(0xFFB3402A),
+        secondary: AppColors.green,
+        onSecondary: Colors.white,
+        surfaceTint: Colors.transparent,
+        error: const Color(0xFFC6402A),
       );
 
   final text = _textTheme().apply(
@@ -136,7 +143,23 @@ ThemeData buildTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.cream,
     textTheme: text,
-    splashFactory: InkRipple.splashFactory,
+    splashFactory: InkSparkle.splashFactory,
+    pageTransitionsTheme: appPageTransitions,
+    appBarTheme: AppBarTheme(
+      backgroundColor: AppColors.cream,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      foregroundColor: AppColors.forest,
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: AppColors.green,
+    ),
+    switchTheme: SwitchThemeData(
+      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+    ),
+    dividerTheme: const DividerThemeData(color: AppColors.line),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.card,
@@ -154,17 +177,20 @@ ThemeData buildTheme() {
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.forest,
       contentTextStyle: text.bodyMedium?.copyWith(color: AppColors.cream),
-      actionTextColor: AppColors.sage,
+      actionTextColor: Color(0xFFC5D9A0),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.card,
+      backgroundColor: AppColors.cream,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       titleTextStyle: display(22),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.cream,
+      surfaceTintColor: Colors.transparent,
+      dragHandleColor: AppColors.line,
       showDragHandle: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
