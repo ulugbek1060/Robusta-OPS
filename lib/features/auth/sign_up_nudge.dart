@@ -28,7 +28,7 @@ class SignUpNudge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(AppSpace.page),
     decoration: BoxDecoration(
       color: AppColors.sage,
       borderRadius: BorderRadius.circular(24),
@@ -36,17 +36,17 @@ class SignUpNudge extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: display(22)),
-        const SizedBox(height: 6),
+        Text(title, style: display(AppFont.h3)),
+        const SizedBox(height: AppSpace.xs),
         Text(
           body,
           style: const TextStyle(
             color: AppColors.muted,
-            fontSize: 15,
+            fontSize: AppFont.bodyLg,
             height: 1.4,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.x2l),
         PillButton(
           label: action ?? context.s.signUp,
           onPressed: () => openSignUp(context),

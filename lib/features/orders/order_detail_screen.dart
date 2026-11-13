@@ -14,6 +14,7 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../auth/sign_up_nudge.dart';
 import 'order_acceptance.dart';
+import '../../core/app_icons.dart';
 import 'orders_screen.dart' show OrdersScreen, StatusChip;
 
 /// One ticket, followed live: the status refreshes every ~12 s until it is completed or
@@ -158,48 +159,56 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               _ => null,
             };
             return ListView(
-              padding: const EdgeInsets.fromLTRB(8, 8, 20, 32),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.sm,
+                AppSpace.sm,
+                AppSpace.page,
+                AppSpace.x7l,
+              ),
               children: [
                 _Bar(onBack: () => Navigator.of(context).pop()),
                 Padding(
-                  padding: const EdgeInsets.only(left: 12),
+                  padding: const EdgeInsets.only(left: AppSpace.lg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (kicker != null)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.only(bottom: AppSpace.xs),
                           child: Text(
                             kicker,
                             style: const TextStyle(
                               color: AppColors.green,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.1,
-                              fontSize: 12,
+                              fontSize: AppFont.small,
                             ),
                           ),
                         ),
-                      Text(context.s.orderNumber(o.id), style: display(32)),
-                      const SizedBox(height: 4),
+                      Text(
+                        context.s.orderNumber(o.id),
+                        style: display(AppFont.display),
+                      ),
+                      const SizedBox(height: AppSpace.xxs),
                       Text(
                         '${o.branchName} · ${context.s.when(o.placedAt)}',
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 15,
+                          fontSize: AppFont.bodyLg,
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpace.x5l),
                       if (o.status == OrderStatus.pending)
                         WaitingForCafeCard(order: o)
                       else if (o.notAccepted)
                         NotAcceptedCard(order: o)
                       else
                         _StatusCard(order: o),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpace.x5l),
                       Text(context.s.yourDrinks, style: overline()),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpace.md),
                       Container(
-                        padding: const EdgeInsets.all(18),
+                        padding: const EdgeInsets.all(AppSpace.x3l),
                         decoration: BoxDecoration(
                           color: AppColors.card,
                           borderRadius: BorderRadius.circular(24),
@@ -208,7 +217,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                           children: [
                             for (final l in o.lines)
                               Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
+                                padding: const EdgeInsets.only(
+                                  bottom: AppSpace.lg,
+                                ),
                                 child: Row(
                                   children: [
                                     Text(
@@ -218,13 +229,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    const SizedBox(width: 12),
+                                    const SizedBox(width: AppSpace.lg),
                                     Expanded(
                                       child: Text(
                                         l.name,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
-                                          fontSize: 15,
+                                          fontSize: AppFont.bodyLg,
                                         ),
                                       ),
                                     ),
@@ -245,16 +256,16 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                   context.s.total,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 17,
+                                    fontSize: AppFont.titleMd,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: AppSpace.lg),
                                 Flexible(
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
                                       money(o.total, context.lang),
-                                      style: display(24),
+                                      style: display(AppFont.h2),
                                     ),
                                   ),
                                 ),
@@ -265,19 +276,22 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       ),
                       if (widget.justPlaced &&
                           ref.watch(sessionProvider).isGuest) ...[
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpace.x5l),
                         SignUpNudge(
                           title: context.s.signUpForPoints,
                           body: context.s.guestNoPoints,
                         ),
                       ],
                       if (o.note != null && o.note!.isNotEmpty) ...[
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpace.page),
                         Text(context.s.yourNote, style: overline()),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: AppSpace.sm),
                         Text(
                           o.note!,
-                          style: const TextStyle(fontSize: 15, height: 1.4),
+                          style: const TextStyle(
+                            fontSize: AppFont.bodyLg,
+                            height: 1.4,
+                          ),
                         ),
                       ],
                     ],
@@ -302,7 +316,7 @@ class _Bar extends StatelessWidget {
     alignment: Alignment.centerLeft,
     child: IconButton(
       onPressed: onBack,
-      icon: const Icon(Icons.arrow_back_rounded, color: AppColors.forest),
+      icon: const Icon(IconlyLight.arrow_left, color: AppColors.forest),
     ),
   );
 }
@@ -334,7 +348,7 @@ class _StatusCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(AppSpace.x4l),
       decoration: BoxDecoration(
         color: cancelled
             ? AppColors.terracotta.withValues(alpha: 0.14)
@@ -350,7 +364,7 @@ class _StatusCard extends StatelessWidget {
                 child: Text(
                   headline,
                   style: display(
-                    24,
+                    AppFont.h2,
                     color: cancelled ? AppColors.forest : AppColors.cream,
                   ),
                 ),
@@ -358,25 +372,25 @@ class _StatusCard extends StatelessWidget {
               if (cancelled) StatusChip(order),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.xs),
           Text(
             detail,
             style: TextStyle(
               color: cancelled
                   ? AppColors.muted
                   : AppColors.cream.withValues(alpha: 0.8),
-              fontSize: 15,
+              fontSize: AppFont.bodyLg,
             ),
           ),
           if (!cancelled) ...[
-            const SizedBox(height: 22),
+            const SizedBox(height: AppSpace.x4l),
             Row(
               children: [
                 for (var i = 0; i < _steps.length; i++)
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.only(
-                        right: i == _steps.length - 1 ? 0 : 6,
+                        right: i == _steps.length - 1 ? 0 : AppSpace.xs,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,14 +406,14 @@ class _StatusCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(6),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpace.sm),
                           Text(
                             stepLabels[i],
                             style: TextStyle(
                               color: AppColors.cream.withValues(
                                 alpha: i <= current ? 1 : 0.55,
                               ),
-                              fontSize: 12,
+                              fontSize: AppFont.small,
                               fontWeight: i == current
                                   ? FontWeight.w800
                                   : FontWeight.w500,

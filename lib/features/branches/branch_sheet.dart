@@ -33,17 +33,22 @@ class _BranchSheet extends ConsumerWidget {
         maxHeight: MediaQuery.sizeOf(context).height * 0.75,
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.page,
+          0,
+          AppSpace.page,
+          AppSpace.x5l,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.s.pickupStore, style: display(28)),
-            const SizedBox(height: 16),
+            Text(context.s.pickupStore, style: display(AppFont.h1)),
+            const SizedBox(height: AppSpace.x2l),
             Flexible(
               child: branches.when(
                 loading: () => const Padding(
-                  padding: EdgeInsets.all(32),
+                  padding: EdgeInsets.all(AppSpace.x7l),
                   child: Center(child: CircularProgressIndicator()),
                 ),
                 error: (e, _) => ErrorRetry(
@@ -53,7 +58,8 @@ class _BranchSheet extends ConsumerWidget {
                 data: (list) => ListView.separated(
                   shrinkWrap: true,
                   itemCount: list.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpace.md),
                   itemBuilder: (_, i) => _BranchTile(
                     branch: list[i],
                     selected: list[i].id == current?.id,
@@ -77,9 +83,9 @@ class _BranchSheet extends ConsumerWidget {
     } on ApiException catch (e) {
       // The list may be stale (the branch was archived): refresh it for the next attempt.
       if (e.code == ApiCode.branchNotFound) ref.invalidate(branchesProvider);
-      messenger.showSnackBar(SnackBar(content: Text(errorText(e, s))));
+      showSnack(messenger, errorText(e, s), kind: SnackKind.error);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorText(e, s))));
+      showSnack(messenger, errorText(e, s), kind: SnackKind.error);
     }
   }
 }
@@ -106,7 +112,7 @@ class _BranchTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.x2l),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
@@ -123,30 +129,30 @@ class _BranchTile extends StatelessWidget {
                       Text(
                         branch.name,
                         style: const TextStyle(
-                          fontSize: 17,
+                          fontSize: AppFont.titleMd,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       if (branch.address.isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(top: 2),
+                          padding: const EdgeInsets.only(top: AppSpace.hair),
                           child: Text(
                             branch.address,
                             style: const TextStyle(color: AppColors.muted),
                           ),
                         ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: AppSpace.xs),
                       Text(
                         '${branch.opensAt} – ${branch.closesAt}',
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 13,
+                          fontSize: AppFont.body,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.lg),
                 _OpenChip(open: branch.isOpen),
               ],
             ),
@@ -164,7 +170,10 @@ class _OpenChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.lg,
+      vertical: AppSpace.xs,
+    ),
     decoration: BoxDecoration(
       color: open ? AppColors.green : AppColors.line,
       borderRadius: BorderRadius.circular(999),
@@ -174,7 +183,7 @@ class _OpenChip extends StatelessWidget {
       style: TextStyle(
         color: open ? Colors.white : AppColors.muted,
         fontWeight: FontWeight.w700,
-        fontSize: 12,
+        fontSize: AppFont.small,
       ),
     ),
   );

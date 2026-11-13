@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../home/home_screen.dart';
 import '../shell/main_shell.dart';
+import '../../core/app_icons.dart';
 
 /// Drinks the customer saved. Stored on this device: the API has no favourites endpoint.
 class FavoritesScreen extends ConsumerWidget {
@@ -44,7 +45,12 @@ class FavoritesScreen extends ConsumerWidget {
               slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.page,
+                      AppSpace.x2l,
+                      AppSpace.page,
+                      AppSpace.x3l,
+                    ),
                     child: ScreenTitle(
                       context.s.favorites,
                       subtitle:
@@ -60,9 +66,9 @@ class FavoritesScreen extends ConsumerWidget {
                 else
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(
-                      20,
+                      AppSpace.page,
                       0,
-                      20,
+                      AppSpace.page,
                       kNavClearance,
                     ),
                     sliver: SliverGrid.builder(
@@ -96,7 +102,12 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: EdgeInsets.fromLTRB(40, 0, 40, kNavClearance),
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.x8l,
+        0,
+        AppSpace.x8l,
+        kNavClearance,
+      ),
       child: FadeSlideIn(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -114,19 +125,19 @@ class _Empty extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.favorite_border_rounded,
-                  size: 44,
+                  IconlyLight.heart,
+                  size: AppIcon.xxl,
                   color: AppColors.green,
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpace.page),
             Text(
               context.s.favoritesEmpty,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: AppColors.muted,
-                fontSize: 15,
+                fontSize: AppFont.bodyLg,
                 height: 1.4,
               ),
             ),
@@ -159,7 +170,7 @@ class _FavCard extends ConsumerWidget {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(AppSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -183,8 +194,8 @@ class _FavCard extends ConsumerWidget {
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
-                          Icons.favorite_rounded,
-                          size: 17,
+                          IconlyBold.heart,
+                          size: AppIcon.sm,
                           color: AppColors.terracotta,
                         ),
                       ),
@@ -193,26 +204,32 @@ class _FavCard extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             Text(
               item.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: AppFont.bodyLg,
+              ),
             ),
             Text(
               menuSubtitle(item, context.lang),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.muted, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: AppFont.body,
+              ),
             ),
             const Spacer(),
             PillButton(
               label: context.s.reorder(money(item.price, context.lang)),
               onPressed: () => quickAdd(context, ref, item),
               style: PillStyle.outline,
-              height: 42,
-              fontSize: 14,
+              height: AppSize.buttonSm,
+              fontSize: AppFont.bodyMd,
             ),
           ],
         ),

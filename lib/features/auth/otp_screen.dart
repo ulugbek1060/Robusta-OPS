@@ -154,22 +154,25 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         ),
         if (_devPrefilled)
           Padding(
-            padding: EdgeInsets.only(top: 4),
+            padding: EdgeInsets.only(top: AppSpace.xxs),
             child: Center(
               child: Text(
                 context.s.devCode,
-                style: TextStyle(fontSize: 12, color: AppColors.forest),
+                style: TextStyle(
+                  fontSize: AppFont.small,
+                  color: AppColors.forest,
+                ),
               ),
             ),
           ),
         ErrorLine(_error),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.x5l),
         PillButton(
           label: context.s.verify,
           onPressed: _code.text.length == 6 ? _verify : null,
           loading: _busy,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.x2l),
         Center(
           child: TextButton(
             onPressed: _resendIn > 0 ? null : _resend,

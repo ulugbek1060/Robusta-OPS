@@ -13,9 +13,10 @@ import '../favorites/favorites_screen.dart';
 import '../home/home_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../profile/profile_screen.dart';
+import '../../core/app_icons.dart';
 
 /// Bottom padding that lets tab content scroll clear of the floating nav.
-const kNavClearance = 110.0;
+const kNavClearance = 100.0;
 
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
@@ -115,10 +116,10 @@ class _FloatingNav extends ConsumerWidget {
   const _FloatingNav();
 
   static const _tabs = [
-    (Icons.home_rounded, Icons.home_outlined),
-    (Icons.shopping_bag_rounded, Icons.shopping_bag_outlined),
-    (Icons.favorite_rounded, Icons.favorite_border_rounded),
-    (Icons.person_rounded, Icons.person_outline_rounded),
+    (IconlyBold.home, IconlyLight.home),
+    (IconlyBold.bag, IconlyLight.bag),
+    (IconlyBold.heart, IconlyLight.heart),
+    (IconlyBold.profile, IconlyLight.profile),
   ];
 
   @override
@@ -135,10 +136,10 @@ class _FloatingNav extends ConsumerWidget {
     ];
 
     return SafeArea(
-      minimum: const EdgeInsets.only(bottom: 8),
+      minimum: const EdgeInsets.only(bottom: AppSpace.sm),
       child: Container(
-        height: 68,
-        padding: const EdgeInsets.all(7),
+        height: AppSize.navBar,
+        padding: const EdgeInsets.all(AppSpace.sm),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(999),
@@ -250,16 +251,16 @@ class _NavItem extends StatelessWidget {
                         child: Icon(
                           icon,
                           key: ValueKey(icon),
-                          size: 22,
+                          size: AppIcon.md,
                           color: color,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpace.hair),
                     AnimatedDefaultTextStyle(
                       duration: const Duration(milliseconds: 220),
                       style: sans(
-                        fontSize: 11,
+                        fontSize: AppFont.caption,
                         fontWeight: selected
                             ? FontWeight.w700
                             : FontWeight.w500,
@@ -289,7 +290,7 @@ class _NavItem extends StatelessWidget {
                         key: ValueKey(badge),
                         constraints: const BoxConstraints(minWidth: 18),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
+                          horizontal: AppSpace.xs,
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
@@ -305,7 +306,7 @@ class _NavItem extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: selected ? AppColors.green : Colors.white,
-                            fontSize: 10.5,
+                            fontSize: AppFont.caption,
                             fontWeight: FontWeight.w800,
                           ),
                         ),

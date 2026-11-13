@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/settings.dart';
+import '../../core/app_icons.dart';
 
 /// How the customer pays by default. The API takes no payment yet, so this
 /// is a device preference; payment systems is the only method for now.
@@ -46,7 +47,12 @@ Future<T?> _showSheet<T>(BuildContext context, WidgetBuilder builder) =>
       backgroundColor: Colors.white,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            0,
+            AppSpace.page,
+            AppSpace.page,
+          ),
           child: FadeSlideIn(
             offset: const Offset(0, 16),
             duration: Motion.medium,
@@ -73,7 +79,7 @@ Future<void> showLanguageSheet(BuildContext context, WidgetRef ref) async {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SheetHeader(context.s.language),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.x3l),
         SettingsGroup(
           children: [
             for (final lang in AppLang.values)
@@ -108,12 +114,12 @@ class _PaymentSheet extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SheetHeader(context.s.paymentMethods, closable: true),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.xl),
         Text(
           context.s.paymentHint,
-          style: sans(fontSize: 14.5, color: AppColors.muted),
+          style: sans(fontSize: AppFont.bodyMd, color: AppColors.muted),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.xl),
         _PaymentOption(
           selected: method == PaymentMethod.paymentSystems,
           title: context.s.viaPaymentSystems,
@@ -122,18 +128,24 @@ class _PaymentSheet extends ConsumerWidget {
               .read(paymentMethodProvider.notifier)
               .set(PaymentMethod.paymentSystems),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
         Center(
           child: TextButton.icon(
             onPressed: () => _closeAndSay(context, context.s.cardsSoon),
             style: TextButton.styleFrom(
               foregroundColor: AppColors.green,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.page,
+                vertical: AppSpace.xl,
+              ),
             ),
-            icon: const Icon(Icons.add_rounded, size: 26),
+            icon: const Icon(Icons.add_rounded, size: AppIcon.lg),
             label: Text(
               context.s.addNewCard,
-              style: sans(fontSize: 17, fontWeight: FontWeight.w700),
+              style: sans(
+                fontSize: AppFont.titleMd,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -162,7 +174,12 @@ class _PaymentOption extends StatelessWidget {
     child: AnimatedContainer(
       duration: Motion.medium,
       curve: Motion.curve,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.x3l,
+        AppSpace.x2l,
+        AppSpace.x3l,
+        AppSpace.x2l,
+      ),
       decoration: BoxDecoration(
         color: selected ? AppColors.sage : AppColors.card,
         borderRadius: BorderRadius.circular(24),
@@ -175,18 +192,18 @@ class _PaymentOption extends StatelessWidget {
         children: [
           Container(
             width: 72,
-            height: 46,
+            height: 42,
             decoration: BoxDecoration(
               color: AppColors.ink,
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
-              Icons.account_balance_wallet_outlined,
+              IconlyLight.wallet,
               color: Colors.white,
-              size: 22,
+              size: AppIcon.md,
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpace.x2l),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,20 +211,20 @@ class _PaymentOption extends StatelessWidget {
                 Text(
                   title,
                   style: sans(
-                    fontSize: 18,
+                    fontSize: AppFont.titleLg,
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpace.hair),
                 Text(
                   subtitle,
-                  style: sans(fontSize: 14.5, color: AppColors.muted),
+                  style: sans(fontSize: AppFont.bodyMd, color: AppColors.muted),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.lg),
           ChoiceMark(selected: selected, radio: true),
         ],
       ),
@@ -224,21 +241,21 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SheetHeader(ctx.s.help),
-      const SizedBox(height: 18),
+      const SizedBox(height: AppSpace.x3l),
       SettingsGroup(
         children: [
           SettingsRow(
-            icon: Icons.info_outline_rounded,
+            icon: IconlyLight.info_circle,
             title: ctx.s.faq,
             onTap: () => _open(ctx, SupportInfo.faqUrl),
           ),
           SettingsRow(
-            icon: Icons.build_outlined,
+            icon: IconlyLight.setting,
             title: ctx.s.appProblem,
             onTap: () => _open(ctx, SupportInfo.appProblemUrl),
           ),
           SettingsRow(
-            icon: Icons.mail_outline_rounded,
+            icon: IconlyLight.message,
             title: ctx.s.reportProblem,
             subtitle: SupportInfo.email,
             onTap: () => _open(
@@ -248,16 +265,16 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
           ),
         ],
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: AppSpace.xl),
       SettingsGroup(
         children: [
           SettingsRow(
-            icon: Icons.description_outlined,
+            icon: IconlyLight.document,
             title: ctx.s.terms,
             onTap: () => _open(ctx, SupportInfo.termsUrl),
           ),
           SettingsRow(
-            icon: Icons.lock_outline_rounded,
+            icon: IconlyLight.lock,
             title: ctx.s.privacyPolicy,
             onTap: () => _open(ctx, SupportInfo.privacyUrl),
           ),
@@ -271,9 +288,7 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
 void _closeAndSay(BuildContext context, String text) {
   final messenger = ScaffoldMessenger.of(context);
   Navigator.of(context).pop();
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text), persist: false));
+  showSnack(messenger, text);
 }
 
 /// Opens [url] outside the app from inside a sheet, or says why not.

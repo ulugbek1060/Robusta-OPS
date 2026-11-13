@@ -67,7 +67,8 @@ void main() {
       find.byKey(const ValueKey('section-Coffee')),
     );
     // The bar pins as the header scrolls away: aim below where it pins.
-    final pinned = tester.getTopLeft(find.byType(CustomScrollView)).dy + 68;
+    final pinned =
+        tester.getTopLeft(find.byType(CustomScrollView)).dy + AppSize.chipBar;
     await tester.drag(
       find.byType(CustomScrollView),
       Offset(0, -(coffee.dy - pinned + 40)),

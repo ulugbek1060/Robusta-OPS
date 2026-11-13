@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import 'motion.dart';
+import '../core/app_icons.dart';
 
 /// docs/ui/cart_page.jpg's "Place order >>": a green track with a white
 /// knob that has to be dragged to the end, so an order is never placed by a
@@ -28,7 +29,7 @@ class SwipeButton extends StatefulWidget {
   /// Lets tests find the knob to drag.
   final Key? knobKey;
 
-  static const height = 66.0;
+  static const height = AppSize.swipe;
 
   @override
   State<SwipeButton> createState() => _SwipeButtonState();
@@ -160,13 +161,13 @@ class _SwipeButtonState extends State<SwipeButton>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: sans(
-                                      fontSize: 18,
+                                      fontSize: AppFont.titleLg,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpace.sm),
                                 const _Chevrons(),
                               ],
                             ),
@@ -196,16 +197,16 @@ class _SwipeButtonState extends State<SwipeButton>
                             child: widget.loading
                                 ? const Padding(
                                     key: ValueKey('busy'),
-                                    padding: EdgeInsets.all(17),
+                                    padding: EdgeInsets.all(AppSpace.x3l),
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
                                     ),
                                   )
                                 : const Icon(
-                                    Icons.arrow_forward_rounded,
+                                    IconlyLight.arrow_right,
                                     key: ValueKey('arrow'),
                                     color: AppColors.green,
-                                    size: 28,
+                                    size: AppIcon.xl,
                                   ),
                           ),
                         ),
@@ -253,9 +254,9 @@ class _ChevronsState extends State<_Chevrons>
         return Opacity(
           opacity: 0.35 + 0.65 * (1 - (v - 0.5).abs() * 2),
           child: const Icon(
-            Icons.chevron_right_rounded,
+            IconlyLight.arrow_right_2,
             color: Colors.white,
-            size: 22,
+            size: AppIcon.md,
           ),
         );
       }

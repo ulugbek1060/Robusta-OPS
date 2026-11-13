@@ -4,6 +4,7 @@ import 'package:robustamobile/core/api/token_storage.dart';
 
 import 'fake_api.dart';
 import 'pump_app.dart';
+import 'package:robustamobile/core/app_icons.dart';
 
 void main() {
   testWidgets('first launch: onboarding, then home as a guest, no sign-in', (
@@ -54,7 +55,7 @@ void main() {
         prefs: {'onboarded': true},
       );
 
-      await tester.tap(find.byIcon(Icons.person_outline_rounded));
+      await tester.tap(find.byIcon(IconlyLight.profile));
       await tester.pumpAndSettle();
       expect(find.text('Guest'), findsOneWidget);
       expect(find.text('Sign out'), findsNothing);
@@ -85,7 +86,7 @@ void main() {
         prefs: {'onboarded': true},
       );
 
-      await tester.tap(find.byIcon(Icons.person_outline_rounded));
+      await tester.tap(find.byIcon(IconlyLight.profile));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sign up or sign in'));
       await tester.pumpAndSettle();
@@ -123,7 +124,7 @@ void main() {
         prefs: {'onboarded': true},
       );
 
-      await tester.tap(find.byIcon(Icons.person_outline_rounded));
+      await tester.tap(find.byIcon(IconlyLight.profile));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sign up or sign in'));
       await tester.pumpAndSettle();
@@ -149,7 +150,7 @@ void main() {
       expect(api.requests, isNot(contains('PUT /me/profile')));
 
       // Pick a date: the picker opens on a valid past date, so OK alone confirms it.
-      await tester.tap(find.byIcon(Icons.calendar_today_rounded));
+      await tester.tap(find.byIcon(IconlyLight.calendar));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
@@ -293,11 +294,11 @@ void main() {
     expect(find.text('Ready for pickup'), findsOneWidget);
 
     // Back on home, the in-flight ticket is one tap away.
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.tap(find.byIcon(IconlyLight.arrow_left));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cart').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.home_outlined));
+    await tester.tap(find.byIcon(IconlyLight.home));
     await tester.pumpAndSettle();
     // Scroll back to the top: the branch card collapsed when the cart emptied on checkout,
     // which shortened the page and left the earlier scroll position past its new end.

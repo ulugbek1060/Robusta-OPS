@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import 'order_acceptance.dart';
 import 'order_detail_screen.dart';
+import '../../core/app_icons.dart';
 
 /// Step 6's history screen: `GET /orders`, newest first.
 class OrdersScreen extends ConsumerWidget {
@@ -25,13 +26,18 @@ class OrdersScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 20, 0),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.sm,
+                AppSpace.sm,
+                AppSpace.page,
+                0,
+              ),
               child: Row(
                 children: [
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(
-                      Icons.arrow_back_rounded,
+                      IconlyLight.arrow_left,
                       color: AppColors.forest,
                     ),
                   ),
@@ -40,7 +46,7 @@ class OrdersScreen extends ConsumerWidget {
                       context.s.orderHistory,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: display(26),
+                      style: display(AppFont.h1),
                     ),
                   ),
                 ],
@@ -59,7 +65,7 @@ class OrdersScreen extends ConsumerWidget {
                           context.s.noOrders,
                           style: TextStyle(
                             color: AppColors.muted,
-                            fontSize: 16,
+                            fontSize: AppFont.title,
                           ),
                         ),
                       )
@@ -71,10 +77,10 @@ class OrdersScreen extends ConsumerWidget {
                               .catchError((_) => page);
                         },
                         child: ListView.separated(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(AppSpace.page),
                           itemCount: page.docs.length,
                           separatorBuilder: (_, _) =>
-                              const SizedBox(height: 12),
+                              const SizedBox(height: AppSpace.lg),
                           itemBuilder: (_, i) => FadeSlideIn(
                             key: ValueKey(page.docs[i].id),
                             delay: Motion.stagger(i),
@@ -113,14 +119,21 @@ class StatusChip extends StatelessWidget {
     };
     final label = orderStatusLabel(order, context.lang);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.xs,
+      ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 12),
+        style: TextStyle(
+          color: fg,
+          fontWeight: FontWeight.w700,
+          fontSize: AppFont.small,
+        ),
       ),
     );
   }
@@ -158,7 +171,7 @@ class _OrderCard extends ConsumerWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.x2l),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -169,14 +182,14 @@ class _OrderCard extends ConsumerWidget {
                         '#${order.id} · ${order.branchName}',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 16,
+                          fontSize: AppFont.title,
                         ),
                       ),
                     ),
                     StatusChip(order),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   summary,
                   maxLines: 2,
@@ -188,20 +201,20 @@ class _OrderCard extends ConsumerWidget {
                   AcceptCountdown(
                     acceptBy: order.acceptBy,
                     builder: (_, left) => Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: AppSpace.xs),
                       child: Text(
                         left == Duration.zero
                             ? context.s.stillWaitingForCafe
                             : context.s.leftToAccept(formatCountdown(left)),
                         style: const TextStyle(
                           color: AppColors.green,
-                          fontSize: 13,
+                          fontSize: AppFont.body,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpace.md),
                 Row(
                   children: [
                     Expanded(
@@ -211,7 +224,7 @@ class _OrderCard extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 13,
+                          fontSize: AppFont.body,
                         ),
                       ),
                     ),
@@ -227,7 +240,7 @@ class _OrderCard extends ConsumerWidget {
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpace.sm),
                     ],
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 130),
@@ -235,7 +248,10 @@ class _OrderCard extends ConsumerWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           money(order.total, context.lang),
-                          style: display(18, color: AppColors.green),
+                          style: display(
+                            AppFont.titleLg,
+                            color: AppColors.green,
+                          ),
                         ),
                       ),
                     ),

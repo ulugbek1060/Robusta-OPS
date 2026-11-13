@@ -21,6 +21,7 @@ import '../branches/branch_sheet.dart';
 import '../orders/order_detail_screen.dart';
 import '../profile/profile_sheets.dart';
 import '../shell/main_shell.dart';
+import '../../core/app_icons.dart';
 
 /// Lets tests find the place-order knob to swipe.
 const placeOrderKnobKey = ValueKey('place-order-knob');
@@ -58,7 +59,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     try {
       await ref.read(cartProvider.notifier).setQty(id, qty);
     } catch (e) {
-      if (mounted) showMessage(context, errorText(e, context.s));
+      if (mounted) {
+        showMessage(context, errorText(e, context.s), kind: SnackKind.error);
+      }
     }
   }
 
@@ -94,7 +97,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     try {
       await ref.read(cartProvider.notifier).clear();
     } catch (e) {
-      if (mounted) showMessage(context, errorText(e, context.s));
+      if (mounted) {
+        showMessage(context, errorText(e, context.s), kind: SnackKind.error);
+      }
     }
   }
 
@@ -155,7 +160,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         _ when e.isRateLimited && e.retryAfterSec != null =>
           context.s.orderRateLimited(e.retryAfterSec!),
         _ => errorText(e, context.s),
-      });
+      }, kind: SnackKind.error);
       if (e.code == ApiCode.branchRequired) showBranchSheet(context);
     } finally {
       if (mounted) setState(() => _placing = false);
@@ -169,10 +174,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     backgroundColor: Colors.white,
     builder: (ctx) => Padding(
       padding: EdgeInsets.fromLTRB(
-        20,
+        AppSpace.page,
         0,
-        20,
-        20 + MediaQuery.viewInsetsOf(ctx).bottom,
+        AppSpace.page,
+        AppSpace.page + MediaQuery.viewInsetsOf(ctx).bottom,
       ),
       child: SafeArea(
         child: Column(
@@ -180,7 +185,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SheetHeader(ctx.s.noteChip, closable: true),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.x2l),
             TextField(
               controller: _note,
               autofocus: true,
@@ -208,7 +213,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.x2l),
             PillButton(label: ctx.s.done, onPressed: () => Navigator.pop(ctx)),
           ],
         ),
@@ -257,21 +262,26 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         _CartHeader(onClear: cart.lines.isEmpty ? null : _clear),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.page,
+              AppSpace.sm,
+              AppSpace.page,
+              AppSpace.x5l,
+            ),
             children: [
               for (final r in cart.removed) _RemovedNotice(line: r),
               FadeSlideIn(
                 child: _OrderCard(cart: cart, onQty: _setQty),
               ),
               if (guest && cart.lines.isNotEmpty) ...[
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpace.x5l),
                 FadeSlideIn(
                   delay: Motion.stagger(2),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(context.s.nameForOrder, style: overline()),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       TextField(
                         key: _nameField,
                         controller: _name,
@@ -285,9 +295,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           errorText: _nameError,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpace.x2l),
                       Text(context.s.phoneOptional, style: overline()),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: AppSpace.sm),
                       TextField(
                         controller: _phone,
                         keyboardType: TextInputType.phone,
@@ -329,16 +339,21 @@ class _CartHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.page,
+      AppSpace.lg,
+      AppSpace.page,
+      AppSpace.lg,
+    ),
     child: Row(
       children: [
         _CircleButton(
-          icon: Icons.chevron_left_rounded,
+          icon: IconlyLight.arrow_left_2,
           background: AppColors.card,
           color: AppColors.ink,
           onTap: () => ref.read(tabIndexProvider.notifier).go(0),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: AppSpace.x2l),
         Expanded(
           child: FadeSlideIn(
             offset: const Offset(0, 10),
@@ -347,7 +362,7 @@ class _CartHeader extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: sans(
-                fontSize: 28,
+                fontSize: AppFont.h1,
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
               ),
@@ -359,7 +374,7 @@ class _CartHeader extends ConsumerWidget {
           duration: Motion.medium,
           curve: Curves.easeOutBack,
           child: _CircleButton(
-            icon: Icons.delete_outline_rounded,
+            icon: IconlyLight.delete,
             background: AppColors.terracotta.withValues(alpha: 0.12),
             color: AppColors.terracotta,
             onTap: onClear ?? () {},
@@ -393,9 +408,9 @@ class _CircleButton extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 54,
-          height: 54,
-          child: Icon(icon, color: color, size: 28),
+          width: AppSize.roundButton,
+          height: AppSize.roundButton,
+          child: Icon(icon, color: color, size: AppIcon.xl),
         ),
       ),
     ),
@@ -418,23 +433,28 @@ class _OrderCard extends ConsumerWidget {
     final Widget branchRow = InkWell(
       onTap: () => showBranchSheet(context),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.xl,
+          AppSpace.xl,
+          AppSpace.md,
+          AppSpace.xl,
+        ),
         child: Row(
           children: [
             Container(
-              width: 60,
-              height: 60,
+              width: AppSize.thumb,
+              height: AppSize.thumb,
               decoration: BoxDecoration(
                 color: AppColors.green,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: const Icon(
-                Icons.storefront_rounded,
+                IconlyBold.location,
                 color: Colors.white,
-                size: 28,
+                size: AppIcon.xl,
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: AppSpace.xl),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,20 +466,20 @@ class _OrderCard extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: sans(
-                      fontSize: 17,
+                      fontSize: AppFont.titleMd,
                       fontWeight: FontWeight.w700,
                       color: AppColors.ink,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpace.hair),
                   Row(
                     children: [
                       Icon(
-                        closed ? Icons.schedule_rounded : Icons.place_outlined,
-                        size: 15,
+                        closed ? IconlyLight.time_circle : IconlyLight.location,
+                        size: AppIcon.xs,
                         color: closed ? AppColors.terracotta : AppColors.muted,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: AppSpace.xxs),
                       Expanded(
                         child: Text(
                           branch == null
@@ -472,7 +492,7 @@ class _OrderCard extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: sans(
-                            fontSize: 14,
+                            fontSize: AppFont.bodyMd,
                             color: closed
                                 ? AppColors.terracotta
                                 : AppColors.muted,
@@ -485,9 +505,9 @@ class _OrderCard extends ConsumerWidget {
               ),
             ),
             const Icon(
-              Icons.chevron_right_rounded,
+              IconlyLight.arrow_right_2,
               color: AppColors.muted,
-              size: 26,
+              size: AppIcon.lg,
             ),
           ],
         ),
@@ -522,10 +542,13 @@ class _OrderCard extends ConsumerWidget {
                 minimumSize: const Size.fromHeight(56),
                 shape: const RoundedRectangleBorder(),
               ),
-              icon: const Icon(Icons.add_rounded, size: 24),
+              icon: const Icon(Icons.add_rounded, size: AppIcon.lg),
               label: Text(
                 s.addMore,
-                style: sans(fontSize: 17, fontWeight: FontWeight.w700),
+                style: sans(
+                  fontSize: AppFont.titleMd,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -558,12 +581,17 @@ class _LineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.xl,
+      AppSpace.lg,
+      AppSpace.lg,
+      AppSpace.lg,
+    ),
     child: Row(
       children: [
         Container(
-          width: 60,
-          height: 60,
+          width: AppSize.thumb,
+          height: AppSize.thumb,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
@@ -574,7 +602,7 @@ class _LineRow extends StatelessWidget {
             fit: BoxFit.cover,
           ),
         ),
-        const SizedBox(width: 14),
+        const SizedBox(width: AppSpace.xl),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -584,12 +612,12 @@ class _LineRow extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: sans(
-                  fontSize: 17,
+                  fontSize: AppFont.titleMd,
                   fontWeight: FontWeight.w700,
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpace.hair),
               AnimatedSwitcher(
                 duration: Motion.fast,
                 layoutBuilder: (current, previous) => Stack(
@@ -603,7 +631,7 @@ class _LineRow extends StatelessWidget {
                       TextSpan(
                         text: money(line.lineTotal, context.lang),
                         style: sans(
-                          fontSize: 15,
+                          fontSize: AppFont.bodyLg,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ink,
                         ),
@@ -612,7 +640,10 @@ class _LineRow extends StatelessWidget {
                         TextSpan(
                           text:
                               ' · ${context.s.each(money(line.price, context.lang))}',
-                          style: sans(fontSize: 14, color: AppColors.muted),
+                          style: sans(
+                            fontSize: AppFont.bodyMd,
+                            color: AppColors.muted,
+                          ),
                         ),
                     ],
                   ),
@@ -623,7 +654,7 @@ class _LineRow extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpace.sm),
         _LineStepper(
           qty: line.qty,
           onMinus: () => onQty(line.qty - 1),
@@ -649,7 +680,7 @@ class _LineStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final bin = qty <= 1;
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(AppSpace.xxs),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(999),
@@ -658,8 +689,8 @@ class _LineStepper extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             child: IconButton(
               padding: EdgeInsets.zero,
               onPressed: onMinus,
@@ -668,10 +699,10 @@ class _LineStepper extends StatelessWidget {
                 transitionBuilder: (c, a) =>
                     ScaleTransition(scale: a, child: c),
                 child: Icon(
-                  bin ? Icons.delete_outline_rounded : Icons.remove_rounded,
+                  bin ? IconlyLight.delete : Icons.remove_rounded,
                   key: ValueKey(bin),
                   color: bin ? AppColors.terracotta : AppColors.ink,
-                  size: 22,
+                  size: AppIcon.md,
                 ),
               ),
             ),
@@ -695,7 +726,7 @@ class _LineStepper extends StatelessWidget {
                 key: ValueKey(qty),
                 textAlign: TextAlign.center,
                 style: sans(
-                  fontSize: 17,
+                  fontSize: AppFont.titleMd,
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                 ),
@@ -711,8 +742,8 @@ class _LineStepper extends StatelessWidget {
                 customBorder: const CircleBorder(),
                 onTap: onPlus,
                 child: const SizedBox(
-                  width: 42,
-                  height: 42,
+                  width: 38,
+                  height: 38,
                   child: Icon(Icons.add_rounded, color: Colors.white),
                 ),
               ),
@@ -744,10 +775,11 @@ class _CheckoutPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s;
-    final navSpace = 76 + MediaQuery.paddingOf(context).bottom + 8;
+    final navSpace =
+        AppSize.navBar + 8 + MediaQuery.paddingOf(context).bottom + 8;
     final (pre, terms, mid, privacy, post) = s.swipeTerms;
     final link = sans(
-      fontSize: 13,
+      fontSize: AppFont.body,
       fontWeight: FontWeight.w600,
       color: AppColors.green,
     );
@@ -755,7 +787,12 @@ class _CheckoutPanel extends ConsumerWidget {
     return FadeSlideIn(
       offset: const Offset(0, 60),
       child: Container(
-        padding: EdgeInsets.fromLTRB(20, 14, 20, navSpace),
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.page,
+          AppSpace.xl,
+          AppSpace.page,
+          navSpace,
+        ),
         decoration: BoxDecoration(
           color: Colors.white,
           border: const Border(top: BorderSide(color: AppColors.line)),
@@ -777,16 +814,16 @@ class _CheckoutPanel extends ConsumerWidget {
               child: Row(
                 children: [
                   _PanelChip(
-                    icon: Icons.storefront_outlined,
+                    icon: IconlyLight.location,
                     label: s.paymentSystem,
                     active: true,
                     onTap: () => showPaymentSheet(context),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: AppSpace.md),
                   ValueListenableBuilder(
                     valueListenable: note,
                     builder: (_, value, _) => _PanelChip(
-                      icon: Icons.sticky_note_2_outlined,
+                      icon: IconlyLight.edit,
                       label: s.noteChip,
                       active: value.text.trim().isNotEmpty,
                       onTap: onNote,
@@ -795,14 +832,14 @@ class _CheckoutPanel extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpace.xl),
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
                   s.itemCount(cart.itemCount),
-                  style: sans(fontSize: 15, color: AppColors.muted),
+                  style: sans(fontSize: AppFont.bodyLg, color: AppColors.muted),
                 ),
                 const Spacer(),
                 Flexible(
@@ -825,7 +862,7 @@ class _CheckoutPanel extends ConsumerWidget {
                         money(cart.total, context.lang),
                         key: ValueKey(cart.total),
                         style: sans(
-                          fontSize: 26,
+                          fontSize: AppFont.h1,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ink,
                         ),
@@ -835,7 +872,7 @@ class _CheckoutPanel extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.lg),
             SwipeButton(
               label: s.placeOrderShort,
               knobKey: placeOrderKnobKey,
@@ -843,11 +880,11 @@ class _CheckoutPanel extends ConsumerWidget {
               loading: placing,
               onConfirmed: onPlace,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpace.md),
             Center(
               child: Text.rich(
                 TextSpan(
-                  style: sans(fontSize: 13, color: AppColors.muted),
+                  style: sans(fontSize: AppFont.body, color: AppColors.muted),
                   children: [
                     TextSpan(text: pre),
                     TextSpan(
@@ -898,7 +935,10 @@ class _PanelChip extends StatelessWidget {
     child: AnimatedContainer(
       duration: Motion.medium,
       curve: Motion.curve,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.x3l,
+        vertical: AppSpace.xl,
+      ),
       decoration: BoxDecoration(
         color: active ? AppColors.sage : AppColors.card,
         borderRadius: BorderRadius.circular(999),
@@ -906,12 +946,16 @@ class _PanelChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 21, color: active ? AppColors.green : AppColors.ink),
-          const SizedBox(width: 8),
+          Icon(
+            icon,
+            size: AppIcon.md,
+            color: active ? AppColors.green : AppColors.ink,
+          ),
+          const SizedBox(width: AppSpace.sm),
           Text(
             label,
             style: sans(
-              fontSize: 15.5,
+              fontSize: AppFont.bodyLg,
               fontWeight: FontWeight.w700,
               color: active ? AppColors.green : AppColors.ink,
             ),
@@ -921,10 +965,10 @@ class _PanelChip extends StatelessWidget {
             curve: Motion.curve,
             child: active
                 ? const Padding(
-                    padding: EdgeInsets.only(left: 6),
+                    padding: EdgeInsets.only(left: AppSpace.xs),
                     child: Icon(
                       Icons.check_rounded,
-                      size: 18,
+                      size: AppIcon.sm,
                       color: AppColors.green,
                     ),
                   )
@@ -942,7 +986,12 @@ class _EmptyCart extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Center(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(32, 0, 32, kNavClearance),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.x7l,
+        0,
+        AppSpace.x7l,
+        kNavClearance,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -960,21 +1009,21 @@ class _EmptyCart extends ConsumerWidget {
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.shopping_bag_outlined,
-                size: 48,
+                IconlyLight.bag,
+                size: AppIcon.xxl,
                 color: AppColors.green,
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          Text(context.s.cartEmptyTitle, style: display(26)),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.x5l),
+          Text(context.s.cartEmptyTitle, style: display(AppFont.h1)),
+          const SizedBox(height: AppSpace.sm),
           Text(
             context.s.cartEmptyBody,
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted, fontSize: 15),
+            style: TextStyle(color: AppColors.muted, fontSize: AppFont.bodyLg),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpace.x5l),
           SizedBox(
             width: 200,
             child: PillButton(
@@ -995,8 +1044,8 @@ class _RemovedNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
+    margin: const EdgeInsets.only(bottom: AppSpace.lg),
+    padding: const EdgeInsets.all(AppSpace.xl),
     decoration: BoxDecoration(
       color: AppColors.terracotta.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(18),
@@ -1005,15 +1054,15 @@ class _RemovedNotice extends StatelessWidget {
     child: Row(
       children: [
         const Icon(
-          Icons.info_outline_rounded,
+          IconlyLight.info_circle,
           color: AppColors.terracotta,
-          size: 20,
+          size: AppIcon.md,
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: AppSpace.md),
         Expanded(
           child: Text(
             context.s.unavailable(line.name),
-            style: const TextStyle(fontSize: 14),
+            style: const TextStyle(fontSize: AppFont.bodyMd),
           ),
         ),
       ],

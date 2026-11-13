@@ -6,6 +6,7 @@ import 'package:robustamobile/core/notifications/order_push.dart';
 import 'fake_api.dart';
 import 'fake_push.dart';
 import 'pump_app.dart';
+import 'package:robustamobile/core/app_icons.dart';
 
 /// docs/mobile-order-acceptance.md: waiting for the café to accept an order, and
 /// what the app does when it accepts, declines, or never answers.
@@ -72,7 +73,7 @@ void main() {
       prefs: {'onboarded': true},
     );
     // Through the history: home's banner only lists orders still in flight.
-    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.tap(find.byIcon(IconlyLight.profile));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Order history'));
     await tester.pumpAndSettle();
@@ -256,7 +257,7 @@ void main() {
     // Home's in-flight banner knows the difference too.
     expect(find.text('Waiting for café'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.tap(find.byIcon(IconlyLight.profile));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Order history'));
     await tester.pumpAndSettle();

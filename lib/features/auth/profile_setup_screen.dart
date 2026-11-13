@@ -7,6 +7,7 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import 'auth_layout.dart';
+import '../../core/app_icons.dart';
 
 /// Shown after sign-up while `profileComplete` is false ("Make it yours"), and the edit-profile screen when [editing].
 /// `PUT /me/profile` replaces every field, so editing starts from the saved values.
@@ -98,7 +99,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           autofillHints: const [AutofillHints.name],
           decoration: InputDecoration(hintText: context.s.nameExample),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpace.x3l),
         FieldLabel(context.s.dateOfBirth),
         InkWell(
           onTap: _pickDate,
@@ -111,7 +112,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   child: Text(
                     _birthDate ?? 'YYYY-MM-DD',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppFont.title,
                       color: _birthDate == null
                           ? AppColors.muted.withValues(alpha: 0.7)
                           : AppColors.ink,
@@ -119,8 +120,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   ),
                 ),
                 const Icon(
-                  Icons.calendar_today_rounded,
-                  size: 18,
+                  IconlyLight.calendar,
+                  size: AppIcon.sm,
                   color: AppColors.muted,
                 ),
               ],
@@ -128,7 +129,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           ),
         ),
         ErrorLine(_error),
-        const SizedBox(height: 28),
+        const SizedBox(height: AppSpace.x6l),
         PillButton(
           label: widget.editing ? context.s.save : context.s.continueLabel,
           onPressed: _save,

@@ -4,6 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../widgets/motion.dart';
 
+import 'tokens.dart';
+
+export 'tokens.dart';
+
 /// Palette: white is the primary surface, green the accent.
 /// Names are kept from the earlier palette so every screen picks the new
 /// colours up: `cream` is the page (white), `card` a soft green-grey surface.
@@ -30,87 +34,43 @@ abstract final class AppColors {
   ];
 }
 
-/// Fraunces and Figtree have no Cyrillic, so Russian text fell back to the
-/// phone's own font — far heavier at these weights than the Latin it sits
-/// next to. Each style falls back instead to a look-alike that has Cyrillic,
-/// loaded at the same weight: Literata for Fraunces, Onest for Figtree.
-TextStyle _withCyrillic(
-  TextStyle style,
-  TextStyle Function({FontWeight? fontWeight}) cyrillic,
-) => style.copyWith(
-  fontFamilyFallback: [
-    ...?style.fontFamilyFallback,
-    cyrillic(fontWeight: style.fontWeight).fontFamily!,
-  ],
-);
-
-TextStyle _literata({FontWeight? fontWeight}) =>
-    GoogleFonts.literata(fontWeight: fontWeight);
-
-TextStyle _onest({FontWeight? fontWeight}) =>
-    GoogleFonts.onest(fontWeight: fontWeight);
-
-/// Figtree, the body face, with its Cyrillic fallback.
+/// Onest, the app's one typeface: Latin and Cyrillic drawn as one family,
+/// so Uzbek, Russian and English text all look the same.
 TextStyle sans({
   double? fontSize,
   FontWeight? fontWeight,
   double? letterSpacing,
   Color? color,
-}) => _withCyrillic(
-  GoogleFonts.figtree(
-    fontSize: fontSize,
-    fontWeight: fontWeight,
-    letterSpacing: letterSpacing,
-    color: color,
-  ),
-  _onest,
+}) => GoogleFonts.onest(
+  fontSize: fontSize,
+  fontWeight: fontWeight,
+  letterSpacing: letterSpacing,
+  color: color,
 );
 
-/// Fraunces, heavy: headings, prices and the wordmark.
+/// Onest, extra bold and slightly tightened: headings, prices and the
+/// wordmark.
 TextStyle display(
   double size, {
   Color color = AppColors.forest,
   double? height,
-}) => _withCyrillic(
-  GoogleFonts.fraunces(
-    fontSize: size,
-    fontWeight: FontWeight.w900,
-    color: color,
-    height: height ?? 1.1,
-    letterSpacing: -0.5,
-  ),
-  _literata,
+}) => GoogleFonts.onest(
+  fontSize: size,
+  fontWeight: FontWeight.w800,
+  color: color,
+  height: height ?? 1.15,
+  letterSpacing: -0.02 * size,
 );
 
 /// Small caps label above form fields and sections ("EMAIL", "SIZE").
 TextStyle overline({Color color = AppColors.muted}) => sans(
-  fontSize: 12,
+  fontSize: AppFont.small,
   fontWeight: FontWeight.w600,
   letterSpacing: 1.1,
   color: color,
 );
 
-TextTheme _textTheme() {
-  final t = GoogleFonts.figtreeTextTheme();
-  TextStyle? f(TextStyle? s) => s == null ? null : _withCyrillic(s, _onest);
-  return t.copyWith(
-    displayLarge: f(t.displayLarge),
-    displayMedium: f(t.displayMedium),
-    displaySmall: f(t.displaySmall),
-    headlineLarge: f(t.headlineLarge),
-    headlineMedium: f(t.headlineMedium),
-    headlineSmall: f(t.headlineSmall),
-    titleLarge: f(t.titleLarge),
-    titleMedium: f(t.titleMedium),
-    titleSmall: f(t.titleSmall),
-    bodyLarge: f(t.bodyLarge),
-    bodyMedium: f(t.bodyMedium),
-    bodySmall: f(t.bodySmall),
-    labelLarge: f(t.labelLarge),
-    labelMedium: f(t.labelMedium),
-    labelSmall: f(t.labelSmall),
-  );
-}
+TextTheme _textTheme() => GoogleFonts.onestTextTheme();
 
 ThemeData buildTheme() {
   final scheme =
@@ -145,6 +105,8 @@ ThemeData buildTheme() {
     textTheme: text,
     splashFactory: InkSparkle.splashFactory,
     pageTransitionsTheme: appPageTransitions,
+    // Icons that set no size of their own.
+    iconTheme: const IconThemeData(size: AppIcon.lg),
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.cream,
       surfaceTintColor: Colors.transparent,
@@ -163,7 +125,10 @@ ThemeData buildTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.card,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.x4l,
+        vertical: AppSpace.x3l,
+      ),
       hintStyle: text.bodyLarge?.copyWith(
         color: AppColors.muted.withValues(alpha: 0.7),
       ),
@@ -179,13 +144,18 @@ ThemeData buildTheme() {
       contentTextStyle: text.bodyMedium?.copyWith(color: AppColors.cream),
       actionTextColor: Color(0xFFC5D9A0),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+      insetPadding: const EdgeInsets.fromLTRB(
+        AppSpace.x2l,
+        0,
+        AppSpace.x2l,
+        96,
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.cream,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      titleTextStyle: display(22),
+      titleTextStyle: display(AppFont.h3),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.cream,

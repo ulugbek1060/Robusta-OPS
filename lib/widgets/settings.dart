@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import 'motion.dart';
+import '../core/app_icons.dart';
 
 /// A rounded grey card of rows with inset dividers, as in
 /// docs/ui/profile_page.jpg and the profile's bottom sheets.
@@ -22,7 +23,7 @@ class SettingsGroup extends StatelessWidget {
             const Divider(
               height: 1,
               thickness: 1,
-              indent: 76,
+              indent: 68,
               endIndent: 18,
               color: AppColors.line,
             ),
@@ -57,22 +58,27 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 72),
+      constraints: const BoxConstraints(minHeight: AppSize.row),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(icon == null ? 22 : 14, 12, 14, 12),
+        padding: EdgeInsets.fromLTRB(
+          icon == null ? 22 : AppSpace.xl,
+          AppSpace.lg,
+          AppSpace.xl,
+          AppSpace.lg,
+        ),
         child: Row(
           children: [
             if (icon != null) ...[
               Container(
-                width: 46,
-                height: 46,
+                width: AppSize.rowIcon,
+                height: AppSize.rowIcon,
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 22, color: AppColors.ink),
+                child: Icon(icon, size: AppIcon.md, color: AppColors.ink),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: AppSpace.x2l),
             ],
             Expanded(
               child: Column(
@@ -82,31 +88,34 @@ class SettingsRow extends StatelessWidget {
                   Text(
                     title,
                     style: sans(
-                      fontSize: 17,
+                      fontSize: AppFont.titleMd,
                       fontWeight: FontWeight.w700,
                       color: AppColors.ink,
                     ),
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpace.hair),
                     Text(
                       subtitle!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: sans(fontSize: 14, color: AppColors.muted),
+                      style: sans(
+                        fontSize: AppFont.bodyMd,
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpace.sm),
             trailing ??
                 (onTap == null
                     ? const SizedBox.shrink()
                     : const Icon(
-                        Icons.chevron_right_rounded,
+                        IconlyLight.arrow_right_2,
                         color: AppColors.muted,
-                        size: 26,
+                        size: AppIcon.lg,
                       )),
           ],
         ),
@@ -154,7 +163,11 @@ class ChoiceMark extends StatelessWidget {
                 ),
               ),
             )
-          : const Icon(Icons.check_rounded, size: 18, color: Colors.white),
+          : const Icon(
+              Icons.check_rounded,
+              size: AppIcon.sm,
+              color: Colors.white,
+            ),
     ),
   );
 }
@@ -174,7 +187,7 @@ class SheetHeader extends StatelessWidget {
         child: Text(
           title,
           style: sans(
-            fontSize: 28,
+            fontSize: AppFont.h1,
             fontWeight: FontWeight.w800,
             color: AppColors.ink,
           ),
@@ -188,8 +201,8 @@ class SheetHeader extends StatelessWidget {
             customBorder: const CircleBorder(),
             onTap: () => Navigator.of(context).pop(),
             child: const SizedBox(
-              width: 48,
-              height: 48,
+              width: 42,
+              height: 42,
               child: Icon(Icons.close_rounded, color: AppColors.ink),
             ),
           ),

@@ -7,6 +7,7 @@ import '../core/i18n/app_lang.dart';
 import '../data/models/menu.dart';
 import '../theme/app_theme.dart';
 import 'motion.dart';
+import '../core/app_icons.dart';
 
 /// Text shown for a failed call: the server's message, or a rate-limit hint.
 String errorText(Object e, S s) {
@@ -21,23 +22,171 @@ String errorText(Object e, S s) {
   return s.genericError;
 }
 
+/// What a message is about; it sets the snackbar's icon and colour.
+enum SnackKind { info, success, error }
+
+/// Shows [text] in the app's snackbar, replacing any one already showing.
 void showMessage(
   BuildContext context,
   String text, {
+  SnackKind kind = SnackKind.info,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) => showSnack(
+  ScaffoldMessenger.of(context),
+  text,
+  kind: kind,
+  actionLabel: actionLabel,
+  onAction: onAction,
+);
+
+/// [showMessage] for when only the messenger is at hand (after an await, or
+/// once the screen that asked has closed).
+void showSnack(
+  ScaffoldMessengerState messenger,
+  String text, {
+  SnackKind kind = SnackKind.info,
   String? actionLabel,
   VoidCallback? onAction,
 }) {
-  final m = ScaffoldMessenger.of(context);
-  m.hideCurrentSnackBar();
-  m.showSnackBar(
-    SnackBar(
-      content: Text(text),
-      persist: false,
-      action: actionLabel == null
-          ? null
-          : SnackBarAction(label: actionLabel, onPressed: onAction ?? () {}),
-    ),
-  );
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        // The card draws itself; the bar is only a transparent carrier.
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        padding: EdgeInsets.zero,
+        behavior: SnackBarBehavior.floating,
+        persist: false,
+        duration: Duration(seconds: actionLabel == null ? 3 : 4),
+        content: _SnackCard(
+          text: text,
+          kind: kind,
+          actionLabel: actionLabel,
+          onAction: actionLabel == null
+              ? null
+              : () {
+                  messenger.hideCurrentSnackBar();
+                  onAction?.call();
+                },
+        ),
+      ),
+    );
+}
+
+/// The snackbar: a white card with a coloured status icon, the message, and
+/// an optional green pill for its action. It rises in with a little bounce.
+class _SnackCard extends StatelessWidget {
+  const _SnackCard({
+    required this.text,
+    required this.kind,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String text;
+  final SnackKind kind;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, tint, wash) = switch (kind) {
+      SnackKind.success => (
+        IconlyBold.tick_square,
+        AppColors.green,
+        AppColors.sage,
+      ),
+      SnackKind.error => (
+        IconlyBold.danger,
+        AppColors.terracotta,
+        AppColors.terracotta.withValues(alpha: 0.12),
+      ),
+      SnackKind.info => (
+        IconlyBold.info_circle,
+        AppColors.forest,
+        AppColors.card,
+      ),
+    };
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Motion.slow,
+      curve: Curves.easeOutBack,
+      builder: (_, v, child) => Transform.translate(
+        offset: Offset(0, 16 * (1 - v)),
+        child: Opacity(opacity: v.clamp(0.0, 1.0), child: child),
+      ),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.lg,
+          AppSpace.lg,
+          actionLabel == null ? AppSpace.x2l : AppSpace.lg,
+          AppSpace.lg,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.line),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.forest.withValues(alpha: 0.14),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: wash, shape: BoxShape.circle),
+              child: Icon(icon, size: AppIcon.md, color: tint),
+            ),
+            const SizedBox(width: AppSpace.lg),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: sans(
+                  fontSize: AppFont.bodyMd,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+            if (actionLabel != null) ...[
+              const SizedBox(width: AppSpace.md),
+              Material(
+                color: AppColors.green,
+                shape: const StadiumBorder(),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: onAction,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.x2l,
+                      vertical: AppSpace.md,
+                    ),
+                    child: Text(
+                      actionLabel!,
+                      style: sans(
+                        fontSize: AppFont.body,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 enum PillStyle { filled, outline, cream }
@@ -49,8 +198,8 @@ class PillButton extends StatelessWidget {
     required this.onPressed,
     this.loading = false,
     this.style = PillStyle.filled,
-    this.height = 56,
-    this.fontSize = 17,
+    this.height = AppSize.button,
+    this.fontSize = AppFont.titleMd,
   });
 
   final String label;
@@ -258,7 +407,7 @@ class QtyStepper extends StatelessWidget {
           onTap: f,
           child: Icon(
             i,
-            size: 18,
+            size: AppIcon.sm,
             color: f == null ? AppColors.muted : AppColors.green,
           ),
         ),
@@ -266,7 +415,7 @@ class QtyStepper extends StatelessWidget {
     );
 
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(AppSpace.xxs),
       decoration: BoxDecoration(
         color: AppColors.sage,
         borderRadius: BorderRadius.circular(999),
@@ -295,7 +444,7 @@ class QtyStepper extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 15,
+                  fontSize: AppFont.bodyLg,
                   color: AppColors.forest,
                 ),
               ),
@@ -318,29 +467,32 @@ class ErrorRetry extends StatelessWidget {
   Widget build(BuildContext context) => FadeSlideIn(
     child: Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppSpace.x7l),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              Icons.cloud_off_rounded,
-              size: 40,
+              IconlyLight.danger,
+              size: AppIcon.xxl,
               color: AppColors.muted,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpace.lg),
             Text(
               errorText(error, context.s),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted, fontSize: 15),
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: AppFont.bodyLg,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpace.x2l),
             SizedBox(
               width: 160,
               child: PillButton(
                 label: context.s.tryAgain,
                 onPressed: onRetry,
                 style: PillStyle.outline,
-                height: 46,
+                height: AppSize.buttonSm,
               ),
             ),
           ],
@@ -357,7 +509,7 @@ class RoundIconButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.color = AppColors.forest,
-    this.size = 44,
+    this.size = 40,
     this.iconSize = 22,
   });
 
@@ -410,12 +562,15 @@ class ScreenTitle extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: display(32)),
+        Text(title, style: display(AppFont.display)),
         if (subtitle != null) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpace.xxs),
           Text(
             subtitle!,
-            style: const TextStyle(color: AppColors.muted, fontSize: 15),
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: AppFont.bodyLg,
+            ),
           ),
         ],
       ],

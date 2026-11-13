@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_api.dart';
 import 'pump_app.dart';
+import 'package:robustamobile/core/app_icons.dart';
 
 /// docs/mobile-language.md: the chosen language rides on every request as
 /// `Accept-Language`, and on this device's push token as `lang`.
@@ -36,7 +37,7 @@ void main() {
       prefs: {'onboarded': true},
     );
 
-    await tester.tap(find.byIcon(Icons.person_outline_rounded));
+    await tester.tap(find.byIcon(IconlyLight.profile));
     await tester.pumpAndSettle();
     // The settings sit low on Profile: scroll them clear of the nav bar.
     await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
@@ -60,7 +61,7 @@ void main() {
     expect(prefs.getString('language'), 'ru');
 
     // Labels the app owns follow along: categories and the currency.
-    await tester.tap(find.byIcon(Icons.home_outlined));
+    await tester.tap(find.byIcon(IconlyLight.home));
     await tester.pumpAndSettle();
     expect(find.text('Кофе'), findsWidgets);
     expect(find.textContaining('сум'), findsWidgets);

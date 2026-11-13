@@ -75,7 +75,7 @@ class _SplashScreenState extends State<SplashScreen>
                     height: 300,
                     child: CustomPaint(painter: _CupScene(t)),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: AppSpace.xl),
                   _Wordmark(t),
                 ],
               ),
@@ -705,7 +705,7 @@ class _Wordmark extends StatelessWidget {
                     ..rotateZ((1 - p) * (i.isEven ? -0.25 : 0.25)),
                   child: Text(
                     _word[i],
-                    style: display(46, color: AppColors.forest),
+                    style: display(AppFont.splash, color: AppColors.forest),
                   ),
                 ),
               );
@@ -736,7 +736,7 @@ class _Wordmark extends StatelessWidget {
           ).createShader(rect),
           child: word,
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.xs),
         Opacity(
           opacity: tagline,
           child: Transform.translate(
@@ -745,14 +745,14 @@ class _Wordmark extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _Rule(tagline),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.md),
                 Text(
                   'CUP OF COFFEE',
                   style: overline(
                     color: AppColors.green,
                   ).copyWith(letterSpacing: 1.5 + 2.5 * tagline),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: AppSpace.md),
                 _Rule(tagline),
               ],
             ),

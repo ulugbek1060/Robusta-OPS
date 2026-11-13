@@ -7,6 +7,7 @@ import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import 'auth_layout.dart';
 import 'otp_screen.dart';
+import '../../theme/app_theme.dart';
 
 /// Step 7 of the flow (optional, any time): ask for a phone number and send the code.
 /// Signing in and registering are the same thing: the first verified number creates the account.
@@ -78,7 +79,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
           decoration: const InputDecoration(hintText: '+998 90 123 45 67'),
         ),
         ErrorLine(_error),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpace.x5l),
         PillButton(
           label: context.s.sendCode,
           onPressed: _send,

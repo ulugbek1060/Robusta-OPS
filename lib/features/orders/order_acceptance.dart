@@ -119,7 +119,7 @@ class WaitingForCafeCard extends ConsumerWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(AppSpace.x4l),
       decoration: BoxDecoration(
         color: AppColors.green,
         borderRadius: BorderRadius.circular(28),
@@ -147,13 +147,13 @@ class WaitingForCafeCard extends ConsumerWidget {
                     Center(
                       child: Text(
                         formatCountdown(left),
-                        style: display(22, color: AppColors.cream),
+                        style: display(AppFont.h3, color: AppColors.cream),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 18),
+              const SizedBox(width: AppSpace.x3l),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,7 +162,7 @@ class WaitingForCafeCard extends ConsumerWidget {
                       context.s.waitingForAcceptance,
                       style: display(21, color: AppColors.cream),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpace.xs),
                     Text(
                       reconnecting
                           ? context.s.reconnecting
@@ -171,7 +171,7 @@ class WaitingForCafeCard extends ConsumerWidget {
                           : context.s.canLeave,
                       style: TextStyle(
                         color: AppColors.cream.withValues(alpha: 0.8),
-                        fontSize: 14,
+                        fontSize: AppFont.bodyMd,
                         height: 1.35,
                       ),
                     ),
@@ -216,7 +216,7 @@ class _NotAcceptedCardState extends ConsumerState<NotAcceptedCard> {
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(AppSpace.x4l),
           decoration: BoxDecoration(
             color: AppColors.terracotta.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(28),
@@ -224,22 +224,25 @@ class _NotAcceptedCardState extends ConsumerState<NotAcceptedCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(headline, style: display(22)),
-              const SizedBox(height: 6),
+              Text(headline, style: display(AppFont.h3)),
+              const SizedBox(height: AppSpace.xs),
               Text(
                 context.s.itemsBackInCart,
-                style: TextStyle(color: AppColors.muted, fontSize: 15),
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: AppFont.bodyLg,
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.x2l),
         PillButton(
           label: context.s.tryAgain,
           onPressed: _tryAgain,
           loading: _busy,
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: AppSpace.md),
         PillButton(
           label: context.s.backToMenu,
           style: PillStyle.outline,

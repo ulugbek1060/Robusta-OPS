@@ -19,6 +19,7 @@ import '../branches/branch_sheet.dart';
 import '../home/home_screen.dart' show initials;
 import '../orders/orders_screen.dart';
 import '../shell/main_shell.dart';
+import '../../core/app_icons.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -35,11 +36,16 @@ class ProfileScreen extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, kNavClearance),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.page,
+          AppSpace.x2l,
+          AppSpace.page,
+          kNavClearance,
+        ),
         children: [
           FadeSlideIn(
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(AppSpace.page),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
@@ -64,20 +70,20 @@ class ProfileScreen extends ConsumerWidget {
                         backgroundColor: AppColors.sage,
                         child: guest
                             ? const Icon(
-                                Icons.person_outline_rounded,
+                                IconlyLight.profile,
                                 color: AppColors.forest,
-                                size: 30,
+                                size: AppIcon.xl,
                               )
                             : Text(
                                 initials(profile?.fullName ?? ''),
                                 style: const TextStyle(
                                   color: AppColors.forest,
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 20,
+                                  fontSize: AppFont.h3,
                                 ),
                               ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: AppSpace.x2l),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,9 +92,12 @@ class ProfileScreen extends ConsumerWidget {
                               guest ? context.s.guest : profile?.fullName ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: display(24, color: AppColors.cream),
+                              style: display(
+                                AppFont.h2,
+                                color: AppColors.cream,
+                              ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpace.xxs),
                             Text(
                               guest
                                   ? context.s.orderingWithoutAccount
@@ -98,7 +107,7 @@ class ProfileScreen extends ConsumerWidget {
                                     ].join(' · '),
                               style: TextStyle(
                                 color: AppColors.cream.withValues(alpha: 0.75),
-                                fontSize: 14,
+                                fontSize: AppFont.bodyMd,
                               ),
                             ),
                           ],
@@ -106,21 +115,21 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: AppSpace.x3l),
                   Row(
                     children: [
                       _Stat(
                         value: orders == null ? '–' : '${orders.totalDocs}',
                         label: context.s.statOrders,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppSpace.md),
                       _Stat(
                         value: orders == null
                             ? '–'
                             : '${orders.docs.where((o) => !o.status.isFinal).length}',
                         label: context.s.statInProgress,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppSpace.md),
                       _Stat(value: '$favorites', label: context.s.statSaved),
                     ],
                   ),
@@ -129,7 +138,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           if (guest) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.x3l),
             FadeSlideIn(
               delay: Motion.stagger(1),
               child: SignUpNudge(
@@ -139,14 +148,14 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpace.x3l),
           FadeSlideIn(
             delay: Motion.stagger(2),
             child: SettingsGroup(
               children: [
                 if (!guest)
                   SettingsRow(
-                    icon: Icons.person_outline_rounded,
+                    icon: IconlyLight.profile,
                     title: context.s.yourDetails,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -155,7 +164,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                 SettingsRow(
-                  icon: Icons.receipt_long_outlined,
+                  icon: IconlyLight.paper,
                   title: context.s.orderHistory,
                   subtitle: orders == null
                       ? null
@@ -167,7 +176,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 SettingsRow(
-                  icon: Icons.storefront_outlined,
+                  icon: IconlyLight.location,
                   title: context.s.pickupStore,
                   subtitle: branch?.name ?? context.s.chooseBranch,
                   onTap: () => showBranchSheet(context),
@@ -175,20 +184,20 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.xl),
           FadeSlideIn(
             delay: Motion.stagger(3),
             child: SettingsGroup(
               children: [
                 SettingsRow(
-                  icon: Icons.credit_card_rounded,
+                  icon: IconlyLight.wallet,
                   title: context.s.paymentMethod,
                   subtitle: context.s.paymentSystem,
                   onTap: () => showPaymentSheet(context),
                 ),
                 const _NotificationsRow(),
                 SettingsRow(
-                  icon: Icons.translate_rounded,
+                  icon: IconlyLight.discovery,
                   title: context.s.language,
                   subtitle: context.lang.nativeName,
                   onTap: () => showLanguageSheet(context, ref),
@@ -196,13 +205,13 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpace.xl),
           FadeSlideIn(
             delay: Motion.stagger(4),
             child: SettingsGroup(
               children: [
                 SettingsRow(
-                  icon: Icons.help_outline_rounded,
+                  icon: IconlyLight.chat,
                   title: context.s.help,
                   subtitle: context.s.helpSubtitle,
                   onTap: () => showSupportSheet(context),
@@ -211,7 +220,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           if (!guest) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpace.x3l),
             FadeSlideIn(
               delay: Motion.stagger(5),
               child: PillButton(
@@ -220,7 +229,7 @@ class ProfileScreen extends ConsumerWidget {
                 onPressed: () => _signOut(context, ref),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpace.sm),
             Center(
               child: TextButton(
                 onPressed: () => _deleteAccount(context, ref),
@@ -261,7 +270,9 @@ class ProfileScreen extends ConsumerWidget {
     try {
       await ref.read(sessionProvider.notifier).deleteAccount();
     } catch (e) {
-      if (context.mounted) showMessage(context, errorText(e, context.s));
+      if (context.mounted) {
+        showMessage(context, errorText(e, context.s), kind: SnackKind.error);
+      }
     }
   }
 }
@@ -311,7 +322,7 @@ class _NotificationsRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final push = ref.watch(pushProvider);
     return SettingsRow(
-      icon: Icons.notifications_none_rounded,
+      icon: IconlyLight.notification,
       title: context.s.notifications,
       subtitle: context.s.whenCoffeeReady,
       trailing: Switch(
@@ -343,7 +354,10 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.xl,
+        vertical: AppSpace.lg,
+      ),
       decoration: BoxDecoration(
         color: AppColors.cream.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(18),
@@ -356,15 +370,15 @@ class _Stat extends StatelessWidget {
             child: Text(
               value,
               key: ValueKey(value),
-              style: display(22, color: AppColors.cream),
+              style: display(AppFont.h3, color: AppColors.cream),
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpace.hair),
           Text(
             label,
             style: TextStyle(
               color: AppColors.cream.withValues(alpha: 0.75),
-              fontSize: 12,
+              fontSize: AppFont.small,
             ),
           ),
         ],

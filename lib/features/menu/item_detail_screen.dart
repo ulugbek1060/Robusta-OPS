@@ -9,6 +9,7 @@ import '../../state/cart_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../../core/app_icons.dart';
 
 /// Detail for one drink. The design's size/milk/add-on pickers have no API behind them,
 /// so this shows what the menu really carries: roast, origin, caffeine, calories, prep time
@@ -45,20 +46,17 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     try {
       await ref.read(cartProvider.notifier).add(widget.item, qty: _qty);
       nav.pop();
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(s.addedQty(_qty, widget.item.name)),
-            persist: false,
-            action: SnackBarAction(
-              label: s.viewCart,
-              onPressed: () => ref.read(tabIndexProvider.notifier).go(1),
-            ),
-          ),
-        );
+      showSnack(
+        messenger,
+        s.addedQty(_qty, widget.item.name),
+        kind: SnackKind.success,
+        actionLabel: s.viewCart,
+        onAction: () => ref.read(tabIndexProvider.notifier).go(1),
+      );
     } catch (e) {
-      if (mounted) showMessage(context, errorText(e, context.s));
+      if (mounted) {
+        showMessage(context, errorText(e, context.s), kind: SnackKind.error);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -127,13 +125,11 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           RoundIconButton(
-                            icon: Icons.chevron_left_rounded,
+                            icon: IconlyLight.arrow_left_2,
                             onTap: () => Navigator.of(context).pop(),
                           ),
                           RoundIconButton(
-                            icon: saved
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
+                            icon: saved ? IconlyBold.heart : IconlyLight.heart,
                             color: AppColors.terracotta,
                             onTap: () => ref
                                 .read(favoritesProvider.notifier)
@@ -146,7 +142,12 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 130),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.page,
+                  AppSpace.page,
+                  AppSpace.page,
+                  130,
+                ),
                 child: FadeSlideIn(
                   delay: const Duration(milliseconds: 120),
                   offset: const Offset(0, 30),
@@ -156,8 +157,8 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                       if (item.category != null)
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 7,
+                            horizontal: AppSpace.xl,
+                            vertical: AppSpace.sm,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.sage,
@@ -168,40 +169,48 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                             style: const TextStyle(
                               color: AppColors.green,
                               fontWeight: FontWeight.w600,
-                              fontSize: 13,
+                              fontSize: AppFont.body,
                             ),
                           ),
                         ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpace.lg),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: Text(item.name, style: display(32))),
-                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              item.name,
+                              style: display(AppFont.display),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpace.lg),
                           Padding(
-                            padding: const EdgeInsets.only(top: 8),
+                            padding: const EdgeInsets.only(top: AppSpace.sm),
                             child: Text(
                               money(item.price, context.lang),
-                              style: display(24, color: AppColors.green),
+                              style: display(
+                                AppFont.h2,
+                                color: AppColors.green,
+                              ),
                             ),
                           ),
                         ],
                       ),
                       if (item.description.isNotEmpty) ...[
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.md),
                         Text(
                           item.description,
                           style: const TextStyle(
                             color: AppColors.muted,
-                            fontSize: 16,
+                            fontSize: AppFont.title,
                             height: 1.45,
                           ),
                         ),
                       ],
                       if (facts.isNotEmpty) ...[
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpace.x5l),
                         Text(context.s.details, style: overline()),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.md),
                         Wrap(
                           spacing: 10,
                           runSpacing: 10,
@@ -216,15 +225,15 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                         ),
                       ],
                       if (item.ingredients.isNotEmpty) ...[
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpace.x5l),
                         Text(context.s.ingredients, style: overline()),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: AppSpace.md),
                         for (final i in item.ingredients)
                           Container(
-                            margin: const EdgeInsets.only(bottom: 8),
+                            margin: const EdgeInsets.only(bottom: AppSpace.sm),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 14,
+                              horizontal: AppSpace.x3l,
+                              vertical: AppSpace.xl,
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.card,
@@ -238,7 +247,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                                     i.name,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w600,
-                                      fontSize: 15,
+                                      fontSize: AppFont.bodyLg,
                                     ),
                                   ),
                                 ),
@@ -267,10 +276,10 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
               offset: const Offset(0, 80),
               child: Container(
                 padding: EdgeInsets.fromLTRB(
-                  20,
-                  14,
-                  20,
-                  14 + MediaQuery.paddingOf(context).bottom,
+                  AppSpace.page,
+                  AppSpace.xl,
+                  AppSpace.page,
+                  AppSpace.xl + MediaQuery.paddingOf(context).bottom,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -292,7 +301,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                       onMinus: _qty > 1 ? () => setState(() => _qty--) : null,
                       onPlus: _qty < 99 ? () => setState(() => _qty++) : null,
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: AppSpace.xl),
                     Expanded(
                       child: PillButton(
                         label: context.s.addToOrder(
@@ -322,7 +331,10 @@ class _FactTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     constraints: const BoxConstraints(minWidth: 96),
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.x3l,
+      vertical: AppSpace.lg,
+    ),
     decoration: BoxDecoration(
       color: AppColors.sage.withValues(alpha: 0.6),
       borderRadius: BorderRadius.circular(18),
@@ -333,14 +345,17 @@ class _FactTile extends StatelessWidget {
           value,
           style: const TextStyle(
             fontWeight: FontWeight.w700,
-            fontSize: 15,
+            fontSize: AppFont.bodyLg,
             color: AppColors.forest,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: AppSpace.hair),
         Text(
           label,
-          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: AppFont.small,
+          ),
         ),
       ],
     ),

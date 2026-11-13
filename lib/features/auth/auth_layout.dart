@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../core/app_icons.dart';
 
 /// Shared frame for the sign-in screens: bean logo, big title, subtitle, then the form.
 class AuthLayout extends StatelessWidget {
@@ -24,7 +25,12 @@ class AuthLayout extends StatelessWidget {
       body: SafeArea(
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.x5l,
+            AppSpace.x2l,
+            AppSpace.x5l,
+            AppSpace.x7l,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -36,24 +42,24 @@ class AuthLayout extends StatelessWidget {
                     IconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(
-                        Icons.arrow_back_rounded,
+                        IconlyLight.arrow_left,
                         color: AppColors.forest,
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 28),
-              Text(title, style: display(38)),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpace.x6l),
+              Text(title, style: display(AppFont.hero)),
+              const SizedBox(height: AppSpace.sm),
               Text(
                 subtitle,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: AppFont.title,
                   color: AppColors.muted,
                   height: 1.4,
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: AppSpace.x6l),
               ...children,
             ],
           ),
@@ -70,7 +76,7 @@ class FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8),
+    padding: const EdgeInsets.only(left: AppSpace.xxs, bottom: AppSpace.sm),
     child: Text(text.toUpperCase(), style: overline()),
   );
 }
@@ -84,12 +90,12 @@ class ErrorLine extends StatelessWidget {
   Widget build(BuildContext context) => message == null
       ? const SizedBox.shrink()
       : Padding(
-          padding: const EdgeInsets.only(top: 12, left: 4),
+          padding: const EdgeInsets.only(top: AppSpace.lg, left: AppSpace.xxs),
           child: Text(
             message!,
             style: TextStyle(
               color: Theme.of(context).colorScheme.error,
-              fontSize: 14,
+              fontSize: AppFont.bodyMd,
             ),
           ),
         );

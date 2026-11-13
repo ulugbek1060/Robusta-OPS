@@ -16,6 +16,7 @@ import '../../widgets/motion.dart';
 import '../branches/branch_sheet.dart';
 import '../menu/item_detail_screen.dart';
 import '../orders/order_detail_screen.dart';
+import '../../core/app_icons.dart';
 
 /// Adds one drink to the cart and confirms with a snackbar that links to the cart.
 Future<void> quickAdd(
@@ -27,22 +28,15 @@ Future<void> quickAdd(
   final s = context.s;
   try {
     await ref.read(cartProvider.notifier).add(item);
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(s.added(item.name)),
-          persist: false,
-          action: SnackBarAction(
-            label: s.viewCart,
-            onPressed: () => ref.read(tabIndexProvider.notifier).go(1),
-          ),
-        ),
-      );
+    showSnack(
+      messenger,
+      s.added(item.name),
+      kind: SnackKind.success,
+      actionLabel: s.viewCart,
+      onAction: () => ref.read(tabIndexProvider.notifier).go(1),
+    );
   } catch (e) {
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(errorText(e, s))));
+    showSnack(messenger, errorText(e, s), kind: SnackKind.error);
   }
 }
 
@@ -368,7 +362,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (sections.isEmpty)
         SliverToBoxAdapter(
           child: Padding(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.all(AppSpace.x7l),
             child: Center(
               child: Text(
                 context.s.nothingMatches,
@@ -393,7 +387,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       itemCount: list.length,
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.page,
+                      ),
                       child: _DrinkGrid(items: list),
                     ),
                   ],
@@ -420,7 +416,7 @@ class _ChipBar extends SliverPersistentHeaderDelegate {
   final ScrollController controller;
   final List<Widget> chips;
 
-  static const height = 68.0;
+  static const height = AppSize.chipBar;
 
   @override
   double get minExtent => height;
@@ -451,7 +447,12 @@ class _ChipBar extends SliverPersistentHeaderDelegate {
           controller: controller,
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            AppSpace.xs,
+            AppSpace.page,
+            AppSpace.md,
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: chips,
@@ -476,12 +477,20 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 26, 20, 14),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.page,
+      AppSpace.x6l,
+      AppSpace.page,
+      AppSpace.xl,
+    ),
     child: Row(
       children: [
-        Expanded(child: Text(title, style: display(24))),
+        Expanded(child: Text(title, style: display(AppFont.h2))),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.xl,
+            vertical: AppSpace.sm,
+          ),
           decoration: BoxDecoration(
             color: AppColors.card,
             borderRadius: BorderRadius.circular(999),
@@ -489,7 +498,7 @@ class _SectionHeader extends StatelessWidget {
           child: Text(
             context.s.itemCount(itemCount),
             style: sans(
-              fontSize: 13.5,
+              fontSize: AppFont.body,
               fontWeight: FontWeight.w600,
               color: AppColors.ink,
             ),
@@ -524,7 +533,12 @@ class _Header extends ConsumerWidget {
     );
     final first = name.trim().split(RegExp(r'\s+')).first;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.x2l,
+        AppSpace.page,
+        AppSpace.page,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -533,22 +547,25 @@ class _Header extends ConsumerWidget {
               children: [
                 Text(
                   context.s.hello,
-                  style: TextStyle(color: AppColors.muted, fontSize: 20),
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: AppFont.h3,
+                  ),
                 ),
                 Text(
                   first.isEmpty ? context.s.welcome : first,
-                  style: display(28),
+                  style: display(AppFont.h1),
                 ),
               ],
             ),
           ),
           RoundIconButton(
-            icon: Icons.notifications_none_rounded,
+            icon: IconlyLight.notification,
             onTap: () => showMessage(context, context.s.noNotifications),
             color: AppColors.ink,
-            size: 52,
+            size: AppSize.roundButton,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpace.md),
           // A coffee cup in place of the initials; still opens Profile.
           Semantics(
             button: true,
@@ -557,8 +574,8 @@ class _Header extends ConsumerWidget {
               scale: 0.9,
               onTap: () => ref.read(tabIndexProvider.notifier).go(3),
               child: Container(
-                width: 52,
-                height: 52,
+                width: AppSize.roundButton,
+                height: AppSize.roundButton,
                 decoration: BoxDecoration(
                   color: AppColors.green,
                   shape: BoxShape.circle,
@@ -573,7 +590,7 @@ class _Header extends ConsumerWidget {
                 child: const Icon(
                   Icons.coffee_rounded,
                   color: Colors.white,
-                  size: 26,
+                  size: AppIcon.lg,
                 ),
               ),
             ),
@@ -619,10 +636,10 @@ class _BranchCard extends ConsumerWidget {
               Expanded(
                 child: Text(
                   context.s.chooseBranchForOrder,
-                  style: display(20, color: AppColors.cream),
+                  style: display(AppFont.h3, color: AppColors.cream),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.lg),
               _GlassButton(
                 label: context.s.choose,
                 onTap: () => showBranchSheet(context),
@@ -636,9 +653,9 @@ class _BranchCard extends ConsumerWidget {
                 context.s.pickupAt,
                 style: overline(color: AppColors.cream.withValues(alpha: 0.7)),
               ),
-              const SizedBox(height: 6),
-              Text(b.name, style: display(28, color: AppColors.cream)),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.xs),
+              Text(b.name, style: display(AppFont.h1, color: AppColors.cream)),
+              const SizedBox(height: AppSpace.xl),
               Row(
                 children: [
                   Container(
@@ -651,7 +668,7 @@ class _BranchCard extends ConsumerWidget {
                           : AppColors.terracotta,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(
                       b.isOpen
@@ -659,7 +676,7 @@ class _BranchCard extends ConsumerWidget {
                           : context.s.closedOpensAt(b.opensAt),
                       style: TextStyle(
                         color: AppColors.cream.withValues(alpha: 0.85),
-                        fontSize: 14,
+                        fontSize: AppFont.bodyMd,
                       ),
                     ),
                   ),
@@ -673,7 +690,7 @@ class _BranchCard extends ConsumerWidget {
           );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
@@ -712,7 +729,7 @@ class _BranchCard extends ConsumerWidget {
                 SizedBox(
                   width: double.infinity,
                   child: Padding(
-                    padding: const EdgeInsets.all(22),
+                    padding: const EdgeInsets.all(AppSpace.x4l),
                     child: body,
                   ),
                 ),
@@ -740,13 +757,16 @@ class _GlassButton extends StatelessWidget {
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.x3l,
+            vertical: AppSpace.md,
+          ),
           child: Text(
             label,
             style: const TextStyle(
               color: AppColors.cream,
               fontWeight: FontWeight.w700,
-              fontSize: 14,
+              fontSize: AppFont.bodyMd,
             ),
           ),
         ),
@@ -782,7 +802,12 @@ class _ActiveOrder extends ConsumerWidget {
     final waiting = active.status == OrderStatus.pending;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.lg,
+        AppSpace.page,
+        0,
+      ),
       child: Material(
         color: ready ? AppColors.sage : AppColors.card,
         borderRadius: BorderRadius.circular(22),
@@ -795,27 +820,27 @@ class _ActiveOrder extends ConsumerWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpace.x2l),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     ready
-                        ? Icons.check_circle_rounded
+                        ? IconlyBold.tick_square
                         : waiting
-                        ? Icons.hourglass_top_rounded
-                        : Icons.local_cafe_rounded,
+                        ? IconlyBold.time_circle
+                        : IconlyBold.activity,
                     color: AppColors.green,
-                    size: 22,
+                    size: AppIcon.md,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpace.lg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -828,20 +853,20 @@ class _ActiveOrder extends ConsumerWidget {
                             : context.s.beingPrepared,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 16,
+                          fontSize: AppFont.title,
                         ),
                       ),
                       Text(
                         context.s.orderAt(active.id, active.branchName),
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 13,
+                          fontSize: AppFont.body,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                const Icon(IconlyLight.arrow_right_2, color: AppColors.muted),
               ],
             ),
           ),
@@ -856,15 +881,20 @@ class _SearchField extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.page,
+      AppSpace.page,
+      AppSpace.page,
+      AppSpace.x2l,
+    ),
     child: TextField(
       onChanged: ref.read(menuSearchProvider.notifier).set,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: context.s.search,
-        prefixIcon: Icon(Icons.search_rounded, color: AppColors.muted),
+        prefixIcon: Icon(IconlyLight.search, color: AppColors.muted),
         prefixIconConstraints: BoxConstraints(minWidth: 52),
-        contentPadding: EdgeInsets.symmetric(vertical: 16),
+        contentPadding: EdgeInsets.symmetric(vertical: AppSpace.x2l),
       ),
     ),
   );
@@ -884,14 +914,18 @@ class _CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 10, top: 4, bottom: 4),
+    padding: const EdgeInsets.only(
+      right: AppSpace.md,
+      top: AppSpace.xxs,
+      bottom: AppSpace.xxs,
+    ),
     child: Pressable(
       scale: 0.93,
       onTap: onTap,
       child: AnimatedContainer(
         duration: Motion.medium,
         curve: Motion.curve,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.x4l),
         decoration: BoxDecoration(
           color: selected ? AppColors.green : Colors.white,
           borderRadius: BorderRadius.circular(999),
@@ -913,7 +947,7 @@ class _CategoryChip extends StatelessWidget {
             duration: Motion.medium,
             style: sans(
               fontWeight: FontWeight.w600,
-              fontSize: 15,
+              fontSize: AppFont.bodyLg,
               color: selected ? Colors.white : AppColors.ink,
             ),
             child: Text(label),
@@ -931,8 +965,13 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
-    child: Text(text, style: display(22)),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.page,
+      AppSpace.x4l,
+      AppSpace.page,
+      AppSpace.lg,
+    ),
+    child: Text(text, style: display(AppFont.h3)),
   );
 }
 
@@ -1003,7 +1042,7 @@ class _ItemCard extends ConsumerWidget {
   final String heroPrefix;
 
   /// Height of everything below the photo tile.
-  static const infoHeight = 112.0;
+  static const infoHeight = 104.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1047,12 +1086,10 @@ class _ItemCard extends ConsumerWidget {
                     top: 10,
                     right: 10,
                     child: _GlassIconButton(
-                      icon: isFav
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
+                      icon: isFav ? IconlyBold.heart : IconlyLight.heart,
                       color: isFav ? AppColors.terracotta : AppColors.ink,
-                      size: 40,
-                      iconSize: 20,
+                      size: 36,
+                      iconSize: AppIcon.md,
                       onTap: () =>
                           ref.read(favoritesProvider.notifier).toggle(item.id),
                     ),
@@ -1070,7 +1107,12 @@ class _ItemCard extends ConsumerWidget {
             SizedBox(
               height: infoHeight,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.xxs,
+                  AppSpace.lg,
+                  AppSpace.xxs,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1079,19 +1121,22 @@ class _ItemCard extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: sans(
-                        fontSize: 18,
+                        fontSize: AppFont.titleLg,
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpace.hair),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: sans(fontSize: 14, color: AppColors.muted),
+                      style: sans(
+                        fontSize: AppFont.bodyMd,
+                        color: AppColors.muted,
+                      ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AppSpace.xxs),
                     _MetaRow(item: item),
                     const Spacer(),
                     Text(
@@ -1099,7 +1144,7 @@ class _ItemCard extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: sans(
-                        fontSize: 17,
+                        fontSize: AppFont.titleMd,
                         fontWeight: FontWeight.w800,
                         color: AppColors.ink,
                       ),
@@ -1128,7 +1173,7 @@ class _MetaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final prep = item.prepMinutes;
     final category = item.category?.labelIn(context.lang);
-    final muted = sans(fontSize: 14, color: AppColors.muted);
+    final muted = sans(fontSize: AppFont.bodyMd, color: AppColors.muted);
     // One line of text, so a long category or language trims with "…"
     // instead of overflowing the card.
     return SizedBox(
@@ -1139,12 +1184,16 @@ class _MetaRow extends StatelessWidget {
             if (prep != null) ...[
               const WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
-                child: Icon(Icons.bolt_rounded, size: 17, color: _amber),
+                child: Icon(
+                  IconlyBold.time_circle,
+                  size: AppIcon.sm,
+                  color: _amber,
+                ),
               ),
               TextSpan(
                 text: context.s.minutes(prep),
                 style: sans(
-                  fontSize: 14,
+                  fontSize: AppFont.bodyMd,
                   fontWeight: FontWeight.w600,
                   color: _amber,
                 ),
@@ -1180,9 +1229,9 @@ class _AddButton extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: const SizedBox(
-          width: 52,
-          height: 52,
-          child: Icon(Icons.add_rounded, color: Colors.white, size: 30),
+          width: AppSize.addButton,
+          height: AppSize.addButton,
+          child: Icon(Icons.add_rounded, color: Colors.white, size: AppIcon.xl),
         ),
       ),
     ),
@@ -1195,7 +1244,7 @@ class _PicksRow extends StatelessWidget {
 
   final List<MenuItem> items;
 
-  static const _cardWidth = 176.0;
+  static const _cardWidth = 164.0;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -1203,9 +1252,9 @@ class _PicksRow extends StatelessWidget {
     child: ListView.separated(
       scrollDirection: Axis.horizontal,
       clipBehavior: Clip.none,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 14),
+      separatorBuilder: (_, _) => const SizedBox(width: AppSpace.xl),
       itemBuilder: (_, i) => FadeSlideIn(
         delay: Motion.stagger(i),
         offset: const Offset(30, 0),
@@ -1237,7 +1286,9 @@ class _DrinkGrid extends StatelessWidget {
       for (var i = 0; i < items.length; i++) {
         final imageHeight = w * _ratios[i % _ratios.length];
         final c = heights[0] <= heights[1] ? 0 : 1;
-        if (columns[c].isNotEmpty) columns[c].add(const SizedBox(height: 8));
+        if (columns[c].isNotEmpty) {
+          columns[c].add(const SizedBox(height: AppSpace.sm));
+        }
         columns[c].add(
           FadeSlideIn(
             delay: Motion.stagger(i),
@@ -1250,7 +1301,7 @@ class _DrinkGrid extends StatelessWidget {
             ),
           ),
         );
-        heights[c] += imageHeight + _ItemCard.infoHeight + 8;
+        heights[c] += imageHeight + _ItemCard.infoHeight + AppSpace.sm;
       }
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,

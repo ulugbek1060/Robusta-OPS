@@ -9,6 +9,7 @@ import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../../core/app_icons.dart';
 
 /// Three slides, each with its own illustration drawn in code that plays
 /// out when the slide comes into view:
@@ -120,11 +121,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(28, 0, 28, 28),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.x6l,
+                        0,
+                        AppSpace.x6l,
+                        AppSpace.x6l,
+                      ),
                       child: Row(
                         children: [
                           _Indicator(count: _slideCount, page: page),
-                          const SizedBox(width: 16),
+                          const SizedBox(width: AppSpace.x2l),
                           // Right-aligned, and allowed to shrink when the
                           // label is long in a language.
                           Expanded(
@@ -169,7 +175,12 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 12, 16, 0),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.x5l,
+      AppSpace.lg,
+      AppSpace.x2l,
+      0,
+    ),
     child: Row(
       children: [
         FadeSlideIn(
@@ -177,8 +188,11 @@ class _TopBar extends StatelessWidget {
           child: Row(
             children: [
               BrandLogo.badge(size: 34),
-              const SizedBox(width: 10),
-              Text('Robusta', style: display(22, color: AppColors.green)),
+              const SizedBox(width: AppSpace.md),
+              Text(
+                'Robusta',
+                style: display(AppFont.h3, color: AppColors.green),
+              ),
             ],
           ),
         ),
@@ -191,7 +205,10 @@ class _TopBar extends StatelessWidget {
             child: TextButton(
               onPressed: onSkip,
               style: TextButton.styleFrom(foregroundColor: AppColors.muted),
-              child: Text(context.s.skip, style: const TextStyle(fontSize: 15)),
+              child: Text(
+                context.s.skip,
+                style: const TextStyle(fontSize: AppFont.bodyLg),
+              ),
             ),
           ),
         ),
@@ -216,7 +233,7 @@ class _Indicator extends StatelessWidget {
           builder: (_) {
             final near = (1 - (page - i).abs()).clamp(0.0, 1.0);
             return Container(
-              margin: const EdgeInsets.only(right: 7),
+              margin: const EdgeInsets.only(right: AppSpace.sm),
               width: lerpDouble(9, 34, near),
               height: 9,
               decoration: BoxDecoration(
@@ -243,7 +260,7 @@ class _NextButton extends StatelessWidget {
     onTap: onTap,
     child: Container(
       height: 58,
-      padding: const EdgeInsets.only(left: 24, right: 8),
+      padding: const EdgeInsets.only(left: AppSpace.x5l, right: AppSpace.sm),
       decoration: BoxDecoration(
         color: AppColors.green,
         borderRadius: BorderRadius.circular(999),
@@ -280,7 +297,7 @@ class _NextButton extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: sans(
-                    fontSize: 17,
+                    fontSize: AppFont.titleMd,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
@@ -288,7 +305,7 @@ class _NextButton extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpace.xl),
           Container(
             width: 42,
             height: 42,
@@ -301,7 +318,7 @@ class _NextButton extends StatelessWidget {
               duration: Motion.medium,
               curve: Curves.easeOutBack,
               child: const Icon(
-                Icons.arrow_forward_rounded,
+                IconlyLight.arrow_right,
                 color: AppColors.green,
               ),
             ),
@@ -371,7 +388,7 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
         };
         final body = _phase(t, 0.4, 0.65);
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.x6l),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -407,7 +424,7 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.xl),
               Transform.translate(
                 offset: Offset(widget.offset * -20, 16 * (1 - body)),
                 child: Opacity(
@@ -417,7 +434,7 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
                     child: Text(
                       widget.body,
                       style: const TextStyle(
-                        fontSize: 17,
+                        fontSize: AppFont.titleMd,
                         height: 1.5,
                         color: AppColors.muted,
                       ),
@@ -425,7 +442,7 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
                   ),
                 ),
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: AppSpace.x8l),
             ],
           ),
         );
@@ -442,7 +459,7 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
         offset: Offset(0, 24 * (1 - p)),
         child: Text(
           '${words[i]}${i == words.length - 1 ? '' : ' '}',
-          style: display(36, color: AppColors.forest, height: 1.1),
+          style: display(AppFont.hero, color: AppColors.forest, height: 1.1),
         ),
       ),
     );
