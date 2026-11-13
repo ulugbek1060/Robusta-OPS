@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/i18n/strings.dart';
-import '../../core/i18n/app_lang.dart';
 import '../../core/api/api_exception.dart';
+import '../../core/i18n/app_lang.dart';
+import '../../core/i18n/strings.dart';
+import '../../core/support_info.dart';
 import '../../data/models/cart.dart';
 import '../../state/app_state.dart';
 import '../../state/cart_state.dart';
@@ -13,10 +15,19 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/settings.dart';
+import '../../widgets/swipe_button.dart';
 import '../branches/branch_sheet.dart';
 import '../orders/order_detail_screen.dart';
+import '../profile/profile_sheets.dart';
 import '../shell/main_shell.dart';
 
+/// Lets tests find the place-order knob to swipe.
+const placeOrderKnobKey = ValueKey('place-order-knob');
+
+/// docs/ui/cart_page.jpg: the branch and the drinks in one card, then (for a
+/// guest) who the order is for, and a fixed checkout panel at the foot —
+/// payment, a note for the barista, the total and a swipe to place it.
 class CartScreen extends ConsumerStatefulWidget {
   const CartScreen({super.key});
 
@@ -31,6 +42,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   final _note = TextEditingController();
   late final TextEditingController _name;
   late final TextEditingController _phone;
+  final _nameField = GlobalKey();
   bool _placing = false;
   String? _nameError;
 
@@ -50,12 +62,58 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     }
   }
 
+  Future<void> _clear() async {
+    final s = context.s;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.clearCartTitle),
+        content: Text(
+          s.clearCartBody,
+          style: const TextStyle(color: AppColors.muted, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            child: Text(
+              s.clear,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(cartProvider.notifier).clear();
+    } catch (e) {
+      if (mounted) showMessage(context, errorText(e, context.s));
+    }
+  }
+
   Future<void> _place() async {
     // A guest names the pickup (2 to 80 characters); a signed-in customer's profile does it.
     final guest = ref.read(sessionProvider).isGuest;
     final name = _name.text.trim();
     if (guest && (name.length < 2 || name.length > 80)) {
       setState(() => _nameError = context.s.nameLength);
+      // The field may be scrolled away under the checkout panel.
+      final field = _nameField.currentContext;
+      if (field != null) {
+        Scrollable.ensureVisible(
+          field,
+          duration: Motion.medium,
+          curve: Motion.curve,
+          alignment: 0.3,
+        );
+      }
       return;
     }
     setState(() {
@@ -104,6 +162,60 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     }
   }
 
+  /// The note is written in a sheet, opened from the panel's chip.
+  Future<void> _editNote() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(ctx).bottom,
+      ),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SheetHeader(ctx.s.noteChip, closable: true),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _note,
+              autofocus: true,
+              maxLength: 300,
+              minLines: 2,
+              maxLines: 5,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                hintText: ctx.s.noteHint,
+                counterText: '',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(color: AppColors.line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(color: AppColors.line),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(
+                    color: AppColors.green,
+                    width: 1.5,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            PillButton(label: ctx.s.done, onPressed: () => Navigator.pop(ctx)),
+          ],
+        ),
+      ),
+    ),
+  );
+
   @override
   void dispose() {
     _note.dispose();
@@ -138,196 +250,690 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   }
 
   Widget _content(Cart cart) {
-    final branch = cart.branch;
-    final chosen = branch != null;
-    final closed = chosen && !branch.isOpen;
     final guest = ref.watch(sessionProvider.select((s) => s.isGuest));
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, kNavClearance),
+    return Column(
       children: [
-        ScreenTitle(context.s.yourOrder),
-        const SizedBox(height: 18),
-        FadeSlideIn(
-          delay: Motion.stagger(1),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppColors.sage,
-                  child: Icon(Icons.place_outlined, color: AppColors.green),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
+        _CartHeader(onClear: cart.lines.isEmpty ? null : _clear),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            children: [
+              for (final r in cart.removed) _RemovedNotice(line: r),
+              FadeSlideIn(
+                child: _OrderCard(cart: cart, onQty: _setQty),
+              ),
+              if (guest && cart.lines.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                FadeSlideIn(
+                  delay: Motion.stagger(2),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        chosen
-                            ? context.s.preparedAt(branch.name)
-                            : context.s.preparedAtLabel,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
+                      Text(context.s.nameForOrder, style: overline()),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: _nameField,
+                        controller: _name,
+                        maxLength: 80,
+                        textCapitalization: TextCapitalization.words,
+                        autofillHints: const [AutofillHints.name],
+                        onChanged: (_) => setState(() => _nameError = null),
+                        decoration: InputDecoration(
+                          hintText: context.s.nameHint,
+                          counterText: '',
+                          errorText: _nameError,
                         ),
                       ),
-                      Text(
-                        closed
-                            ? context.s.closedNow
-                            : (chosen
-                                  ? context.s.openUntilShort(branch.closesAt)
-                                  : context.s.chooseBranch),
-                        style: TextStyle(
-                          color: closed
-                              ? AppColors.terracotta
-                              : AppColors.muted,
-                          fontSize: 13,
+                      const SizedBox(height: 16),
+                      Text(context.s.phoneOptional, style: overline()),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _phone,
+                        keyboardType: TextInputType.phone,
+                        autofillHints: const [AutofillHints.telephoneNumber],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'[0-9+\s()-]'),
+                          ),
+                        ],
+                        decoration: const InputDecoration(
+                          hintText: '+998 90 123 45 67',
                         ),
                       ),
                     ],
                   ),
                 ),
-                TextButton(
-                  onPressed: () => showBranchSheet(context),
-                  style: TextButton.styleFrom(
-                    backgroundColor: AppColors.sage,
-                    foregroundColor: AppColors.green,
-                    shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                  ),
-                  child: Text(
-                    chosen ? context.s.change : context.s.choose,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
               ],
-            ),
+            ],
           ),
         ),
-        const SizedBox(height: 14),
-        for (final r in cart.removed) _RemovedNotice(line: r),
-        for (final (i, l) in cart.lines.indexed)
-          FadeSlideIn(
-            key: ValueKey(l.menuItemId),
-            delay: Motion.stagger(i + 2),
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _LineCard(line: l, onQty: (q) => _setQty(l.menuItemId, q)),
-            ),
+        if (cart.lines.isNotEmpty)
+          _CheckoutPanel(
+            cart: cart,
+            note: _note,
+            placing: _placing,
+            onNote: _editNote,
+            onPlace: _place,
           ),
-        if (cart.lines.isNotEmpty) ...[
-          if (guest) ...[
-            const SizedBox(height: 8),
-            Text(context.s.nameForOrder, style: overline()),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _name,
-              maxLength: 80,
-              textCapitalization: TextCapitalization.words,
-              autofillHints: const [AutofillHints.name],
-              onChanged: (_) => setState(() => _nameError = null),
-              decoration: InputDecoration(
-                hintText: context.s.nameHint,
-                counterText: '',
-                errorText: _nameError,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(context.s.phoneOptional, style: overline()),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              autofillHints: const [AutofillHints.telephoneNumber],
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s()-]')),
-              ],
-              decoration: const InputDecoration(hintText: '+998 90 123 45 67'),
-            ),
-            const SizedBox(height: 16),
-          ],
-          const SizedBox(height: 8),
-          Text(context.s.noteForBarista, style: overline()),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _note,
-            maxLength: 300,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: context.s.noteHint,
-              counterText: '',
-            ),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Column(
-              children: [
-                _TotalRow(context.s.items, '${cart.itemCount}'),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1, color: AppColors.line),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      context.s.total,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 17,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    // Sums run long ("125 000 so'm"): shrink rather than overflow.
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: AnimatedSwitcher(
-                          duration: Motion.medium,
-                          transitionBuilder: (c, a) => FadeTransition(
-                            opacity: a,
-                            child: SlideTransition(
-                              position: Tween(
-                                begin: const Offset(0, 0.3),
-                                end: Offset.zero,
-                              ).animate(a),
-                              child: c,
-                            ),
-                          ),
-                          child: Text(
-                            money(cart.total, context.lang),
-                            key: ValueKey(cart.total),
-                            style: display(26, color: AppColors.green),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          PillButton(
-            label: context.s.placeOrder(money(cart.total, context.lang)),
-            onPressed: cart.canOrder ? _place : null,
-            loading: _placing,
-          ),
-        ],
       ],
     );
   }
+}
+
+/// Back to the menu, the title, and a red bin that empties the cart.
+class _CartHeader extends ConsumerWidget {
+  const _CartHeader({required this.onClear});
+
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+    child: Row(
+      children: [
+        _CircleButton(
+          icon: Icons.chevron_left_rounded,
+          background: AppColors.card,
+          color: AppColors.ink,
+          onTap: () => ref.read(tabIndexProvider.notifier).go(0),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: FadeSlideIn(
+            offset: const Offset(0, 10),
+            child: Text(
+              context.s.yourOrder,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: sans(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+          ),
+        ),
+        AnimatedScale(
+          scale: onClear == null ? 0 : 1,
+          duration: Motion.medium,
+          curve: Curves.easeOutBack,
+          child: _CircleButton(
+            icon: Icons.delete_outline_rounded,
+            background: AppColors.terracotta.withValues(alpha: 0.12),
+            color: AppColors.terracotta,
+            onTap: onClear ?? () {},
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({
+    required this.icon,
+    required this.background,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color background;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    scale: 0.9,
+    child: Material(
+      color: background,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 54,
+          height: 54,
+          child: Icon(icon, color: color, size: 28),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The grey card: where it is made, each drink, and "+ Add more".
+class _OrderCard extends ConsumerWidget {
+  const _OrderCard({required this.cart, required this.onQty});
+
+  final Cart cart;
+  final Future<void> Function(String id, int qty) onQty;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final branch = cart.branch;
+    final closed = branch != null && !branch.isOpen;
+    final s = context.s;
+
+    final Widget branchRow = InkWell(
+      onTap: () => showBranchSheet(context),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+        child: Row(
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                color: AppColors.green,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.storefront_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    branch == null
+                        ? s.preparedAtLabel
+                        : s.preparedAt(branch.name),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: sans(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Icon(
+                        closed ? Icons.schedule_rounded : Icons.place_outlined,
+                        size: 15,
+                        color: closed ? AppColors.terracotta : AppColors.muted,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          branch == null
+                              ? s.chooseBranch
+                              : closed
+                              ? s.closedNow
+                              : (branch.address.isNotEmpty
+                                    ? branch.address
+                                    : s.openUntilShort(branch.closesAt)),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: sans(
+                            fontSize: 14,
+                            color: closed
+                                ? AppColors.terracotta
+                                : AppColors.muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.muted,
+              size: 26,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: AnimatedSize(
+        duration: Motion.medium,
+        curve: Motion.curve,
+        alignment: Alignment.topCenter,
+        child: Column(
+          children: [
+            branchRow,
+            for (final (i, l) in cart.lines.indexed) ...[
+              const _Divider(),
+              FadeSlideIn(
+                key: ValueKey(l.menuItemId),
+                delay: Motion.stagger(i + 1),
+                offset: const Offset(0, 14),
+                child: _LineRow(line: l, onQty: (q) => onQty(l.menuItemId, q)),
+              ),
+            ],
+            const _Divider(),
+            TextButton.icon(
+              onPressed: () => ref.read(tabIndexProvider.notifier).go(0),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.green,
+                minimumSize: const Size.fromHeight(56),
+                shape: const RoundedRectangleBorder(),
+              ),
+              icon: const Icon(Icons.add_rounded, size: 24),
+              label: Text(
+                s.addMore,
+                style: sans(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Divider extends StatelessWidget {
+  const _Divider();
+
+  @override
+  Widget build(BuildContext context) => const Divider(
+    height: 1,
+    thickness: 1,
+    indent: 18,
+    endIndent: 18,
+    color: AppColors.line,
+  );
+}
+
+/// One drink: photo, name, line total, and a stepper whose minus turns into
+/// a bin at one.
+class _LineRow extends StatelessWidget {
+  const _LineRow({required this.line, required this.onQty});
+
+  final CartLine line;
+  final ValueChanged<int> onQty;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+    child: Row(
+      children: [
+        Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: CoffeeThumb(
+            imageUrl: line.imageUrl,
+            radius: 16,
+            fit: BoxFit.cover,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                line.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: sans(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 2),
+              AnimatedSwitcher(
+                duration: Motion.fast,
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [...previous, ?current],
+                ),
+                child: Text.rich(
+                  key: ValueKey(line.lineTotal),
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: money(line.lineTotal, context.lang),
+                        style: sans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      if (line.qty > 1)
+                        TextSpan(
+                          text:
+                              ' · ${context.s.each(money(line.price, context.lang))}',
+                          style: sans(fontSize: 14, color: AppColors.muted),
+                        ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        _LineStepper(
+          qty: line.qty,
+          onMinus: () => onQty(line.qty - 1),
+          onPlus: line.qty < 99 ? () => onQty(line.qty + 1) : null,
+        ),
+      ],
+    ),
+  );
+}
+
+class _LineStepper extends StatelessWidget {
+  const _LineStepper({
+    required this.qty,
+    required this.onMinus,
+    required this.onPlus,
+  });
+
+  final int qty;
+  final VoidCallback onMinus;
+  final VoidCallback? onPlus;
+
+  @override
+  Widget build(BuildContext context) {
+    final bin = qty <= 1;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 40,
+            height: 40,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              onPressed: onMinus,
+              icon: AnimatedSwitcher(
+                duration: Motion.fast,
+                transitionBuilder: (c, a) =>
+                    ScaleTransition(scale: a, child: c),
+                child: Icon(
+                  bin ? Icons.delete_outline_rounded : Icons.remove_rounded,
+                  key: ValueKey(bin),
+                  color: bin ? AppColors.terracotta : AppColors.ink,
+                  size: 22,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 28,
+            child: AnimatedSwitcher(
+              duration: Motion.fast,
+              transitionBuilder: (c, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(
+                  position: Tween(
+                    begin: const Offset(0, 0.4),
+                    end: Offset.zero,
+                  ).animate(a),
+                  child: c,
+                ),
+              ),
+              child: Text(
+                '$qty',
+                key: ValueKey(qty),
+                textAlign: TextAlign.center,
+                style: sans(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ),
+          Pressable(
+            scale: 0.88,
+            child: Material(
+              color: onPlus == null ? AppColors.line : AppColors.green,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onPlus,
+                child: const SizedBox(
+                  width: 42,
+                  height: 42,
+                  child: Icon(Icons.add_rounded, color: Colors.white),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The fixed foot: payment and note chips, the total, the swipe, the terms.
+/// It sits above the floating nav bar, which covers its bottom padding.
+class _CheckoutPanel extends ConsumerWidget {
+  const _CheckoutPanel({
+    required this.cart,
+    required this.note,
+    required this.placing,
+    required this.onNote,
+    required this.onPlace,
+  });
+
+  final Cart cart;
+  final TextEditingController note;
+  final bool placing;
+  final VoidCallback onNote;
+  final VoidCallback onPlace;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = context.s;
+    final navSpace = 76 + MediaQuery.paddingOf(context).bottom + 8;
+    final (pre, terms, mid, privacy, post) = s.swipeTerms;
+    final link = sans(
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
+      color: AppColors.green,
+    );
+
+    return FadeSlideIn(
+      offset: const Offset(0, 60),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, navSpace),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: const Border(top: BorderSide(color: AppColors.line)),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.forest.withValues(alpha: 0.05),
+              blurRadius: 20,
+              offset: const Offset(0, -6),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(
+                children: [
+                  _PanelChip(
+                    icon: Icons.storefront_outlined,
+                    label: s.paymentSystem,
+                    active: true,
+                    onTap: () => showPaymentSheet(context),
+                  ),
+                  const SizedBox(width: 10),
+                  ValueListenableBuilder(
+                    valueListenable: note,
+                    builder: (_, value, _) => _PanelChip(
+                      icon: Icons.sticky_note_2_outlined,
+                      label: s.noteChip,
+                      active: value.text.trim().isNotEmpty,
+                      onTap: onNote,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  s.itemCount(cart.itemCount),
+                  style: sans(fontSize: 15, color: AppColors.muted),
+                ),
+                const Spacer(),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: AnimatedSwitcher(
+                      duration: Motion.medium,
+                      transitionBuilder: (c, a) => FadeTransition(
+                        opacity: a,
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: const Offset(0, 0.3),
+                            end: Offset.zero,
+                          ).animate(a),
+                          child: c,
+                        ),
+                      ),
+                      child: Text(
+                        money(cart.total, context.lang),
+                        key: ValueKey(cart.total),
+                        style: sans(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SwipeButton(
+              label: s.placeOrderShort,
+              knobKey: placeOrderKnobKey,
+              enabled: cart.canOrder,
+              loading: placing,
+              onConfirmed: onPlace,
+            ),
+            const SizedBox(height: 10),
+            Center(
+              child: Text.rich(
+                TextSpan(
+                  style: sans(fontSize: 13, color: AppColors.muted),
+                  children: [
+                    TextSpan(text: pre),
+                    TextSpan(
+                      text: terms,
+                      style: link,
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () => openLink(context, SupportInfo.termsUrl),
+                    ),
+                    TextSpan(text: mid),
+                    TextSpan(
+                      text: privacy,
+                      style: link,
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () =>
+                            openLink(context, SupportInfo.privacyUrl),
+                    ),
+                    TextSpan(text: post),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Payment ✓" / "Note for barista": light green and ticked when set.
+class _PanelChip extends StatelessWidget {
+  const _PanelChip({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    scale: 0.95,
+    onTap: onTap,
+    child: AnimatedContainer(
+      duration: Motion.medium,
+      curve: Motion.curve,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+      decoration: BoxDecoration(
+        color: active ? AppColors.sage : AppColors.card,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 21, color: active ? AppColors.green : AppColors.ink),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: sans(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
+              color: active ? AppColors.green : AppColors.ink,
+            ),
+          ),
+          AnimatedSize(
+            duration: Motion.medium,
+            curve: Motion.curve,
+            child: active
+                ? const Padding(
+                    padding: EdgeInsets.only(left: 6),
+                    child: Icon(
+                      Icons.check_rounded,
+                      size: 18,
+                      color: AppColors.green,
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _EmptyCart extends ConsumerWidget {
@@ -382,85 +988,6 @@ class _EmptyCart extends ConsumerWidget {
   );
 }
 
-class _LineCard extends StatelessWidget {
-  const _LineCard({required this.line, required this.onQty});
-
-  final CartLine line;
-  final ValueChanged<int> onQty;
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: Motion.medium,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: AppColors.line),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.forest.withValues(alpha: 0.05),
-          blurRadius: 16,
-          offset: const Offset(0, 6),
-        ),
-      ],
-    ),
-    child: Row(
-      children: [
-        CoffeeThumb(imageUrl: line.imageUrl, size: 68, radius: 18),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                line.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-              ),
-              Text(
-                context.s.each(money(line.price, context.lang)),
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
-              ),
-              const SizedBox(height: 8),
-              QtyStepper(
-                compact: true,
-                qty: line.qty,
-                onMinus: () => onQty(line.qty - 1),
-                onPlus: line.qty < 99 ? () => onQty(line.qty + 1) : null,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        // Keeps room for the name and stepper however long the sum is.
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 110),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: AnimatedSwitcher(
-              duration: Motion.fast,
-              child: Text(
-                money(line.lineTotal, context.lang),
-                key: ValueKey(line.lineTotal),
-                style: const TextStyle(
-                  color: AppColors.green,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 4),
-      ],
-    ),
-  );
-}
-
 class _RemovedNotice extends StatelessWidget {
   const _RemovedNotice({required this.line});
 
@@ -491,24 +1018,5 @@ class _RemovedNotice extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-class _TotalRow extends StatelessWidget {
-  const _TotalRow(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 15)),
-      Text(
-        value,
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      ),
-    ],
   );
 }

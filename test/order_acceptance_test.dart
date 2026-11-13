@@ -39,12 +39,11 @@ void main() {
     );
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.shopping_bag_rounded).first);
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
-    await tester.pumpAndSettle();
+    await swipeToOrder(tester);
     return (api, push);
   }
 
@@ -144,7 +143,7 @@ void main() {
     expect(api.requests.last, 'GET /cart');
     expect(find.text('Your order'), findsOneWidget);
     expect(find.text('Prepared at Old Town'), findsOneWidget);
-    expect(find.text("Place order · 25\u00A0000\u00A0so'm"), findsOneWidget);
+    expect(placeOrderSwipe, findsOneWidget);
 
     await leave(tester);
   });

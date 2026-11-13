@@ -5,13 +5,14 @@ import '../../core/i18n/strings.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../state/app_state.dart';
 import '../../state/branch_state.dart';
-import '../../state/language_state.dart';
 import '../../state/orders_state.dart';
 import '../../state/push_state.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/settings.dart';
+import 'profile_sheets.dart';
 import '../auth/profile_setup_screen.dart';
 import '../auth/sign_up_nudge.dart';
 import '../branches/branch_sheet.dart';
@@ -141,72 +142,78 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 18),
           FadeSlideIn(
             delay: Motion.stagger(2),
-            child: Container(
-              clipBehavior: Clip.antiAlias,
-              // An overlay border, so it does not push the rows down.
-              foregroundDecoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: AppColors.line),
-              ),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(26),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.forest.withValues(alpha: 0.05),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
+            child: SettingsGroup(
+              children: [
+                if (!guest)
+                  SettingsRow(
+                    icon: Icons.person_outline_rounded,
+                    title: context.s.yourDetails,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ProfileSetupScreen(editing: true),
+                      ),
+                    ),
                   ),
-                ],
-              ),
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  children: [
-                    if (!guest)
-                      _Row(
-                        icon: Icons.person_outline_rounded,
-                        label: context.s.yourDetails,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) =>
-                                const ProfileSetupScreen(editing: true),
-                          ),
-                        ),
-                      ),
-                    _Row(
-                      icon: Icons.storefront_outlined,
-                      label: context.s.pickupStore,
-                      value: branch?.name,
-                      onTap: () => showBranchSheet(context),
+                SettingsRow(
+                  icon: Icons.receipt_long_outlined,
+                  title: context.s.orderHistory,
+                  subtitle: orders == null
+                      ? null
+                      : context.s.orderCount(orders.totalDocs),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OrdersScreen(),
                     ),
-                    _NotificationsRow(),
-                    _Row(
-                      icon: Icons.translate_rounded,
-                      label: context.s.language,
-                      value: context.lang.nativeName,
-                      onTap: () => _pickLanguage(context, ref),
-                    ),
-                    _Row(
-                      icon: Icons.receipt_long_outlined,
-                      label: context.s.orderHistory,
-                      value: orders == null ? null : '${orders.totalDocs}',
-                      last: true,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const OrdersScreen(),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                SettingsRow(
+                  icon: Icons.storefront_outlined,
+                  title: context.s.pickupStore,
+                  subtitle: branch?.name ?? context.s.chooseBranch,
+                  onTap: () => showBranchSheet(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          FadeSlideIn(
+            delay: Motion.stagger(3),
+            child: SettingsGroup(
+              children: [
+                SettingsRow(
+                  icon: Icons.credit_card_rounded,
+                  title: context.s.paymentMethod,
+                  subtitle: context.s.paymentSystem,
+                  onTap: () => showPaymentSheet(context),
+                ),
+                const _NotificationsRow(),
+                SettingsRow(
+                  icon: Icons.translate_rounded,
+                  title: context.s.language,
+                  subtitle: context.lang.nativeName,
+                  onTap: () => showLanguageSheet(context, ref),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          FadeSlideIn(
+            delay: Motion.stagger(4),
+            child: SettingsGroup(
+              children: [
+                SettingsRow(
+                  icon: Icons.help_outline_rounded,
+                  title: context.s.help,
+                  subtitle: context.s.helpSubtitle,
+                  onTap: () => showSupportSheet(context),
+                ),
+              ],
             ),
           ),
           if (!guest) ...[
             const SizedBox(height: 18),
             FadeSlideIn(
-              delay: Motion.stagger(3),
+              delay: Motion.stagger(5),
               child: PillButton(
                 label: context.s.signOut,
                 style: PillStyle.outline,
@@ -225,46 +232,6 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  /// Takes effect on the next request (`Accept-Language`) and re-sends this
-  /// device's push token with the new `lang`; nothing on screen needs reloading.
-  Future<void> _pickLanguage(BuildContext context, WidgetRef ref) async {
-    final current = ref.read(languageProvider);
-    final picked = await showModalBottomSheet<AppLang>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(context.s.language, style: display(28)),
-              const SizedBox(height: 8),
-              for (final lang in AppLang.values)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    lang.nativeName,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: lang == current
-                      ? const Icon(Icons.check_rounded, color: AppColors.green)
-                      : null,
-                  onTap: () => Navigator.pop(ctx, lang),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked != null && picked != current) {
-      ref.read(languageProvider.notifier).set(picked);
-    }
   }
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
@@ -338,40 +305,20 @@ Future<bool?> _confirm(
 /// Shows off whenever a push could not arrive, including when the OS permission is
 /// missing — turning it on then asks for that permission.
 class _NotificationsRow extends ConsumerWidget {
+  const _NotificationsRow();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final push = ref.watch(pushProvider);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 6, 12, 6),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.line)),
-      ),
-      child: Row(
-        children: [
-          const CircleAvatar(
-            radius: 20,
-            backgroundColor: AppColors.sage,
-            child: Icon(
-              Icons.notifications_none_rounded,
-              size: 20,
-              color: AppColors.green,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              context.s.orderReadyAlerts,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-          ),
-          Switch(
-            value: push.on,
-            activeThumbColor: Colors.white,
-            activeTrackColor: AppColors.green,
-            onChanged: (want) => _set(context, ref, want),
-          ),
-        ],
+    return SettingsRow(
+      icon: Icons.notifications_none_rounded,
+      title: context.s.notifications,
+      subtitle: context.s.whenCoffeeReady,
+      trailing: Switch(
+        value: push.on,
+        activeThumbColor: Colors.white,
+        activeTrackColor: AppColors.green,
+        onChanged: (want) => _set(context, ref, want),
       ),
     );
   }
@@ -420,64 +367,6 @@ class _Stat extends StatelessWidget {
               fontSize: 12,
             ),
           ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.value,
-    this.last = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final String? value;
-  final bool last;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(26),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: AppColors.line)),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: AppColors.sage,
-            child: Icon(icon, size: 20, color: AppColors.green),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-          ),
-          if (value != null)
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 120),
-              child: Text(
-                value!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: AppColors.muted),
-              ),
-            ),
-          const SizedBox(width: 6),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
         ],
       ),
     ),

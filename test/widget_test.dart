@@ -98,6 +98,9 @@ void main() {
 
       expect(api.requests, contains('POST /auth/otp/verify'));
       expect(find.text('Mira Okonkwo'), findsOneWidget);
+      // Sign out is at the foot of the profile.
+      await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+      await tester.pumpAndSettle();
       expect(find.text('Sign out'), findsOneWidget);
     },
   );
@@ -151,6 +154,8 @@ void main() {
       // Complete now: back on the app, still on the profile tab picked earlier.
       expect(find.text('Make it yours'), findsNothing);
       expect(find.text('Jamshid Tashkentov'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+      await tester.pumpAndSettle();
       expect(find.text('Sign out'), findsOneWidget);
     },
   );
@@ -164,7 +169,7 @@ void main() {
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.shopping_bag_rounded).first);
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
@@ -172,8 +177,7 @@ void main() {
     // No name yet: stopped on the device, nothing is sent.
     await tester.drag(find.byType(ListView).first, const Offset(0, -600));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
-    await tester.pumpAndSettle();
+    await swipeToOrder(tester);
     expect(find.text('Your name needs 2 to 80 characters.'), findsOneWidget);
     expect(api.requests, isNot(contains('POST /orders')));
 
@@ -187,8 +191,7 @@ void main() {
     );
     await tester.drag(find.byType(ListView).first, const Offset(0, -600));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
-    await tester.pumpAndSettle();
+    await swipeToOrder(tester);
 
     expect(api.orderBody, {'name': 'Jamshid', 'phone': '+998 90 555 00 11'});
     expect(find.text('ORDER PLACED'), findsOneWidget);
@@ -238,7 +241,7 @@ void main() {
     // Scroll the drink list clear of the floating nav before tapping.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.shopping_bag_rounded).first);
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pumpAndSettle();
 
     expect(api.cartLines, {'flat-white': 1});
@@ -252,11 +255,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your order'), findsOneWidget);
     expect(find.text('Prepared at Old Town'), findsOneWidget);
-    expect(find.text("Place order · 25\u00A0000\u00A0so'm"), findsOneWidget);
+    expect(placeOrderSwipe, findsOneWidget);
 
     // Checkout: the ticket opens on its tracking screen.
-    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
-    await tester.pumpAndSettle();
+    await swipeToOrder(tester);
     expect(api.requests, contains('POST /orders'));
     // A customer sends nothing extra and is not asked to sign up.
     expect(api.orderBody, isEmpty);

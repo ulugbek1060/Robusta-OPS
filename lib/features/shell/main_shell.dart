@@ -160,6 +160,8 @@ class _FloatingNav extends ConsumerWidget {
           builder: (context, box) {
             final w = box.maxWidth / _tabs.length;
             return Stack(
+              // The pill's glow reaches past the bar; let it.
+              clipBehavior: Clip.none,
               children: [
                 // The green pill glides under whichever tab is selected.
                 AnimatedPositioned(

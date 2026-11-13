@@ -191,6 +191,11 @@ class S {
     AppLang.uz => '$n ta',
     AppLang.ru => '$n ${_ruPlural(n, 'позиция', 'позиции', 'позиций')}',
   };
+  String orderCount(int n) => switch (lang) {
+    AppLang.en => '$n ${n == 1 ? 'order' : 'orders'}',
+    AppLang.uz => '$n ta buyurtma',
+    AppLang.ru => '$n ${_ruPlural(n, 'заказ', 'заказа', 'заказов')}',
+  };
   String get filtersSoon =>
       _t('Filters coming soon', 'Filtrlar tez orada', 'Фильтры скоро появятся');
 
@@ -255,6 +260,46 @@ class S {
     'На овсяном молоке, пожалуйста',
   );
   String get items => _t('Items', 'Mahsulotlar', 'Позиций');
+  String get placeOrderShort =>
+      _t('Place order', 'Buyurtma berish', 'Оформить заказ');
+  String get addMore => _t('Add more', "Yana qo'shish", 'Добавить ещё');
+  String get noteChip =>
+      _t('Note for barista', 'Baristaga izoh', 'Комментарий баристе');
+  String get done => _t('Done', 'Tayyor', 'Готово');
+  String get clearCartTitle =>
+      _t('Clear the cart?', 'Savat tozalansinmi?', 'Очистить корзину?');
+  String get clearCartBody => _t(
+    'Every drink in it will be removed.',
+    "Undagi barcha ichimliklar o'chiriladi.",
+    'Все напитки из неё будут удалены.',
+  );
+  String get clear => _t('Clear', 'Tozalash', 'Очистить');
+
+  /// "By swiping you accept the [Terms] and [Privacy policy].", in pieces so
+  /// the two names can be links: (before, terms, between, privacy, after).
+  (String, String, String, String, String) get swipeTerms => switch (lang) {
+    AppLang.en => (
+      'By swiping you accept the ',
+      'Terms',
+      ' and ',
+      'Privacy policy',
+      '.',
+    ),
+    AppLang.uz => (
+      'Surib, siz ',
+      'Shartlar',
+      ' va ',
+      'Maxfiylik siyosati',
+      'ni qabul qilasiz.',
+    ),
+    AppLang.ru => (
+      'Проводя, вы принимаете ',
+      'Условия',
+      ' и ',
+      'Политику конфиденциальности',
+      '.',
+    ),
+  };
   String placeOrder(String price) => _t(
     'Place order · $price',
     'Buyurtma berish · $price',
@@ -484,6 +529,71 @@ class S {
   );
   String get yourDetails =>
       _t('Your details', "Ma'lumotlaringiz", 'Ваши данные');
+  // ---- Profile settings and sheets -----------------------------------------
+
+  String get notifications =>
+      _t('Notifications', 'Bildirishnomalar', 'Уведомления');
+  String get whenCoffeeReady => _t(
+    'When your coffee is ready',
+    "Qahva tayyor bo'lganda",
+    'Когда кофе готов',
+  );
+  String get paymentMethod =>
+      _t('Payment method', "To'lov usuli", 'Способ оплаты');
+  String get paymentSystem =>
+      _t('Payment systems', "To'lov tizimi", 'Платёжные системы');
+  String get paymentMethods =>
+      _t('Payment methods', "To'lov usullari", 'Способы оплаты');
+  String get paymentHint => _t(
+    'Pick your default — the cart chooses it for you',
+    "Asosiy usulni belgilang — savatda u o'zi tanlanadi",
+    'Выберите основной способ — в корзине он выберется сам',
+  );
+  String get viaPaymentSystems => _t(
+    'Via payment systems',
+    "To'lov tizimlari orqali",
+    'Через платёжные системы',
+  );
+  String get paymentSystemsBody => _t(
+    'Default · Click, Payme, Uzum, Paynet and more',
+    'Asosiy · Click, Payme, Uzum, Paynet va boshqalar',
+    'Основной · Click, Payme, Uzum, Paynet и другие',
+  );
+  String get addNewCard =>
+      _t('Add a new card', "Yangi karta qo'shish", 'Добавить новую карту');
+  String get cardsSoon => _t(
+    'Saving cards is coming soon.',
+    "Karta saqlash tez orada qo'shiladi.",
+    'Сохранение карт скоро появится.',
+  );
+  String get help => _t('Help', 'Yordam', 'Помощь');
+  String get helpSubtitle => _t(
+    'Questions, problems, contact',
+    'Savollar, muammolar, aloqa',
+    'Вопросы, проблемы, связь',
+  );
+  String get faq => _t('FAQ', 'Savol-javoblar', 'Вопросы и ответы');
+  String get appProblem => _t(
+    "Something's wrong in the app",
+    'Ilovada muammo bor',
+    'Проблема в приложении',
+  );
+  String get reportProblem => _t(
+    'Report a problem',
+    'Muammo haqida xabar berish',
+    'Сообщить о проблеме',
+  );
+  String get terms => _t('Terms', 'Shartlar', 'Условия');
+  String get privacyPolicy =>
+      _t('Privacy policy', 'Maxfiylik siyosati', 'Политика конфиденциальности');
+  String get notAvailableYet =>
+      _t('Not available yet.', 'Hozircha mavjud emas.', 'Пока недоступно.');
+  String get couldNotOpen => _t(
+    "Couldn't open it on this phone.",
+    "Bu telefonda ochib bo'lmadi.",
+    'Не удалось открыть на этом телефоне.',
+  );
+
   String get orderReadyAlerts => _t(
     'Order ready alerts',
     'Buyurtma bildirishnomalari',

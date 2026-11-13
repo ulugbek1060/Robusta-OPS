@@ -38,6 +38,9 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.person_outline_rounded));
     await tester.pumpAndSettle();
+    // The settings sit low on Profile: scroll them clear of the nav bar.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Language'));
     await tester.pumpAndSettle();
     api.requests.clear();
@@ -93,7 +96,7 @@ void main() {
 
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.shopping_bag_rounded).first);
+      await tester.tap(find.byIcon(Icons.add_rounded).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text(s.viewCart));
       await tester.pumpAndSettle();
@@ -105,10 +108,7 @@ void main() {
       );
       await tester.drag(find.byType(ListView).first, const Offset(0, -600));
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.text(s.placeOrder(money(25000, AppLang.parse(lang)!))),
-      );
-      await tester.pumpAndSettle();
+      await swipeToOrder(tester);
       expect(find.text(s.kickerPlaced), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());

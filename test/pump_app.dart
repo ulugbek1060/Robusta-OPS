@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:robustamobile/app.dart';
 import 'package:robustamobile/core/api/token_storage.dart';
+import 'package:robustamobile/features/cart/cart_screen.dart';
 import 'package:robustamobile/state/app_state.dart';
 import 'package:robustamobile/state/language_state.dart';
 import 'package:robustamobile/state/providers.dart';
@@ -50,3 +51,12 @@ Future<void> pumpApp(
   );
   await tester.pumpAndSettle();
 }
+
+/// Places the order on the cart tab: swipes the knob all the way across.
+Future<void> swipeToOrder(WidgetTester tester) async {
+  await tester.drag(find.byKey(placeOrderKnobKey), const Offset(600, 0));
+  await tester.pumpAndSettle();
+}
+
+/// The swipe that places the order.
+Finder get placeOrderSwipe => find.byKey(placeOrderKnobKey);

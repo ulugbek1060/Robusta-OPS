@@ -30,12 +30,11 @@ void main() {
     }
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.shopping_bag_rounded).first);
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("Place order · 25\u00A0000\u00A0so'm"));
-    await tester.pumpAndSettle();
+    await swipeToOrder(tester);
   }
 
   /// Leaves the order screen so its 12 s poll stops before the test ends.
@@ -369,7 +368,10 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.person_outline_rounded));
     await tester.pumpAndSettle();
-    expect(find.text('Order ready alerts'), findsOneWidget);
+    // The settings sit low on Profile: scroll them clear of the nav bar.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
 
     await tester.tap(find.byType(Switch));

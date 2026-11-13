@@ -178,12 +178,17 @@ class CoffeeThumb extends StatelessWidget {
     this.category,
     this.size,
     this.radius = 18,
+    this.fit = BoxFit.contain,
   });
 
   final String? imageUrl;
   final MenuCategory? category;
   final double? size;
   final double radius;
+
+  /// `contain` for the menu's square cut-outs; `cover` fills a tile edge to
+  /// edge, which also suits ordinary photos.
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -216,7 +221,7 @@ class CoffeeThumb extends StatelessWidget {
             // the whole drink is shown; `cover` would crop it to the box.
             : Image.network(
                 url,
-                fit: BoxFit.contain,
+                fit: fit,
                 errorBuilder: (_, _, _) => fallback,
                 loadingBuilder: (_, child, p) => p == null ? child : fallback,
               ),

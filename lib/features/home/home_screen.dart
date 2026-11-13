@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -148,10 +146,12 @@ class HomeScreen extends ConsumerWidget {
         child: FadeSlideIn(
           delay: Motion.stagger(2),
           child: SizedBox(
-            height: 52,
+            // Tall enough, and unclipped, for the selected chip's shadow.
+            height: 64,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              clipBehavior: Clip.none,
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
               children: [
                 _CategoryChip(
                   label: context.s.all,
@@ -181,7 +181,7 @@ class HomeScreen extends ConsumerWidget {
           child: FadeSlideIn(
             delay: Motion.stagger(4),
             offset: const Offset(40, 0),
-            child: _HeroPager(items: items.take(6).toList()),
+            child: _PicksRow(items: items.take(6).toList()),
           ),
         ),
       ],
@@ -210,7 +210,7 @@ class HomeScreen extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             // Keyed by category so switching it replays the cards' entrance.
-            child: _DrinkBento(key: ValueKey(category), items: filtered),
+            child: _DrinkGrid(key: ValueKey(category), items: filtered),
           ),
         ),
       const SliverToBoxAdapter(child: SizedBox(height: kNavClearance)),
@@ -735,362 +735,284 @@ class _GlassIconButton extends StatelessWidget {
   );
 }
 
-/// The frosted price + add-to-cart bar along a card's bottom edge.
-class _PriceAddBar extends StatelessWidget {
-  const _PriceAddBar({
-    required this.price,
-    required this.onAdd,
-    this.compact = false,
+/// A drink card as in docs/ui/home_page.jpg: a rounded photo tile with the
+/// favourite heart in its corner and a round green "+" overlapping its foot,
+/// then the name, a subtitle, the prep time and the price underneath.
+class _ItemCard extends ConsumerWidget {
+  const _ItemCard({
+    required this.item,
+    required this.width,
+    required this.heroPrefix,
+    this.imageHeight,
   });
 
-  final String price;
-  final VoidCallback onAdd;
-  final bool compact;
+  final MenuItem item;
+  final double width;
+
+  /// The photo tile's height; square ([width]) when not given.
+  final double? imageHeight;
+
+  /// Keeps hero tags unique when the same drink is in two sections.
+  final String heroPrefix;
+
+  /// Height of everything below the photo tile.
+  static const infoHeight = 112.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isFav = ref.watch(
+      favoritesProvider.select((s) => s.contains(item.id)),
+    );
+    final tag = '$heroPrefix-${item.id}';
+    final subtitle = menuSubtitle(item, context.lang);
+
+    return Pressable(
+      onTap: () => openItem(context, item, heroTag: tag, tint: AppColors.card),
+      child: SizedBox(
+        width: width,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: width,
+              height: imageHeight ?? width,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      child: Hero(
+                        tag: tag,
+                        child: CoffeeThumb(
+                          imageUrl: item.imageUrl,
+                          category: item.category,
+                          radius: 28,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: _GlassIconButton(
+                      icon: isFav
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: isFav ? AppColors.terracotta : AppColors.ink,
+                      size: 40,
+                      iconSize: 20,
+                      onTap: () =>
+                          ref.read(favoritesProvider.notifier).toggle(item.id),
+                    ),
+                  ),
+                  Positioned(
+                    right: 10,
+                    bottom: 10,
+                    child: _AddButton(
+                      onTap: () => quickAdd(context, ref, item),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: infoHeight,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: sans(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: sans(fontSize: 14, color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 4),
+                    _MetaRow(item: item),
+                    const Spacer(),
+                    Text(
+                      money(item.price, context.lang),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: sans(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "⚡ 5 min · Coffee": what the menu knows about the drink. (The mockup's
+/// walking distance has no data behind it.)
+class _MetaRow extends StatelessWidget {
+  const _MetaRow({required this.item});
+
+  final MenuItem item;
+
+  static const _amber = Color(0xFFB7791F);
 
   @override
   Widget build(BuildContext context) {
-    final addSize = compact ? 36.0 : 52.0;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(compact ? 12 : 18, 5, 5, 5),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.75),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  price,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: compact ? 13.5 : 16,
-                    color: AppColors.ink,
-                  ),
-                ),
+    final prep = item.prepMinutes;
+    final category = item.category?.labelIn(context.lang);
+    final muted = sans(fontSize: 14, color: AppColors.muted);
+    // One line of text, so a long category or language trims with "…"
+    // instead of overflowing the card.
+    return SizedBox(
+      height: 20,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            if (prep != null) ...[
+              const WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Icon(Icons.bolt_rounded, size: 17, color: _amber),
               ),
-              Material(
-                color: AppColors.green,
-                shape: const CircleBorder(),
-                elevation: 3,
-                shadowColor: AppColors.green.withValues(alpha: 0.5),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onAdd,
-                  child: SizedBox(
-                    width: addSize,
-                    height: addSize,
-                    child: Icon(
-                      Icons.shopping_bag_rounded,
-                      color: Colors.white,
-                      size: compact ? 16 : 22,
-                    ),
-                  ),
+              TextSpan(
+                text: context.s.minutes(prep),
+                style: sans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: _amber,
                 ),
               ),
             ],
-          ),
+            if (prep != null && category != null)
+              TextSpan(text: ' · ', style: muted),
+            if (category != null) TextSpan(text: category, style: muted),
+          ],
         ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
 }
 
-/// The "Top picks" section: one full-width card per page, swiped rather than
-/// scrolled, with dot indicators below like the design's onboarding pager.
-class _HeroPager extends StatefulWidget {
-  const _HeroPager({required this.items});
+/// The round green "+" that adds one drink straight to the cart.
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.onTap});
 
-  final List<MenuItem> items;
-
-  @override
-  State<_HeroPager> createState() => _HeroPagerState();
-}
-
-class _HeroPagerState extends State<_HeroPager> {
-  final _controller = PageController(viewportFraction: 0.86);
-  int _page = 0;
+  final VoidCallback onTap;
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  /// Distance of page [i] from whatever the controller is currently
-  /// settled or dragged to — 0 when centred, growing as it slides off.
-  double _distance(int i) {
-    if (!_controller.hasClients || !_controller.position.hasContentDimensions) {
-      return (i - _page).toDouble();
-    }
-    return (i - (_controller.page ?? _page.toDouble()));
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      SizedBox(
-        height: 372,
-        child: PageView.builder(
-          controller: _controller,
-          itemCount: widget.items.length,
-          onPageChanged: (i) => setState(() => _page = i),
-          itemBuilder: (_, i) => AnimatedBuilder(
-            animation: _controller,
-            builder: (context, child) {
-              final d = _distance(i).abs().clamp(0.0, 1.0);
-              final scale = 1 - (d * 0.22);
-              return Transform.scale(
-                scale: scale,
-                child: Opacity(opacity: 1 - (d * 0.55), child: child),
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: _HeroCard(item: widget.items[i]),
-            ),
-          ),
+  Widget build(BuildContext context) => Pressable(
+    scale: 0.88,
+    child: Material(
+      color: AppColors.green,
+      shape: const CircleBorder(),
+      elevation: 4,
+      shadowColor: AppColors.green.withValues(alpha: 0.5),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: const SizedBox(
+          width: 52,
+          height: 52,
+          child: Icon(Icons.add_rounded, color: Colors.white, size: 30),
         ),
       ),
-      if (widget.items.length > 1) ...[
-        const SizedBox(height: 14),
-        _PageDots(count: widget.items.length, index: _page),
-      ],
-    ],
+    ),
   );
 }
 
-class _PageDots extends StatelessWidget {
-  const _PageDots({required this.count, required this.index});
-
-  final int count;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      for (var i = 0; i < count; i++)
-        AnimatedContainer(
-          duration: Motion.medium,
-          curve: Motion.curve,
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: i == index ? 22 : 8,
-          height: 8,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: i == index ? AppColors.green : AppColors.line,
-          ),
-        ),
-    ],
-  );
-}
-
-/// A full-width drink card, one per page of the "Top picks" pager.
-class _HeroCard extends ConsumerWidget {
-  const _HeroCard({required this.item});
-
-  final MenuItem item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isFav = ref.watch(
-      favoritesProvider.select((s) => s.contains(item.id)),
-    );
-    final tint = AppColors.cardTints[item.id.hashCode % 4];
-
-    return Pressable(
-      scale: 0.97,
-      onTap: () =>
-          openItem(context, item, heroTag: 'pick-${item.id}', tint: tint),
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: tint,
-          borderRadius: BorderRadius.circular(32),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            // Square like the photos, and inside the card so nothing is cut off.
-            // Below the two-line name, which runs the card's full width.
-            Positioned(
-              right: 12,
-              bottom: 76,
-              width: 256,
-              height: 256,
-              child: Hero(
-                tag: 'pick-${item.id}',
-                child: CoffeeThumb(
-                  imageUrl: item.imageUrl,
-                  category: item.category,
-                ),
-              ),
-            ),
-            Positioned(
-              top: 30,
-              left: 24,
-              // Clear of the heart only.
-              right: 76,
-              child: Text(
-                item.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: display(28, height: 1.05),
-              ),
-            ),
-            Positioned(
-              top: 24,
-              right: 18,
-              child: _GlassIconButton(
-                icon: isFav
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                color: isFav ? AppColors.terracotta : AppColors.ink,
-                size: 44,
-                iconSize: 20,
-                onTap: () =>
-                    ref.read(favoritesProvider.notifier).toggle(item.id),
-              ),
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: _PriceAddBar(
-                price: money(item.price, context.lang),
-                onAdd: () => quickAdd(context, ref, item),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A smaller card inside the two-column bento grid below the carousel.
-class _GridCard extends ConsumerWidget {
-  const _GridCard({required this.item, required this.height, this.tint});
-
-  final MenuItem item;
-  final double height;
-  final Color? tint;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isFav = ref.watch(
-      favoritesProvider.select((s) => s.contains(item.id)),
-    );
-
-    return Pressable(
-      onTap: () => openItem(
-        context,
-        item,
-        heroTag: 'grid-${item.id}',
-        tint: tint ?? AppColors.cardTints[item.id.hashCode % 4],
-      ),
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: tint ?? AppColors.cardTints[item.id.hashCode % 4],
-          borderRadius: BorderRadius.circular(26),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            Positioned(
-              right: 6,
-              bottom: 50,
-              width: 140,
-              height: 140,
-              child: Hero(
-                tag: 'grid-${item.id}',
-                child: CoffeeThumb(
-                  imageUrl: item.imageUrl,
-                  category: item.category,
-                ),
-              ),
-            ),
-            Positioned(
-              top: 16,
-              left: 16,
-              // Clear of the heart only.
-              right: 50,
-              child: Text(
-                item.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: display(17, height: 1.1),
-              ),
-            ),
-            Positioned(
-              top: 12,
-              right: 10,
-              child: _GlassIconButton(
-                icon: isFav
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                color: isFav ? AppColors.terracotta : AppColors.ink,
-                onTap: () =>
-                    ref.read(favoritesProvider.notifier).toggle(item.id),
-              ),
-            ),
-            Positioned(
-              left: 10,
-              right: 10,
-              bottom: 10,
-              child: _PriceAddBar(
-                price: money(item.price, context.lang),
-                onAdd: () => quickAdd(context, ref, item),
-                compact: true,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Two hand-built columns rather than a grid — like the source design, so
-/// neighbouring cards can carry different heights and read as a bento box.
-class _DrinkBento extends StatelessWidget {
-  const _DrinkBento({super.key, required this.items});
+/// The "Top picks" row: cards side by side, scrolled sideways.
+class _PicksRow extends StatelessWidget {
+  const _PicksRow({required this.items});
 
   final List<MenuItem> items;
 
-  static const _heights = [246.0, 224.0, 256.0, 232.0];
+  static const _cardWidth = 176.0;
 
   @override
-  Widget build(BuildContext context) {
-    final left = <Widget>[];
-    final right = <Widget>[];
-    for (var i = 0; i < items.length; i++) {
-      final card = FadeSlideIn(
+  Widget build(BuildContext context) => SizedBox(
+    height: _cardWidth + _ItemCard.infoHeight,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 14),
+      itemBuilder: (_, i) => FadeSlideIn(
         delay: Motion.stagger(i),
-        offset: const Offset(0, 36),
-        child: _GridCard(
-          item: items[i],
-          height: _heights[i % _heights.length],
-          tint: AppColors.cardTints[i % AppColors.cardTints.length],
-        ),
+        offset: const Offset(30, 0),
+        child: _ItemCard(item: items[i], width: _cardWidth, heroPrefix: 'pick'),
+      ),
+    ),
+  );
+}
+
+/// Every drink in the filter as a staggered (masonry) grid: two columns of
+/// cards whose photos differ in height, each new card going into whichever
+/// column is shorter so both end level.
+class _DrinkGrid extends StatelessWidget {
+  const _DrinkGrid({super.key, required this.items});
+
+  final List<MenuItem> items;
+
+  static const _gap = 14.0;
+
+  /// Photo height as a share of the card width, cycled by position.
+  static const _ratios = [1.0, 1.32, 1.18, 0.92, 1.24, 1.06];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final w = (box.maxWidth - _gap) / 2;
+      final columns = [<Widget>[], <Widget>[]];
+      final heights = [0.0, 0.0];
+      for (var i = 0; i < items.length; i++) {
+        final imageHeight = w * _ratios[i % _ratios.length];
+        final c = heights[0] <= heights[1] ? 0 : 1;
+        if (columns[c].isNotEmpty) columns[c].add(const SizedBox(height: 8));
+        columns[c].add(
+          FadeSlideIn(
+            delay: Motion.stagger(i),
+            offset: const Offset(0, 36),
+            child: _ItemCard(
+              item: items[i],
+              width: w,
+              imageHeight: imageHeight,
+              heroPrefix: 'grid',
+            ),
+          ),
+        );
+        heights[c] += imageHeight + _ItemCard.infoHeight + 8;
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Column(children: columns[0])),
+          const SizedBox(width: _gap),
+          Expanded(child: Column(children: columns[1])),
+        ],
       );
-      final column = i.isEven ? left : right;
-      if (column.isNotEmpty) column.add(const SizedBox(height: 14));
-      column.add(card);
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: Column(children: left)),
-        const SizedBox(width: 14),
-        Expanded(child: Column(children: right)),
-      ],
-    );
-  }
+    },
+  );
 }
