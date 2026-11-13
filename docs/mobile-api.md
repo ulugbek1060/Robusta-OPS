@@ -258,6 +258,9 @@ Add `all=true` to get everything in one response.
 ### `GET /menu/:id`
 One item, same shape. `404` if it does not exist or is not orderable.
 
+> **Planned:** drink sizes, option groups (sugar, milk, extras), per-drink notes and "usual" orders —
+> see [`mobile-item-options.md`](mobile-item-options.md). Not built on the backend yet.
+
 ## 4. Cart and orders
 
 ### The cart

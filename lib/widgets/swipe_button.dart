@@ -203,7 +203,7 @@ class _SwipeButtonState extends State<SwipeButton>
                                     ),
                                   )
                                 : const Icon(
-                                    IconlyLight.arrow_right,
+                                    AppIcons.next,
                                     key: ValueKey('arrow'),
                                     color: AppColors.green,
                                     size: AppIcon.xl,
@@ -254,7 +254,7 @@ class _ChevronsState extends State<_Chevrons>
         return Opacity(
           opacity: 0.35 + 0.65 * (1 - (v - 0.5).abs() * 2),
           child: const Icon(
-            IconlyLight.arrow_right_2,
+            AppIcons.forward,
             color: Colors.white,
             size: AppIcon.md,
           ),

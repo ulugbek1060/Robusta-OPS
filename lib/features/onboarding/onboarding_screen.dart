@@ -317,10 +317,7 @@ class _NextButton extends StatelessWidget {
               turns: last ? -0.125 : 0,
               duration: Motion.medium,
               curve: Curves.easeOutBack,
-              child: const Icon(
-                IconlyLight.arrow_right,
-                color: AppColors.green,
-              ),
+              child: const Icon(AppIcons.next, color: AppColors.green),
             ),
           ),
         ],

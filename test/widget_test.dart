@@ -55,7 +55,7 @@ void main() {
         prefs: {'onboarded': true},
       );
 
-      await tester.tap(find.byIcon(IconlyLight.profile));
+      await tester.tap(find.byIcon(AppIcons.profile));
       await tester.pumpAndSettle();
       expect(find.text('Guest'), findsOneWidget);
       expect(find.text('Sign out'), findsNothing);
@@ -86,7 +86,7 @@ void main() {
         prefs: {'onboarded': true},
       );
 
-      await tester.tap(find.byIcon(IconlyLight.profile));
+      await tester.tap(find.byIcon(AppIcons.profile));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sign up or sign in'));
       await tester.pumpAndSettle();
@@ -124,7 +124,7 @@ void main() {
         prefs: {'onboarded': true},
       );
 
-      await tester.tap(find.byIcon(IconlyLight.profile));
+      await tester.tap(find.byIcon(AppIcons.profile));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sign up or sign in'));
       await tester.pumpAndSettle();
@@ -150,7 +150,7 @@ void main() {
       expect(api.requests, isNot(contains('PUT /me/profile')));
 
       // Pick a date: the picker opens on a valid past date, so OK alone confirms it.
-      await tester.tap(find.byIcon(IconlyLight.calendar));
+      await tester.tap(find.byIcon(AppIcons.calendar));
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
@@ -177,7 +177,7 @@ void main() {
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.tap(find.byIcon(AppIcons.add).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
@@ -249,7 +249,7 @@ void main() {
     // Scroll the drink list clear of the floating nav before tapping.
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.tap(find.byIcon(AppIcons.add).first);
     await tester.pumpAndSettle();
 
     expect(api.cartLines, {'flat-white': 1});
@@ -294,11 +294,11 @@ void main() {
     expect(find.text('Ready for pickup'), findsOneWidget);
 
     // Back on home, the in-flight ticket is one tap away.
-    await tester.tap(find.byIcon(IconlyLight.arrow_left));
+    await tester.tap(find.byIcon(AppIcons.backArrow));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cart').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(IconlyLight.home));
+    await tester.tap(find.byIcon(AppIcons.home));
     await tester.pumpAndSettle();
     // Scroll back to the top: the branch card collapsed when the cart emptied on checkout,
     // which shortened the page and left the earlier scroll position past its new end.

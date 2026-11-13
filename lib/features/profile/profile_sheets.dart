@@ -139,7 +139,7 @@ class _PaymentSheet extends ConsumerWidget {
                 vertical: AppSpace.xl,
               ),
             ),
-            icon: const Icon(Icons.add_rounded, size: AppIcon.lg),
+            icon: const Icon(AppIcons.add, size: AppIcon.lg),
             label: Text(
               context.s.addNewCard,
               style: sans(
@@ -198,7 +198,7 @@ class _PaymentOption extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
-              IconlyLight.wallet,
+              AppIcons.payment,
               color: Colors.white,
               size: AppIcon.md,
             ),
@@ -245,17 +245,17 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
       SettingsGroup(
         children: [
           SettingsRow(
-            icon: IconlyLight.info_circle,
+            icon: AppIcons.faq,
             title: ctx.s.faq,
             onTap: () => _open(ctx, SupportInfo.faqUrl),
           ),
           SettingsRow(
-            icon: IconlyLight.setting,
+            icon: AppIcons.appProblem,
             title: ctx.s.appProblem,
             onTap: () => _open(ctx, SupportInfo.appProblemUrl),
           ),
           SettingsRow(
-            icon: IconlyLight.message,
+            icon: AppIcons.mail,
             title: ctx.s.reportProblem,
             subtitle: SupportInfo.email,
             onTap: () => _open(
@@ -269,12 +269,12 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
       SettingsGroup(
         children: [
           SettingsRow(
-            icon: IconlyLight.document,
+            icon: AppIcons.terms,
             title: ctx.s.terms,
             onTap: () => _open(ctx, SupportInfo.termsUrl),
           ),
           SettingsRow(
-            icon: IconlyLight.lock,
+            icon: AppIcons.privacy,
             title: ctx.s.privacyPolicy,
             onTap: () => _open(ctx, SupportInfo.privacyUrl),
           ),

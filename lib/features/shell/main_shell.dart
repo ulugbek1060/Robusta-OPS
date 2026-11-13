@@ -116,10 +116,10 @@ class _FloatingNav extends ConsumerWidget {
   const _FloatingNav();
 
   static const _tabs = [
-    (IconlyBold.home, IconlyLight.home),
-    (IconlyBold.bag, IconlyLight.bag),
-    (IconlyBold.heart, IconlyLight.heart),
-    (IconlyBold.profile, IconlyLight.profile),
+    (AppIcons.homeActive, AppIcons.home),
+    (AppIcons.cartActive, AppIcons.cart),
+    (AppIcons.savedActive, AppIcons.saved),
+    (AppIcons.profileActive, AppIcons.profile),
   ];
 
   @override
@@ -251,7 +251,7 @@ class _NavItem extends StatelessWidget {
                         child: Icon(
                           icon,
                           key: ValueKey(icon),
-                          size: AppIcon.md,
+                          size: AppIcon.lg,
                           color: color,
                         ),
                       ),

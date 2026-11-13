@@ -22,6 +22,9 @@ import '../orders/order_detail_screen.dart';
 import '../profile/profile_sheets.dart';
 import '../shell/main_shell.dart';
 import '../../core/app_icons.dart';
+import '../../data/models/line_choice.dart';
+import '../../data/models/menu.dart';
+import '../../state/choices_state.dart';
 
 /// Lets tests find the place-order knob to swipe.
 const placeOrderKnobKey = ValueKey('place-order-knob');
@@ -103,6 +106,34 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     }
   }
 
+  /// The order's note: each drink's choices (until the server keeps them per
+  /// line, docs/mobile-item-options.md), then the note typed for the barista.
+  String _orderNote() {
+    final s = context.s;
+    final menu = ref.read(menuProvider).value ?? const <MenuItem>[];
+    final choices = ref.read(lineChoicesProvider);
+    final parts = <String>[
+      for (final l in ref.read(cartProvider).value?.lines ?? const <CartLine>[])
+        if (!l.serverHasChoices)
+          ?_choiceLine(l, menu, choices[l.menuItemId], s),
+      if (_note.text.trim().isNotEmpty) _note.text.trim(),
+    ];
+    final note = parts.join('\n');
+    return note.length > 300 ? note.substring(0, 300) : note;
+  }
+
+  static String? _choiceLine(
+    CartLine line,
+    List<MenuItem> menu,
+    LineChoice? choice,
+    S s,
+  ) {
+    final item = menu.where((m) => m.id == line.menuItemId).firstOrNull;
+    if (choice == null || item == null) return null;
+    final summary = choiceSummary(item, choice, s);
+    return summary.isEmpty ? null : '${line.name}: $summary';
+  }
+
   Future<void> _place() async {
     // A guest names the pickup (2 to 80 characters); a signed-in customer's profile does it.
     final guest = ref.read(sessionProvider).isGuest;
@@ -129,7 +160,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       final order = await ref
           .read(cartProvider.notifier)
           .placeOrder(
-            note: _note.text,
+            note: _orderNote(),
             name: guest ? name : null,
             phone: guest ? _phone.text : null,
           );
@@ -348,7 +379,7 @@ class _CartHeader extends ConsumerWidget {
     child: Row(
       children: [
         _CircleButton(
-          icon: IconlyLight.arrow_left_2,
+          icon: AppIcons.back,
           background: AppColors.card,
           color: AppColors.ink,
           onTap: () => ref.read(tabIndexProvider.notifier).go(0),
@@ -374,7 +405,7 @@ class _CartHeader extends ConsumerWidget {
           duration: Motion.medium,
           curve: Curves.easeOutBack,
           child: _CircleButton(
-            icon: IconlyLight.delete,
+            icon: AppIcons.delete,
             background: AppColors.terracotta.withValues(alpha: 0.12),
             color: AppColors.terracotta,
             onTap: onClear ?? () {},
@@ -424,8 +455,31 @@ class _OrderCard extends ConsumerWidget {
   final Cart cart;
   final Future<void> Function(String id, int qty) onQty;
 
+  /// "M · Sugar: Less · "No ice"" under a drink: from the server once it
+  /// keeps choices, from the device until then.
+  static String _detail(
+    CartLine line,
+    List<MenuItem> menu,
+    Map<String, LineChoice> choices,
+    S s,
+  ) {
+    if (line.serverHasChoices) {
+      return [
+        ?line.sizeLabel,
+        ...line.optionNames,
+        if (line.note.isNotEmpty) '"${line.note}"',
+      ].join(' · ');
+    }
+    final item = menu.where((m) => m.id == line.menuItemId).firstOrNull;
+    final choice = choices[line.menuItemId];
+    if (item == null || choice == null) return '';
+    return choiceSummary(item, choice, s);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final menu = ref.watch(menuProvider).value ?? const <MenuItem>[];
+    final choices = ref.watch(lineChoicesProvider);
     final branch = cart.branch;
     final closed = branch != null && !branch.isOpen;
     final s = context.s;
@@ -449,7 +503,7 @@ class _OrderCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: const Icon(
-                IconlyBold.location,
+                AppIcons.branchActive,
                 color: Colors.white,
                 size: AppIcon.xl,
               ),
@@ -475,7 +529,7 @@ class _OrderCard extends ConsumerWidget {
                   Row(
                     children: [
                       Icon(
-                        closed ? IconlyLight.time_circle : IconlyLight.location,
+                        closed ? AppIcons.prepTime : AppIcons.location,
                         size: AppIcon.xs,
                         color: closed ? AppColors.terracotta : AppColors.muted,
                       ),
@@ -505,7 +559,7 @@ class _OrderCard extends ConsumerWidget {
               ),
             ),
             const Icon(
-              IconlyLight.arrow_right_2,
+              AppIcons.forward,
               color: AppColors.muted,
               size: AppIcon.lg,
             ),
@@ -531,7 +585,11 @@ class _OrderCard extends ConsumerWidget {
                 key: ValueKey(l.menuItemId),
                 delay: Motion.stagger(i + 1),
                 offset: const Offset(0, 14),
-                child: _LineRow(line: l, onQty: (q) => onQty(l.menuItemId, q)),
+                child: _LineRow(
+                  line: l,
+                  detail: _detail(l, menu, choices, context.s),
+                  onQty: (q) => onQty(l.menuItemId, q),
+                ),
               ),
             ],
             const _Divider(),
@@ -542,7 +600,7 @@ class _OrderCard extends ConsumerWidget {
                 minimumSize: const Size.fromHeight(56),
                 shape: const RoundedRectangleBorder(),
               ),
-              icon: const Icon(Icons.add_rounded, size: AppIcon.lg),
+              icon: const Icon(AppIcons.add, size: AppIcon.lg),
               label: Text(
                 s.addMore,
                 style: sans(
@@ -574,9 +632,12 @@ class _Divider extends StatelessWidget {
 /// One drink: photo, name, line total, and a stepper whose minus turns into
 /// a bin at one.
 class _LineRow extends StatelessWidget {
-  const _LineRow({required this.line, required this.onQty});
+  const _LineRow({required this.line, required this.onQty, this.detail = ''});
 
   final CartLine line;
+
+  /// The drink's choices in words, or empty.
+  final String detail;
   final ValueChanged<int> onQty;
 
   @override
@@ -617,6 +678,13 @@ class _LineRow extends StatelessWidget {
                   color: AppColors.ink,
                 ),
               ),
+              if (detail.isNotEmpty)
+                Text(
+                  detail,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: sans(fontSize: AppFont.body, color: AppColors.green),
+                ),
               const SizedBox(height: AppSpace.hair),
               AnimatedSwitcher(
                 duration: Motion.fast,
@@ -699,7 +767,7 @@ class _LineStepper extends StatelessWidget {
                 transitionBuilder: (c, a) =>
                     ScaleTransition(scale: a, child: c),
                 child: Icon(
-                  bin ? IconlyLight.delete : Icons.remove_rounded,
+                  bin ? AppIcons.delete : AppIcons.remove,
                   key: ValueKey(bin),
                   color: bin ? AppColors.terracotta : AppColors.ink,
                   size: AppIcon.md,
@@ -744,7 +812,7 @@ class _LineStepper extends StatelessWidget {
                 child: const SizedBox(
                   width: 38,
                   height: 38,
-                  child: Icon(Icons.add_rounded, color: Colors.white),
+                  child: Icon(AppIcons.add, color: Colors.white),
                 ),
               ),
             ),
@@ -814,7 +882,7 @@ class _CheckoutPanel extends ConsumerWidget {
               child: Row(
                 children: [
                   _PanelChip(
-                    icon: IconlyLight.location,
+                    icon: AppIcons.payment,
                     label: s.paymentSystem,
                     active: true,
                     onTap: () => showPaymentSheet(context),
@@ -823,7 +891,7 @@ class _CheckoutPanel extends ConsumerWidget {
                   ValueListenableBuilder(
                     valueListenable: note,
                     builder: (_, value, _) => _PanelChip(
-                      icon: IconlyLight.edit,
+                      icon: AppIcons.note,
                       label: s.noteChip,
                       active: value.text.trim().isNotEmpty,
                       onTap: onNote,
@@ -967,7 +1035,7 @@ class _PanelChip extends StatelessWidget {
                 ? const Padding(
                     padding: EdgeInsets.only(left: AppSpace.xs),
                     child: Icon(
-                      Icons.check_rounded,
+                      AppIcons.check,
                       size: AppIcon.sm,
                       color: AppColors.green,
                     ),
@@ -1009,7 +1077,7 @@ class _EmptyCart extends ConsumerWidget {
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                IconlyLight.bag,
+                AppIcons.cart,
                 size: AppIcon.xxl,
                 color: AppColors.green,
               ),
@@ -1054,7 +1122,7 @@ class _RemovedNotice extends StatelessWidget {
     child: Row(
       children: [
         const Icon(
-          IconlyLight.info_circle,
+          AppIcons.info,
           color: AppColors.terracotta,
           size: AppIcon.md,
         ),

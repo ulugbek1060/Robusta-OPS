@@ -93,21 +93,13 @@ class _SnackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, tint, wash) = switch (kind) {
-      SnackKind.success => (
-        IconlyBold.tick_square,
-        AppColors.green,
-        AppColors.sage,
-      ),
+      SnackKind.success => (AppIcons.ready, AppColors.green, AppColors.sage),
       SnackKind.error => (
-        IconlyBold.danger,
+        AppIcons.warning,
         AppColors.terracotta,
         AppColors.terracotta.withValues(alpha: 0.12),
       ),
-      SnackKind.info => (
-        IconlyBold.info_circle,
-        AppColors.forest,
-        AppColors.card,
-      ),
+      SnackKind.info => (AppIcons.info, AppColors.forest, AppColors.card),
     };
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
@@ -423,7 +415,7 @@ class QtyStepper extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          btn(Icons.remove, onMinus),
+          btn(AppIcons.remove, onMinus),
           SizedBox(
             width: compact ? 30 : 38,
             child: AnimatedSwitcher(
@@ -450,7 +442,7 @@ class QtyStepper extends StatelessWidget {
               ),
             ),
           ),
-          btn(Icons.add, onPlus),
+          btn(AppIcons.add, onPlus),
         ],
       ),
     );
@@ -472,7 +464,7 @@ class ErrorRetry extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              IconlyLight.danger,
+              AppIcons.offline,
               size: AppIcon.xxl,
               color: AppColors.muted,
             ),

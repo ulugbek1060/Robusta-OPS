@@ -120,7 +120,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   ),
                 ),
                 const Icon(
-                  IconlyLight.calendar,
+                  AppIcons.calendar,
                   size: AppIcon.sm,
                   color: AppColors.muted,
                 ),

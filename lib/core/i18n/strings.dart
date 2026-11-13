@@ -191,6 +191,11 @@ class S {
     AppLang.uz => '$n ta',
     AppLang.ru => '$n ${_ruPlural(n, 'позиция', 'позиции', 'позиций')}',
   };
+  String savedCount(int n) => switch (lang) {
+    AppLang.en => '$n ${n == 1 ? 'drink' : 'drinks'} saved',
+    AppLang.uz => '$n ta ichimlik saqlangan',
+    AppLang.ru => 'Сохранено: $n',
+  };
   String orderCount(int n) => switch (lang) {
     AppLang.en => '$n ${n == 1 ? 'order' : 'orders'}',
     AppLang.uz => '$n ta buyurtma',
@@ -210,7 +215,7 @@ class S {
   String kcal(int n) => _t('$n kcal', '$n kkal', '$n ккал');
   String minutes(int n) => _t('$n min', '$n daq', '$n мин');
   String get details => _t('DETAILS', "MA'LUMOT", 'ПОДРОБНОСТИ');
-  String get ingredients => _t('INGREDIENTS', 'TARKIBI', 'СОСТАВ');
+  String get ingredientsTitle => _t('Ingredients', 'Tarkibi', 'Состав');
   String addToOrder(String price) => _t(
     'Add to order · $price',
     "Buyurtmaga qo'shish · $price",
@@ -260,6 +265,37 @@ class S {
     'На овсяном молоке, пожалуйста',
   );
   String get items => _t('Items', 'Mahsulotlar', 'Позиций');
+  String get size => _t('Size', 'Hajmi', 'Размер');
+  String ml(int n) => _t('$n ml', '$n ml', '$n мл');
+  String get sweetness => _t('Sweetness', 'Shirinligi', 'Сладость');
+  String get sugar => _t('Sugar', 'Shakar', 'Сахар');
+  String get sugarNone => _t('None', 'Shakarsiz', 'Без сахара');
+  String get sugarLess => _t('Less', 'Kam', 'Меньше');
+  String get sugarRegular => _t('Regular', 'Oddiy', 'Обычно');
+  String get sugarMore => _t('More', "Ko'p", 'Больше');
+  String get options => _t('Options', 'Tanlovlar', 'Опции');
+  String get saveAsUsual => _t(
+    'Save as my "usual"',
+    '«Odatdagidek» qilib saqlash',
+    'Сохранить как «обычный»',
+  );
+  String get saveAsUsualBody => _t(
+    'Order it again in one tap later',
+    'Keyin bir bosishda buyurtma bering',
+    'Потом закажете в одно касание',
+  );
+  String get usualSaved => _t(
+    'Saved as your usual',
+    'Odatdagidek saqlandi',
+    'Сохранено как обычный',
+  );
+  String get drinkNoteHint => _t(
+    'Not too hot, please',
+    'Juda issiq emas, iltimos',
+    'Не очень горячий, пожалуйста',
+  );
+  String get aboutDrink =>
+      _t('About this drink', 'Ichimlik haqida', 'О напитке');
   String get placeOrderShort =>
       _t('Place order', 'Buyurtma berish', 'Оформить заказ');
   String get addMore => _t('Add more', "Yana qo'shish", 'Добавить ещё');

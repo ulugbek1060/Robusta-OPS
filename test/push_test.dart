@@ -24,14 +24,14 @@ void main() {
   Future<void> placeAnOrder(WidgetTester tester) async {
     // Start from the home tab; the nav shows the outlined icon when it is not the
     // one open, which after an earlier checkout is the cart.
-    final home = find.byIcon(IconlyLight.home);
+    final home = find.byIcon(AppIcons.home);
     if (home.evaluate().isNotEmpty) {
       await tester.tap(home);
       await tester.pumpAndSettle();
     }
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.tap(find.byIcon(AppIcons.add).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
@@ -136,7 +136,7 @@ void main() {
     // Once for the guest token the app started with.
     expect(api.requests.where((r) => r == 'PUT /push/token'), hasLength(1));
 
-    await tester.tap(find.byIcon(IconlyLight.profile));
+    await tester.tap(find.byIcon(AppIcons.profile));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign up or sign in'));
     await tester.pumpAndSettle();
@@ -242,7 +242,7 @@ void main() {
       prefs: {'onboarded': true},
     );
 
-    await tester.tap(find.byIcon(IconlyLight.profile));
+    await tester.tap(find.byIcon(AppIcons.profile));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign up or sign in'));
     await tester.pumpAndSettle();
@@ -260,7 +260,7 @@ void main() {
     expect(find.text('Order #1271'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'Jamshid Tashkentov');
-    await tester.tap(find.byIcon(IconlyLight.calendar));
+    await tester.tap(find.byIcon(AppIcons.calendar));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
@@ -345,7 +345,7 @@ void main() {
     expect(prefs.getBool('push_permission_asked'), isTrue);
 
     // Back for a second order: no second prompt.
-    await tester.tap(find.byIcon(IconlyLight.arrow_left));
+    await tester.tap(find.byIcon(AppIcons.backArrow));
     await tester.pumpAndSettle();
     await placeAnOrder(tester);
     expect(find.text('Get notified about your order?'), findsNothing);
@@ -367,7 +367,7 @@ void main() {
     );
     expect(api.pushDevice, isNotNull);
 
-    await tester.tap(find.byIcon(IconlyLight.profile));
+    await tester.tap(find.byIcon(AppIcons.profile));
     await tester.pumpAndSettle();
     // The settings sit low on Profile: scroll them clear of the nav bar.
     await tester.drag(find.byType(ListView).first, const Offset(0, -2000));

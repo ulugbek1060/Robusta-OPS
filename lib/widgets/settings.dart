@@ -113,7 +113,7 @@ class SettingsRow extends StatelessWidget {
                 (onTap == null
                     ? const SizedBox.shrink()
                     : const Icon(
-                        IconlyLight.arrow_right_2,
+                        AppIcons.forward,
                         color: AppColors.muted,
                         size: AppIcon.lg,
                       )),
@@ -163,11 +163,7 @@ class ChoiceMark extends StatelessWidget {
                 ),
               ),
             )
-          : const Icon(
-              Icons.check_rounded,
-              size: AppIcon.sm,
-              color: Colors.white,
-            ),
+          : const Icon(AppIcons.check, size: AppIcon.sm, color: Colors.white),
     ),
   );
 }
@@ -203,7 +199,7 @@ class SheetHeader extends StatelessWidget {
             child: const SizedBox(
               width: 42,
               height: 42,
-              child: Icon(Icons.close_rounded, color: AppColors.ink),
+              child: Icon(AppIcons.close, color: AppColors.ink),
             ),
           ),
         ),

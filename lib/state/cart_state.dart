@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_exception.dart';
 import '../data/models/cart.dart';
+import '../data/models/line_choice.dart';
 import '../data/models/menu.dart';
 import '../data/models/order.dart';
 import 'app_state.dart';
 import 'providers.dart';
 import 'session.dart';
+import 'choices_state.dart';
 
 /// The server-side cart. Every change to its items sends the whole item list (`PUT /cart`) and
 /// shows what comes back, so prices and availability always come from the live menu. The branch
@@ -53,15 +55,25 @@ class CartController extends AsyncNotifier<Cart> {
   }
 
   Future<void> _put(Map<String, int> lines) async {
-    final cart = await ref.read(cartRepositoryProvider).replace(lines: lines);
+    final choices = ref.read(lineChoicesProvider.notifier);
+    choices.retain(lines.keys);
+    final cart = await ref
+        .read(cartRepositoryProvider)
+        .replace(lines: lines, choices: ref.read(lineChoicesProvider));
     state = AsyncData(await _maybeAutoPickBranch(cart));
   }
 
-  Future<void> add(MenuItem item, {int qty = 1}) => _run(() async {
-    final lines = _lines();
-    lines[item.id] = ((lines[item.id] ?? 0) + qty).clamp(1, 99);
-    await _put(lines);
-  });
+  /// Adds [qty] of [item]. A [choice] (size, options, note) replaces the one
+  /// kept for that drink: the current server holds one line per drink.
+  Future<void> add(MenuItem item, {int qty = 1, LineChoice? choice}) =>
+      _run(() async {
+        if (choice != null) {
+          ref.read(lineChoicesProvider.notifier).put(item.id, choice);
+        }
+        final lines = _lines();
+        lines[item.id] = ((lines[item.id] ?? 0) + qty).clamp(1, 99);
+        await _put(lines);
+      });
 
   Future<void> setQty(String menuItemId, int qty) => _run(() async {
     final lines = _lines();
@@ -83,6 +95,7 @@ class CartController extends AsyncNotifier<Cart> {
 
   Future<void> clear() => _run(() async {
     state = AsyncData(await ref.read(cartRepositoryProvider).clear());
+    ref.read(lineChoicesProvider.notifier).clear();
   });
 
   /// Places the order. A guest passes [name] (required) and optionally [phone]; a customer passes neither.
@@ -95,6 +108,7 @@ class CartController extends AsyncNotifier<Cart> {
               .read(ordersRepositoryProvider)
               .place(note: note, name: name, phone: phone);
           state = const AsyncData(Cart());
+          ref.read(lineChoicesProvider.notifier).clear();
           return order;
         } on ApiException catch (e) {
           if (e.cart != null) state = AsyncData(e.cart!);

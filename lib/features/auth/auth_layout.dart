@@ -42,7 +42,7 @@ class AuthLayout extends StatelessWidget {
                     IconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: const Icon(
-                        IconlyLight.arrow_left,
+                        AppIcons.backArrow,
                         color: AppColors.forest,
                       ),
                     ),

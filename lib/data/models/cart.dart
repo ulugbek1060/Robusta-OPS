@@ -8,14 +8,37 @@ class CartLine {
     required this.qty,
     required this.lineTotal,
     this.imageUrl = '',
+    this.lineId,
+    this.sizeLabel,
+    this.optionNames = const [],
+    this.note = '',
   });
 
   final String menuItemId;
   final String name;
+
+  /// Unit price, including the size and any option extras.
   final double price;
   final int qty;
   final double lineTotal;
   final String imageUrl;
+
+  /// The server's id for this line, once it sends one (docs/mobile-item-options.md).
+  final String? lineId;
+
+  /// The chosen size's label ("M"), when the server sends sizes.
+  final String? sizeLabel;
+
+  /// The chosen options, as the server names them ("Kam").
+  final List<String> optionNames;
+
+  /// This drink's note for the barista.
+  final String note;
+
+  /// Whether the server returned this line's choices itself. Until it does,
+  /// the app keeps them on the device (see LineChoices).
+  bool get serverHasChoices =>
+      lineId != null || sizeLabel != null || optionNames.isNotEmpty;
 
   factory CartLine.fromJson(Map<String, dynamic> j) => CartLine(
     menuItemId: j['menuItemId'] as String,
@@ -24,6 +47,13 @@ class CartLine {
     qty: (j['qty'] as num?)?.toInt() ?? 0,
     lineTotal: (j['lineTotal'] as num?)?.toDouble() ?? 0,
     imageUrl: j['imageUrl'] as String? ?? '',
+    lineId: j['lineId'] as String?,
+    sizeLabel: (j['size'] as Map<String, dynamic>?)?['label'] as String?,
+    optionNames: [
+      for (final o in j['options'] as List? ?? const [])
+        if (o is Map<String, dynamic>) o['name'] as String? ?? '',
+    ],
+    note: j['note'] as String? ?? '',
   );
 }
 

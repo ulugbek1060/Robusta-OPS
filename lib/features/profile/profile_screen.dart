@@ -70,7 +70,7 @@ class ProfileScreen extends ConsumerWidget {
                         backgroundColor: AppColors.sage,
                         child: guest
                             ? const Icon(
-                                IconlyLight.profile,
+                                AppIcons.profile,
                                 color: AppColors.forest,
                                 size: AppIcon.xl,
                               )
@@ -155,7 +155,7 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 if (!guest)
                   SettingsRow(
-                    icon: IconlyLight.profile,
+                    icon: AppIcons.profile,
                     title: context.s.yourDetails,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -164,7 +164,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                 SettingsRow(
-                  icon: IconlyLight.paper,
+                  icon: AppIcons.orders,
                   title: context.s.orderHistory,
                   subtitle: orders == null
                       ? null
@@ -176,7 +176,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 SettingsRow(
-                  icon: IconlyLight.location,
+                  icon: AppIcons.branch,
                   title: context.s.pickupStore,
                   subtitle: branch?.name ?? context.s.chooseBranch,
                   onTap: () => showBranchSheet(context),
@@ -190,14 +190,14 @@ class ProfileScreen extends ConsumerWidget {
             child: SettingsGroup(
               children: [
                 SettingsRow(
-                  icon: IconlyLight.wallet,
+                  icon: AppIcons.payment,
                   title: context.s.paymentMethod,
                   subtitle: context.s.paymentSystem,
                   onTap: () => showPaymentSheet(context),
                 ),
                 const _NotificationsRow(),
                 SettingsRow(
-                  icon: IconlyLight.discovery,
+                  icon: AppIcons.language,
                   title: context.s.language,
                   subtitle: context.lang.nativeName,
                   onTap: () => showLanguageSheet(context, ref),
@@ -211,7 +211,7 @@ class ProfileScreen extends ConsumerWidget {
             child: SettingsGroup(
               children: [
                 SettingsRow(
-                  icon: IconlyLight.chat,
+                  icon: AppIcons.help,
                   title: context.s.help,
                   subtitle: context.s.helpSubtitle,
                   onTap: () => showSupportSheet(context),
@@ -223,18 +223,21 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: AppSpace.x3l),
             FadeSlideIn(
               delay: Motion.stagger(5),
-              child: PillButton(
-                label: context.s.signOut,
-                style: PillStyle.outline,
-                onPressed: () => _signOut(context, ref),
-              ),
+              child: _SignOutRow(onTap: () => _signOut(context, ref)),
             ),
-            const SizedBox(height: AppSpace.sm),
+            const SizedBox(height: AppSpace.xs),
             Center(
               child: TextButton(
                 onPressed: () => _deleteAccount(context, ref),
                 style: TextButton.styleFrom(foregroundColor: AppColors.muted),
-                child: Text(context.s.deleteAccount),
+                child: Text(
+                  context.s.deleteAccount,
+                  style: sans(
+                    fontSize: AppFont.body,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.muted,
+                  ),
+                ),
               ),
             ),
           ],
@@ -322,7 +325,7 @@ class _NotificationsRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final push = ref.watch(pushProvider);
     return SettingsRow(
-      icon: IconlyLight.notification,
+      icon: AppIcons.notifications,
       title: context.s.notifications,
       subtitle: context.s.whenCoffeeReady,
       trailing: Switch(
@@ -382,6 +385,72 @@ class _Stat extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    ),
+  );
+}
+
+/// The last row on the profile: "Sign out" in red, in the same rounded card
+/// style as the settings above it.
+class _SignOutRow extends StatelessWidget {
+  const _SignOutRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    scale: 0.98,
+    child: Material(
+      color: AppColors.terracotta.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(26),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        splashColor: AppColors.terracotta.withValues(alpha: 0.12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSize.row),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.x2l,
+              AppSpace.lg,
+              AppSpace.x2l,
+              AppSpace.lg,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: AppSize.rowIcon,
+                  height: AppSize.rowIcon,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    AppIcons.signOut,
+                    size: AppIcon.md,
+                    color: AppColors.terracotta,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.x2l),
+                Expanded(
+                  child: Text(
+                    context.s.signOut,
+                    style: sans(
+                      fontSize: AppFont.titleMd,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.terracotta,
+                    ),
+                  ),
+                ),
+                Icon(
+                  AppIcons.forward,
+                  size: AppIcon.md,
+                  color: AppColors.terracotta.withValues(alpha: 0.7),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     ),
   );

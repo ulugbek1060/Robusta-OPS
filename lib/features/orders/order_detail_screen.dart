@@ -316,7 +316,7 @@ class _Bar extends StatelessWidget {
     alignment: Alignment.centerLeft,
     child: IconButton(
       onPressed: onBack,
-      icon: const Icon(IconlyLight.arrow_left, color: AppColors.forest),
+      icon: const Icon(AppIcons.backArrow, color: AppColors.forest),
     ),
   );
 }

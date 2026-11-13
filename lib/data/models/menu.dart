@@ -26,6 +26,92 @@ class Ingredient {
   );
 }
 
+/// One size of a drink (docs/mobile-item-options.md). [price] is the full
+/// price of that size, not a difference.
+class SizeOption {
+  const SizeOption({
+    required this.id,
+    required this.label,
+    required this.price,
+    this.volumeMl,
+    this.isDefault = false,
+  });
+
+  final String id;
+  final String label;
+  final double price;
+  final int? volumeMl;
+  final bool isDefault;
+
+  factory SizeOption.fromJson(Map<String, dynamic> j) => SizeOption(
+    id: j['id'] as String,
+    label: j['label'] as String? ?? '',
+    price: (j['price'] as num?)?.toDouble() ?? 0,
+    volumeMl: (j['volumeMl'] as num?)?.toInt(),
+    isDefault: j['default'] as bool? ?? false,
+  );
+}
+
+/// One choice in an [OptionGroup], e.g. "Less" sugar or oat milk.
+class ItemOption {
+  const ItemOption({
+    required this.id,
+    required this.name,
+    this.priceDelta = 0,
+    this.isDefault = false,
+  });
+
+  final String id;
+  final String name;
+
+  /// Added to the size price, per unit.
+  final double priceDelta;
+  final bool isDefault;
+
+  factory ItemOption.fromJson(Map<String, dynamic> j) => ItemOption(
+    id: j['id'] as String,
+    name: j['name'] as String? ?? '',
+    priceDelta: (j['priceDelta'] as num?)?.toDouble() ?? 0,
+    isDefault: j['default'] as bool? ?? false,
+  );
+}
+
+/// A set of options for a drink: sugar level (pick one), extras (pick some).
+class OptionGroup {
+  const OptionGroup({
+    required this.id,
+    required this.name,
+    required this.options,
+    this.multi = false,
+    this.required = false,
+    this.max,
+  });
+
+  final String id;
+  final String name;
+  final List<ItemOption> options;
+
+  /// `multi`: pick up to [max]; otherwise pick at most one.
+  final bool multi;
+  final bool required;
+  final int? max;
+
+  ItemOption? get defaultOption =>
+      options.where((o) => o.isDefault).firstOrNull;
+
+  factory OptionGroup.fromJson(Map<String, dynamic> j) => OptionGroup(
+    id: j['id'] as String,
+    name: j['name'] as String? ?? '',
+    multi: j['type'] == 'multi',
+    required: j['required'] as bool? ?? false,
+    max: (j['max'] as num?)?.toInt(),
+    options: [
+      for (final o in j['options'] as List? ?? const [])
+        ItemOption.fromJson(o as Map<String, dynamic>),
+    ],
+  );
+}
+
 class MenuItem {
   const MenuItem({
     required this.id,
@@ -40,6 +126,8 @@ class MenuItem {
     this.prepMinutes,
     this.ingredients = const [],
     this.imageUrl = '',
+    this.sizes = const [],
+    this.optionGroups = const [],
   });
 
   final String id;
@@ -57,6 +145,16 @@ class MenuItem {
   /// Server path, `""` when there is no photo. Use `ApiConfig.resolveImage`.
   final String imageUrl;
 
+  /// Sizes to choose from; empty when the item has one size (or the server
+  /// does not send sizes yet).
+  final List<SizeOption> sizes;
+
+  /// Option groups from the server (sugar, milk, extras); empty when none.
+  final List<OptionGroup> optionGroups;
+
+  SizeOption? get defaultSize =>
+      sizes.where((s) => s.isDefault).firstOrNull ?? sizes.firstOrNull;
+
   factory MenuItem.fromJson(Map<String, dynamic> j) => MenuItem(
     id: j['id'] as String,
     name: j['name'] as String? ?? '',
@@ -73,6 +171,14 @@ class MenuItem {
         Ingredient.fromJson(i as Map<String, dynamic>),
     ],
     imageUrl: j['imageUrl'] as String? ?? '',
+    sizes: [
+      for (final x in j['sizes'] as List? ?? const [])
+        SizeOption.fromJson(x as Map<String, dynamic>),
+    ],
+    optionGroups: [
+      for (final g in j['optionGroups'] as List? ?? const [])
+        OptionGroup.fromJson(g as Map<String, dynamic>),
+    ],
   );
 }
 

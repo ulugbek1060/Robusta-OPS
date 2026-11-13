@@ -37,7 +37,7 @@ void main() {
       prefs: {'onboarded': true},
     );
 
-    await tester.tap(find.byIcon(IconlyLight.profile));
+    await tester.tap(find.byIcon(AppIcons.profile));
     await tester.pumpAndSettle();
     // The settings sit low on Profile: scroll them clear of the nav bar.
     await tester.drag(find.byType(ListView).first, const Offset(0, -2000));
@@ -61,7 +61,7 @@ void main() {
     expect(prefs.getString('language'), 'ru');
 
     // Labels the app owns follow along: categories and the currency.
-    await tester.tap(find.byIcon(IconlyLight.home));
+    await tester.tap(find.byIcon(AppIcons.home));
     await tester.pumpAndSettle();
     expect(find.text('Кофе'), findsWidgets);
     expect(find.textContaining('сум'), findsWidgets);
@@ -97,7 +97,7 @@ void main() {
 
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.add_rounded).first);
+      await tester.tap(find.byIcon(AppIcons.add).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text(s.viewCart));
       await tester.pumpAndSettle();

@@ -40,7 +40,7 @@ void main() {
     );
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.tap(find.byIcon(AppIcons.add).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
@@ -73,7 +73,7 @@ void main() {
       prefs: {'onboarded': true},
     );
     // Through the history: home's banner only lists orders still in flight.
-    await tester.tap(find.byIcon(IconlyLight.profile));
+    await tester.tap(find.byIcon(AppIcons.profile));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Order history'));
     await tester.pumpAndSettle();
@@ -257,7 +257,7 @@ void main() {
     // Home's in-flight banner knows the difference too.
     expect(find.text('Waiting for café'), findsOneWidget);
 
-    await tester.tap(find.byIcon(IconlyLight.profile));
+    await tester.tap(find.byIcon(AppIcons.profile));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Order history'));
     await tester.pumpAndSettle();

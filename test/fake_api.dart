@@ -92,6 +92,9 @@ class FakeApi implements HttpClientAdapter {
   /// `Accept-Language` of the latest request, `null` when it had none.
   String? language;
   Map<String, int> cartLines = {};
+
+  /// The last `PUT /cart` body's lines, as sent (with any size/options/note).
+  List<Map> cartBody = [];
   String? cartBranchId;
   Map<String, dynamic>? order;
 
@@ -297,6 +300,7 @@ class FakeApi implements HttpClientAdapter {
         out = _cart();
       case 'PUT /cart':
         final data = o.data as Map;
+        cartBody = [for (final l in data['lines'] as List) l as Map];
         cartLines = {
           for (final l in data['lines'] as List)
             l['menuItemId'] as String: l['qty'] as int,

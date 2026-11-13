@@ -53,14 +53,26 @@ abstract final class AppFont {
   static const double jumbo = 56;
 }
 
-/// Icon sizes.
+/// Icon sizes, tuned for the Phosphor pack (its glyphs sit a little inside
+/// their box, so they run a touch larger than Material's).
 abstract final class AppIcon {
-  static const double xs = 14;
-  static const double sm = 16;
-  static const double md = 19;
-  static const double lg = 22;
-  static const double xl = 25;
-  static const double xxl = 40;
+  /// Inline with small text: prep time on cards, status in rows.
+  static const double xs = 15;
+
+  /// Chips, pills, small buttons.
+  static const double sm = 17;
+
+  /// Rows, list icons, chevrons.
+  static const double md = 21;
+
+  /// Default: header buttons, bottom nav, the cart's controls.
+  static const double lg = 23;
+
+  /// Prominent glyphs: the "+" on drink cards.
+  static const double xl = 27;
+
+  /// Empty states and error screens.
+  static const double xxl = 46;
 }
 
 /// Spacing: padding, margins and gaps.

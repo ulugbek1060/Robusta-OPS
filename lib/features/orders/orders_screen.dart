@@ -37,7 +37,7 @@ class OrdersScreen extends ConsumerWidget {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(
-                      IconlyLight.arrow_left,
+                      AppIcons.backArrow,
                       color: AppColors.forest,
                     ),
                   ),

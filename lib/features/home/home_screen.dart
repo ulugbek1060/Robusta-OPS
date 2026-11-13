@@ -390,7 +390,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpace.page,
                       ),
-                      child: _DrinkGrid(items: list),
+                      child: DrinkGrid(items: list),
                     ),
                   ],
                 ),
@@ -560,7 +560,7 @@ class _Header extends ConsumerWidget {
             ),
           ),
           RoundIconButton(
-            icon: IconlyLight.notification,
+            icon: AppIcons.notifications,
             onTap: () => showMessage(context, context.s.noNotifications),
             color: AppColors.ink,
             size: AppSize.roundButton,
@@ -588,7 +588,7 @@ class _Header extends ConsumerWidget {
                   ],
                 ),
                 child: const Icon(
-                  Icons.coffee_rounded,
+                  AppIcons.coffee,
                   color: Colors.white,
                   size: AppIcon.lg,
                 ),
@@ -832,10 +832,10 @@ class _ActiveOrder extends ConsumerWidget {
                   ),
                   child: Icon(
                     ready
-                        ? IconlyBold.tick_square
+                        ? AppIcons.ready
                         : waiting
-                        ? IconlyBold.time_circle
-                        : IconlyBold.activity,
+                        ? AppIcons.waiting
+                        : AppIcons.preparing,
                     color: AppColors.green,
                     size: AppIcon.md,
                   ),
@@ -866,7 +866,7 @@ class _ActiveOrder extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Icon(IconlyLight.arrow_right_2, color: AppColors.muted),
+                const Icon(AppIcons.forward, color: AppColors.muted),
               ],
             ),
           ),
@@ -892,7 +892,7 @@ class _SearchField extends ConsumerWidget {
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: context.s.search,
-        prefixIcon: Icon(IconlyLight.search, color: AppColors.muted),
+        prefixIcon: Icon(AppIcons.search, color: AppColors.muted),
         prefixIconConstraints: BoxConstraints(minWidth: 52),
         contentPadding: EdgeInsets.symmetric(vertical: AppSpace.x2l),
       ),
@@ -1024,8 +1024,9 @@ class _GlassIconButton extends StatelessWidget {
 /// A drink card as in docs/ui/home_page.jpg: a rounded photo tile with the
 /// favourite heart in its corner and a round green "+" overlapping its foot,
 /// then the name, a subtitle, the prep time and the price underneath.
-class _ItemCard extends ConsumerWidget {
-  const _ItemCard({
+class DrinkCard extends ConsumerWidget {
+  const DrinkCard({
+    super.key,
     required this.item,
     required this.width,
     required this.heroPrefix,
@@ -1086,7 +1087,7 @@ class _ItemCard extends ConsumerWidget {
                     top: 10,
                     right: 10,
                     child: _GlassIconButton(
-                      icon: isFav ? IconlyBold.heart : IconlyLight.heart,
+                      icon: isFav ? AppIcons.savedActive : AppIcons.saved,
                       color: isFav ? AppColors.terracotta : AppColors.ink,
                       size: 36,
                       iconSize: AppIcon.md,
@@ -1184,11 +1185,7 @@ class _MetaRow extends StatelessWidget {
             if (prep != null) ...[
               const WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
-                child: Icon(
-                  IconlyBold.time_circle,
-                  size: AppIcon.sm,
-                  color: _amber,
-                ),
+                child: Icon(AppIcons.prepTime, size: AppIcon.sm, color: _amber),
               ),
               TextSpan(
                 text: context.s.minutes(prep),
@@ -1231,7 +1228,7 @@ class _AddButton extends StatelessWidget {
         child: const SizedBox(
           width: AppSize.addButton,
           height: AppSize.addButton,
-          child: Icon(Icons.add_rounded, color: Colors.white, size: AppIcon.xl),
+          child: Icon(AppIcons.add, color: Colors.white, size: AppIcon.xl),
         ),
       ),
     ),
@@ -1248,7 +1245,7 @@ class _PicksRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: _cardWidth + _ItemCard.infoHeight,
+    height: _cardWidth + DrinkCard.infoHeight,
     child: ListView.separated(
       scrollDirection: Axis.horizontal,
       clipBehavior: Clip.none,
@@ -1258,7 +1255,7 @@ class _PicksRow extends StatelessWidget {
       itemBuilder: (_, i) => FadeSlideIn(
         delay: Motion.stagger(i),
         offset: const Offset(30, 0),
-        child: _ItemCard(item: items[i], width: _cardWidth, heroPrefix: 'pick'),
+        child: DrinkCard(item: items[i], width: _cardWidth, heroPrefix: 'pick'),
       ),
     ),
   );
@@ -1267,10 +1264,13 @@ class _PicksRow extends StatelessWidget {
 /// Every drink in the filter as a staggered (masonry) grid: two columns of
 /// cards whose photos differ in height, each new card going into whichever
 /// column is shorter so both end level.
-class _DrinkGrid extends StatelessWidget {
-  const _DrinkGrid({required this.items});
+class DrinkGrid extends StatelessWidget {
+  const DrinkGrid({super.key, required this.items, this.heroPrefix = 'grid'});
 
   final List<MenuItem> items;
+
+  /// Keeps hero tags unique when the same drink is on two screens.
+  final String heroPrefix;
 
   static const _gap = 14.0;
 
@@ -1293,15 +1293,15 @@ class _DrinkGrid extends StatelessWidget {
           FadeSlideIn(
             delay: Motion.stagger(i),
             offset: const Offset(0, 36),
-            child: _ItemCard(
+            child: DrinkCard(
               item: items[i],
               width: w,
               imageHeight: imageHeight,
-              heroPrefix: 'grid',
+              heroPrefix: heroPrefix,
             ),
           ),
         );
-        heights[c] += imageHeight + _ItemCard.infoHeight + AppSpace.sm;
+        heights[c] += imageHeight + DrinkCard.infoHeight + AppSpace.sm;
       }
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,

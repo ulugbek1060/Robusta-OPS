@@ -1,193 +1,365 @@
 import 'package:flutter/widgets.dart';
 
-// The Iconly icon set (https://iconly.io), drawn from the fonts the `iconly`
-// package ships. Its own Dart classes extend `IconData`, which Flutter has
-// since made final, so they no longer compile: the icons are declared here
-// instead, with the same names and code points, as plain `IconData`.
-//
-// Only the icons the app uses are listed; add more from the package's
-// lib/src/iconly_light.dart and iconly_bold.dart (same names, same codes).
-// ignore_for_file: constant_identifier_names
+/// Every icon the app shows, named for what it means rather than for the
+/// pack it comes from: change the pack here and nowhere else.
+///
+/// The pack is Phosphor (https://phosphoricons.com), drawn from the fonts the
+/// `phosphor_flutter` package ships. Its own Dart classes extend `IconData`,
+/// which Flutter has since made final, so they no longer compile; the icons
+/// are declared here instead, with the package's code points.
+///
+/// Weights: `regular` outlines for idle states, `fill` for selected or
+/// status icons, `bold` for small glyphs on buttons (+, −, ✓, ✕, →).
+/// More icons: phosphoricons.com, then the code point from the package's
+/// `lib/src/phosphor_icons_<weight>.dart`.
+abstract final class AppIcons {
+  // ---- Navigation and tabs ---------------------------------------------------
 
-/// Iconly light: outlined, for idle states.
-abstract final class IconlyLight {
-  static const IconData arrow_left = IconData(
-    0xe907,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
+  /// Home tab.
+  static const IconData home = IconData(
+    0xe2c2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData arrow_left_2 = IconData(
-    0xe908,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
+  static const IconData homeActive = IconData(
+    0xe2c2,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData arrow_right = IconData(
-    0xe90c,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
+
+  /// Cart tab, quick-add hint.
+  static const IconData cart = IconData(
+    0xe418,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData arrow_right_2 = IconData(
-    0xe90d,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
+  static const IconData cartActive = IconData(
+    0xe418,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData bag = IconData(
-    0xe916,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
+
+  /// Saved tab, favourite off.
+  static const IconData saved = IconData(
+    0xe2a8,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData calendar = IconData(
-    0xe91a,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
+
+  /// favourite on.
+  static const IconData savedActive = IconData(
+    0xe2a8,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData chat = IconData(
-    0xe922,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
+
+  /// Profile tab.
+  static const IconData profile = IconData(
+    0xe4c2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData danger = IconData(
-    0xe924,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
+  static const IconData profileActive = IconData(
+    0xe4c2,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
   );
+
+  /// Back, in round buttons.
+  static const IconData back = IconData(
+    0xe138,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Back, in app bars.
+  static const IconData backArrow = IconData(
+    0xe058,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Row chevrons.
+  static const IconData forward = IconData(
+    0xe13a,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Swipe knob, onboarding.
+  static const IconData next = IconData(
+    0xe06c,
+    fontFamily: 'PhosphorBold',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  // ---- Coffee shop -----------------------------------------------------------
+
+  /// Home header button.
+  static const IconData coffee = IconData(
+    0xe1c2,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const IconData coffeeOutline = IconData(
+    0xe1c2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Order being made.
+  static const IconData preparing = IconData(
+    0xe1c2,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const IconData bean = IconData(
+    0xe1c0,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Pickup store.
+  static const IconData branch = IconData(
+    0xe470,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Branch tile.
+  static const IconData branchActive = IconData(
+    0xe470,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Address.
+  static const IconData location = IconData(
+    0xe316,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Prep time.
+  static const IconData prepTime = IconData(
+    0xe492,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Waiting for the café.
+  static const IconData waiting = IconData(
+    0xe2b8,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Caffeine.
+  static const IconData caffeine = IconData(
+    0xe2de,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Calories.
+  static const IconData calories = IconData(
+    0xe242,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Ready / success.
+  static const IconData ready = IconData(
+    0xe184,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  // ---- Actions ---------------------------------------------------------------
+
+  /// + buttons.
+  static const IconData add = IconData(
+    0xe3d4,
+    fontFamily: 'PhosphorBold',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Stepper minus.
+  static const IconData remove = IconData(
+    0xe32a,
+    fontFamily: 'PhosphorBold',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Ticks.
+  static const IconData check = IconData(
+    0xe182,
+    fontFamily: 'PhosphorBold',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Close.
+  static const IconData close = IconData(
+    0xe4f6,
+    fontFamily: 'PhosphorBold',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Bin.
   static const IconData delete = IconData(
-    0xe925,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
+    0xe4a6,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData discovery = IconData(
-    0xe927,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData document = IconData(
-    0xe928,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData edit = IconData(
-    0xe92a,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData heart = IconData(
-    0xe931,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData home = IconData(
-    0xe933,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData info_circle = IconData(
-    0xe936,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData location = IconData(
-    0xe938,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData lock = IconData(
-    0xe939,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData message = IconData(
-    0xe93c,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData notification = IconData(
-    0xe93f,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData paper = IconData(
-    0xe940,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData profile = IconData(
-    0xe949,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData search = IconData(
-    0xe94b,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData setting = IconData(
-    0xe94d,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData time_circle = IconData(
-    0xe956,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-  static const IconData wallet = IconData(
-    0xe962,
-    fontFamily: 'IconlyLight',
-    fontPackage: 'iconly',
-  );
-}
 
-/// Iconly bold: filled, for selected states.
-abstract final class IconlyBold {
-  static const IconData danger = IconData(
-    0xe924,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+  /// Note for the barista.
+  static const IconData note = IconData(
+    0xe34c,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData info_circle = IconData(
-    0xe936,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+
+  /// Usual off.
+  static const IconData bookmark = IconData(
+    0xe0ea,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData activity = IconData(
-    0xe900,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+
+  /// Usual on.
+  static const IconData bookmarkActive = IconData(
+    0xe0ea,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData bag = IconData(
-    0xe916,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+
+  /// Search.
+  static const IconData search = IconData(
+    0xe30c,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData heart = IconData(
-    0xe931,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+
+  /// Filters.
+  static const IconData filter = IconData(
+    0xe434,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData home = IconData(
-    0xe933,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+
+  /// Date picker.
+  static const IconData calendar = IconData(
+    0xe10a,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData location = IconData(
-    0xe938,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+
+  // ---- Account and settings --------------------------------------------------
+
+  /// Notifications.
+  static const IconData notifications = IconData(
+    0xe0ce,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData profile = IconData(
-    0xe949,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+
+  /// Payment method.
+  static const IconData payment = IconData(
+    0xe68a,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData tick_square = IconData(
-    0xe953,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+
+  /// Language.
+  static const IconData language = IconData(
+    0xe4a2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
-  static const IconData time_circle = IconData(
-    0xe956,
-    fontFamily: 'IconlyBold',
-    fontPackage: 'iconly',
+
+  /// Order history.
+  static const IconData orders = IconData(
+    0xe3ec,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Help.
+  static const IconData help = IconData(
+    0xe3e8,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// FAQ.
+  static const IconData faq = IconData(
+    0xe2ce,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Something is wrong in the app.
+  static const IconData appProblem = IconData(
+    0xe5d4,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Email.
+  static const IconData mail = IconData(
+    0xe218,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Terms.
+  static const IconData terms = IconData(
+    0xe23a,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Privacy.
+  static const IconData privacy = IconData(
+    0xe308,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Sign out.
+  static const IconData signOut = IconData(
+    0xe42a,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  // ---- Status ----------------------------------------------------------------
+
+  /// Info message.
+  static const IconData info = IconData(
+    0xe2ce,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Success message.
+  static const IconData success = IconData(
+    0xe184,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Error message.
+  static const IconData warning = IconData(
+    0xe4e2,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Network error.
+  static const IconData offline = IconData(
+    0xe1b6,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
   );
 }

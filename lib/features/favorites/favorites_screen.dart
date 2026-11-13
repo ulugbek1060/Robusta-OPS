@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/strings.dart';
-import '../../core/i18n/app_lang.dart';
-import '../../data/models/menu.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -53,8 +51,7 @@ class FavoritesScreen extends ConsumerWidget {
                     ),
                     child: ScreenTitle(
                       context.s.favorites,
-                      subtitle:
-                          '${favs.length} ${favs.length == 1 ? 'drink' : 'drinks'} saved',
+                      subtitle: context.s.savedCount(favs.length),
                     ),
                   ),
                 ),
@@ -71,20 +68,9 @@ class FavoritesScreen extends ConsumerWidget {
                       AppSpace.page,
                       kNavClearance,
                     ),
-                    sliver: SliverGrid.builder(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            mainAxisExtent: 246,
-                          ),
-                      itemCount: favs.length,
-                      itemBuilder: (_, i) => FadeSlideIn(
-                        key: ValueKey(favs[i].id),
-                        delay: Motion.stagger(i),
-                        child: _FavCard(item: favs[i]),
-                      ),
+                    // The same cards and staggered grid as the home menu.
+                    sliver: SliverToBoxAdapter(
+                      child: DrinkGrid(items: favs, heroPrefix: 'saved'),
                     ),
                   ),
               ],
@@ -125,7 +111,7 @@ class _Empty extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  IconlyLight.heart,
+                  AppIcons.saved,
                   size: AppIcon.xxl,
                   color: AppColors.green,
                 ),
@@ -140,96 +126,6 @@ class _Empty extends StatelessWidget {
                 fontSize: AppFont.bodyLg,
                 height: 1.4,
               ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _FavCard extends ConsumerWidget {
-  const _FavCard({required this.item});
-
-  final MenuItem item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Pressable(
-    onTap: () => openItem(context, item),
-    child: Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.line),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.forest.withValues(alpha: 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 112,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CoffeeThumb(imageUrl: item.imageUrl, category: item.category),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: GestureDetector(
-                      onTap: () =>
-                          ref.read(favoritesProvider.notifier).toggle(item.id),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          IconlyBold.heart,
-                          size: AppIcon.sm,
-                          color: AppColors.terracotta,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpace.md),
-            Text(
-              item.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: AppFont.bodyLg,
-              ),
-            ),
-            Text(
-              menuSubtitle(item, context.lang),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.muted,
-                fontSize: AppFont.body,
-              ),
-            ),
-            const Spacer(),
-            PillButton(
-              label: context.s.reorder(money(item.price, context.lang)),
-              onPressed: () => quickAdd(context, ref, item),
-              style: PillStyle.outline,
-              height: AppSize.buttonSm,
-              fontSize: AppFont.bodyMd,
             ),
           ],
         ),
