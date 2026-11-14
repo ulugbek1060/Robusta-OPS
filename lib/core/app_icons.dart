@@ -101,20 +101,10 @@ abstract final class AppIcons {
     fontFamily: 'PhosphorFill',
     fontPackage: 'phosphor_flutter',
   );
-  static const IconData coffeeOutline = IconData(
-    0xe1c2,
-    fontFamily: 'PhosphorRegular',
-    fontPackage: 'phosphor_flutter',
-  );
 
   /// Order being made.
   static const IconData preparing = IconData(
     0xe1c2,
-    fontFamily: 'PhosphorFill',
-    fontPackage: 'phosphor_flutter',
-  );
-  static const IconData bean = IconData(
-    0xe1c0,
     fontFamily: 'PhosphorFill',
     fontPackage: 'phosphor_flutter',
   );
@@ -240,13 +230,6 @@ abstract final class AppIcons {
     fontPackage: 'phosphor_flutter',
   );
 
-  /// Filters.
-  static const IconData filter = IconData(
-    0xe434,
-    fontFamily: 'PhosphorRegular',
-    fontPackage: 'phosphor_flutter',
-  );
-
   /// Date picker.
   static const IconData calendar = IconData(
     0xe10a,
@@ -338,13 +321,6 @@ abstract final class AppIcons {
   /// Info message.
   static const IconData info = IconData(
     0xe2ce,
-    fontFamily: 'PhosphorFill',
-    fontPackage: 'phosphor_flutter',
-  );
-
-  /// Success message.
-  static const IconData success = IconData(
-    0xe184,
     fontFamily: 'PhosphorFill',
     fontPackage: 'phosphor_flutter',
   );

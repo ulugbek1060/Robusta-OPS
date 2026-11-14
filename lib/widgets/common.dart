@@ -263,10 +263,7 @@ enum BrandLogo {
   full('assets/images/logo.png'),
 
   /// Round green badge with the mark only.
-  badge('assets/images/logo-badge.png'),
-
-  /// The mark alone, in white: for green backgrounds, or tinted with a colour.
-  mark('assets/images/logo-icon-white.png');
+  badge('assets/images/logo-badge.png');
 
   const BrandLogo(this.asset);
 
