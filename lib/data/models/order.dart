@@ -45,6 +45,7 @@ class OrderLine {
     required this.qty,
     required this.price,
     required this.lineTotal,
+    this.sizeLabel,
   });
 
   final String menuItemId;
@@ -53,11 +54,18 @@ class OrderLine {
   final double price;
   final double lineTotal;
 
+  /// "S", "M" or "L" when the drink was ordered in a size.
+  final String? sizeLabel;
+
+  /// "Latte · M", or just the name.
+  String get displayName => sizeLabel == null ? name : '$name · $sizeLabel';
+
   factory OrderLine.fromJson(Map<String, dynamic> j) => OrderLine(
     menuItemId: j['menuItemId'] as String? ?? '',
     name: j['name'] as String? ?? '',
     qty: (j['qty'] as num?)?.toInt() ?? 0,
     price: (j['price'] as num?)?.toDouble() ?? 0,
+    sizeLabel: (j['size'] as Map<String, dynamic>?)?['label'] as String?,
     lineTotal: (j['lineTotal'] as num?)?.toDouble() ?? 0,
   );
 }

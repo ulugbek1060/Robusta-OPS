@@ -232,7 +232,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                     const SizedBox(width: AppSpace.lg),
                                     Expanded(
                                       child: Text(
-                                        l.name,
+                                        l.displayName,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                           fontSize: AppFont.bodyLg,

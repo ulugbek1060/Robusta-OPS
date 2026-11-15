@@ -22,7 +22,19 @@ class CartController extends AsyncNotifier<Cart> {
     final canShop = ref.watch(sessionProvider.select((s) => s.canShop));
     ref.watch(sessionProvider.select((s) => s.identity));
     if (!canShop) return const Cart();
-    return _maybeAutoPickBranch(await ref.read(cartRepositoryProvider).get());
+    return _maybeAutoPickBranch(
+      _syncSizes(await ref.read(cartRepositoryProvider).get()),
+    );
+  }
+
+  /// The server prices each line in a size it still sells (falling back to the
+  /// default when the chosen one was switched off); the kept choices follow.
+  Cart _syncSizes(Cart cart) {
+    ref.read(lineChoicesProvider.notifier).syncSizes({
+      for (final l in cart.lines)
+        if (l.sizeId != null) l.menuItemId: l.sizeId!,
+    });
+    return cart;
   }
 
   /// Changes are queued so quick taps apply one after another to the latest confirmed cart.
@@ -57,10 +69,21 @@ class CartController extends AsyncNotifier<Cart> {
   Future<void> _put(Map<String, int> lines) async {
     final choices = ref.read(lineChoicesProvider.notifier);
     choices.retain(lines.keys);
-    final cart = await ref
+    Future<Cart> send() => ref
         .read(cartRepositoryProvider)
         .replace(lines: lines, choices: ref.read(lineChoicesProvider));
-    state = AsyncData(await _maybeAutoPickBranch(cart));
+    Cart cart;
+    try {
+      cart = await send();
+    } on ApiException catch (e) {
+      // A kept size was switched off since: take the server's sizes and retry once.
+      if (e.code != ApiCode.invalidSize) rethrow;
+      _syncSizes(await ref.read(cartRepositoryProvider).get());
+      ref.invalidate(menuProvider);
+      choices.dropUnsoldSizes(await ref.read(menuProvider.future));
+      cart = await send();
+    }
+    state = AsyncData(await _maybeAutoPickBranch(_syncSizes(cart)));
   }
 
   /// Adds [qty] of [item]. A [choice] (size, options, note) replaces the one
@@ -111,11 +134,13 @@ class CartController extends AsyncNotifier<Cart> {
           ref.read(lineChoicesProvider.notifier).clear();
           return order;
         } on ApiException catch (e) {
-          if (e.cart != null) state = AsyncData(e.cart!);
+          if (e.cart != null) state = AsyncData(_syncSizes(e.cart!));
           if (e.code == ApiCode.cartChanged || e.code == ApiCode.cartEmpty) {
             // Re-read when the server did not send the cart along.
             if (e.cart == null) {
-              state = AsyncData(await ref.read(cartRepositoryProvider).get());
+              state = AsyncData(
+                _syncSizes(await ref.read(cartRepositoryProvider).get()),
+              );
             }
           }
           rethrow;

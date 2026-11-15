@@ -130,7 +130,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   ) {
     final item = menu.where((m) => m.id == line.menuItemId).firstOrNull;
     if (choice == null || item == null) return null;
-    final summary = choiceSummary(item, choice, s);
+    // The size goes on the ticket by itself; only the rest needs the note.
+    final summary = choiceSummary(
+      item,
+      choice,
+      s,
+      withSize: line.sizeId == null,
+    );
     return summary.isEmpty ? null : '${line.name}: $summary';
   }
 
@@ -472,8 +478,8 @@ class _OrderCard extends ConsumerWidget {
     }
     final item = menu.where((m) => m.id == line.menuItemId).firstOrNull;
     final choice = choices[line.menuItemId];
-    if (item == null || choice == null) return '';
-    return choiceSummary(item, choice, s);
+    if (item == null || choice == null) return line.sizeLabel ?? '';
+    return choiceSummary(item, choice, s, sizeLabel: line.sizeLabel);
   }
 
   @override

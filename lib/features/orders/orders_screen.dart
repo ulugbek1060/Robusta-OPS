@@ -146,7 +146,9 @@ class _OrderCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final summary = order.lines.map((l) => '${l.qty}× ${l.name}').join(', ');
+    final summary = order.lines
+        .map((l) => '${l.qty}× ${l.displayName}')
+        .join(', ');
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),

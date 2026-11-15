@@ -2,7 +2,8 @@
 
 **Date:** 2026-11-13 · **New:** item `sizes` and `optionGroups`, line `sizeId` / `options` / `note`, `GET/PUT/DELETE /me/usuals`
 **Changed:** `GET /menu`, `GET /menu/:id`, `PUT /cart`, the cart response, `POST /orders`, `GET /orders`, `GET /orders/:id`
-**Backend status:** not built yet. This file is the spec for the backend. The app already sends and reads these fields
+**Backend status:** **sizes are built** (2026-11-14, see [Sizes: what is built](#sizes-what-is-built)); option groups,
+per-line notes and `/me/usuals` are not built yet. This file is the spec for the backend. The app already sends and reads these fields
 and keeps working against the current backend (see [How the app behaves until this ships](#how-the-app-behaves-until-this-ships)).
 
 The product page (design: `docs/ui/photo_2026-11-13_22-38-01.jpg`) lets the customer choose, per drink:
@@ -239,6 +240,22 @@ When a guest signs up (`POST /auth/otp/verify` with the guest token), the app up
 - [ ] `409 CART_CHANGED` when a chosen size/option disappears at checkout.
 - [ ] `GET/PUT/DELETE /me/usuals` with the validation above.
 - [ ] Update `mobile-api.md` and `mobile-api-testing.md`.
+
+## Sizes: what is built
+
+- Sizes are the fixed set **S, M, L**. Each item stores all three as `{ id, enabled, price, volumeMl? }`; the owner
+  panel (item editor) sets prices/volumes and switches them on or off, and both the owner panel and the branch panel
+  (web and the staff mobile app) have quick S/M/L switches: `PATCH /owner|admin/menu/:id/sizes/:sizeId { enabled }`.
+  A size cannot be switched on without a price (`400 SIZE_PRICE_REQUIRED`). A switched-off size keeps its price.
+- Default size: **M** when it is on, otherwise the smallest size that is on. With any size on, the item's `price`
+  always equals the default size's price. An item with no size on is a one-price item (`sizes: []` in the app API).
+- `GET /menu`, `GET /menu/:id` return only the sizes that are on, as in section 1.
+- Cart lines store `sizeId`, merge by item + size, and return `lineId`, `sizeId`, `size`. A size switched off later
+  falls back to the default and is listed in `adjusted` (`size_removed`); `POST /orders` then answers
+  `409 CART_CHANGED` once, with the cart already moved to the default size.
+- Order lines keep a `size` snapshot (`{ id, label, volumeMl? }`); staff tickets show "Latte (M)". Counter tickets
+  take `sizeId` per line (`400 INVALID_SIZE` for a size that is off).
+- The app keeps options/notes on the device as before; it now takes the size from the server's cart line.
 
 ## How the app behaves until this ships
 

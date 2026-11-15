@@ -36,6 +36,20 @@ abstract class _StoredChoices extends Notifier<Map<String, LineChoice>> {
         );
   }
 
+  /// Takes the size the server actually priced each line in — it falls back
+  /// to the default when a chosen size is switched off — so the next cart
+  /// update does not send a size that is no longer sold.
+  void syncSizes(Map<String, String> sizeByItem) {
+    var next = state;
+    for (final e in sizeByItem.entries) {
+      final current = next[e.key];
+      if (current != null && current.sizeId != e.value) {
+        next = {...next, e.key: current.copyWith(sizeId: e.value)};
+      }
+    }
+    if (!identical(next, state)) _save(next);
+  }
+
   void put(String menuItemId, LineChoice choice) =>
       _save({...state, menuItemId: choice});
 
@@ -56,6 +70,27 @@ class LineChoices extends _StoredChoices {
   Map<String, LineChoice> build() => _load();
 
   void clear() => _save(const {});
+
+  /// Clears a kept size that [menu] no longer sells, so the server picks the
+  /// default. Items missing from [menu] are left alone.
+  void dropUnsoldSizes(List<MenuItem> menu) {
+    final byId = {for (final m in menu) m.id: m};
+    var changed = false;
+    final next = <String, LineChoice>{};
+    for (final e in state.entries) {
+      final item = byId[e.key];
+      final c = e.value;
+      if (item != null &&
+          c.sizeId != null &&
+          !item.sizes.any((x) => x.id == c.sizeId)) {
+        next[e.key] = LineChoice(options: c.options, note: c.note);
+        changed = true;
+      } else {
+        next[e.key] = c;
+      }
+    }
+    if (changed) _save(next);
+  }
 
   /// Forgets choices for drinks no longer in the cart.
   void retain(Iterable<String> menuItemIds) {
@@ -112,11 +147,18 @@ List<OptionGroup> drinkOptionGroups(MenuItem item, S s) {
 }
 
 /// "M · Sugar: Less · "No ice"": [choice] for [item] in words, leaving out
-/// defaults so a plain drink reads as just its name.
-String choiceSummary(MenuItem item, LineChoice choice, S s) {
+/// defaults so a plain drink reads as just its name. [sizeLabel] overrides the
+/// size (the server's, which wins); [withSize] false leaves the size out.
+String choiceSummary(
+  MenuItem item,
+  LineChoice choice,
+  S s, {
+  bool withSize = true,
+  String? sizeLabel,
+}) {
   final parts = <String>[];
-  final size = choice.sizeOf(item);
-  if (size != null && item.sizes.length > 1) parts.add(size.label);
+  final size = sizeLabel ?? choice.sizeOf(item)?.label;
+  if (withSize && size != null && item.sizes.length > 1) parts.add(size);
   for (final g in drinkOptionGroups(item, s)) {
     final picked = [
       for (final o in g.options)

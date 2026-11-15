@@ -20,6 +20,9 @@ abstract final class ApiCode {
   /// `POST /orders`: the cart has no branch chosen yet.
   static const branchRequired = 'BRANCH_REQUIRED';
 
+  /// `PUT /cart`: a line's `sizeId` is not a size the item is sold in now.
+  static const invalidSize = 'INVALID_SIZE';
+
   /// Client-side only: no response was received.
   static const network = 'NETWORK';
 }
