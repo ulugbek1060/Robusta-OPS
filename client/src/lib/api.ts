@@ -1,5 +1,5 @@
 import type { Order, OrderStatus } from '../types/order';
-import type { MenuItem } from '../types/menuItem';
+import type { MenuItem, SizeId } from '../types/menuItem';
 import type { Customer } from '../types/customer';
 import type { Branch } from '../types/branch';
 import { getActiveBranch, request, type PageParams } from './http';
@@ -24,7 +24,7 @@ export interface NewOrderPayload {
   customerName: string;
   customerPhone: string;
   note?: string;
-  lines: { menuItemId: string; qty: number }[];
+  lines: { menuItemId: string; qty: number; sizeId?: string }[];
 }
 
 export type CustomerPatch = Partial<Pick<Customer, 'name' | 'phone' | 'email'>>;
@@ -60,6 +60,9 @@ export const api = {
   createMenuItem: (patch: Partial<MenuItem>) => request<MenuItem>('/admin/menu', { method: 'POST', body: JSON.stringify(patch) }),
   updateMenuItem: (id: string, patch: Partial<MenuItem>) => request<MenuItem>(`/admin/menu/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteMenuItem: (id: string) => request<{ ok: true }>(`/admin/menu/${id}`, { method: 'DELETE' }),
+  /** Switches one size (S/M/L) of an item on or off. */
+  setSizeEnabled: (id: string, sizeId: SizeId, enabled: boolean) =>
+    request<MenuItem>(`/admin/menu/${id}/sizes/${sizeId}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
 
   listCustomers: (params: PageParams = {}) => request<Page<Customer>>(`/admin/customers${qs({ ...params })}`),
   allCustomers: () => request<Page<Customer>>('/admin/customers?all=true').then((p) => p.docs),

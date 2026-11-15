@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { X, PencilSimple, TrashSimple, Image as ImageIcon, Storefront } from '@phosphor-icons/react';
 import { useOwner } from './OwnerContext';
 import { useUi } from '../../state/UiContext';
-import { sum } from '../../lib/format';
-import type { MenuItem } from '../../types/menuItem';
+import type { MenuItem, SizeId } from '../../types/menuItem';
+import { SizeToggles, priceText } from '../../components/SizeEditor';
+import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
 
 function Row({ label, value }: { label: string; value: string | null }) {
@@ -26,7 +27,7 @@ export default function OwnerMenuDetail({
   onClose: () => void;
   onEdit: (item: MenuItem) => void;
 }) {
-  const { branches, updateMenuItem, deleteMenuItem } = useOwner();
+  const { branches, updateMenuItem, deleteMenuItem, setSizeEnabled } = useOwner();
   const { flash } = useUi();
   const { t } = useT();
   const [confirming, setConfirming] = useState(false);
@@ -36,6 +37,17 @@ export default function OwnerMenuDetail({
     setBusy(true);
     try {
       await updateMenuItem(item.id, { available: !item.available });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleSize = async (sizeId: SizeId, enabled: boolean) => {
+    setBusy(true);
+    try {
+      await setSizeEnabled(item.id, sizeId, enabled);
+    } catch (err) {
+      flash(errorMessage(err, t('common.somethingWrong')));
     } finally {
       setBusy(false);
     }
@@ -86,11 +98,18 @@ export default function OwnerMenuDetail({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-        <span style={{ fontFamily: 'var(--font-heading)', fontSize: 22 }}>{sum(item.price)}</span>
+        <span style={{ fontFamily: 'var(--font-heading)', fontSize: priceText(item).includes('·') ? 15 : 22 }}>{priceText(item)}</span>
         <span className="tag tag-neutral">{t(`category.${item.category}`)}</span>
         <button className={`tag ${item.available ? 'tag-teal' : 'tag-danger'}`} style={{ cursor: 'pointer', border: 0 }} onClick={toggle} disabled={busy}>
           {item.available ? t('common.available') : t('common.unavailable')}
         </button>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+        <span className="text-muted" style={{ fontSize: 12 }}>
+          {t('sizes.title')}
+        </span>
+        <SizeToggles item={item} onToggle={(sizeId, on) => void toggleSize(sizeId, on)} busy={busy} />
       </div>
 
       {item.description && (

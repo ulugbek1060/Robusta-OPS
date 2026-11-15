@@ -3,8 +3,9 @@ import { PencilSimple, Plus, TrashSimple } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { api } from '../../lib/api';
-import { sum } from '../../lib/format';
-import type { MenuItem } from '../../types/menuItem';
+import type { MenuItem, SizeId } from '../../types/menuItem';
+import { SizeToggles, priceText } from '../../components/SizeEditor';
+import { errorMessage } from '../../lib/http';
 import MenuItemFormDialog from './MenuItemFormDialog';
 import { useT } from '../../i18n/I18nContext';
 
@@ -20,6 +21,15 @@ export default function AdminMenu() {
   const toggleAvailable = async (item: MenuItem) => {
     await api.updateMenuItem(item.id, { available: !item.available });
     await refreshMenu();
+  };
+
+  const toggleSize = async (item: MenuItem, sizeId: SizeId, enabled: boolean) => {
+    try {
+      await api.setSizeEnabled(item.id, sizeId, enabled);
+      await refreshMenu();
+    } catch (err) {
+      flash(errorMessage(err, t('common.somethingWrong')));
+    }
   };
 
   const remove = async (item: MenuItem) => {
@@ -39,12 +49,13 @@ export default function AdminMenu() {
       </div>
 
       <div className="ad-scroll" style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', padding: '4px 16px 12px' }}>
-        <table className="table" style={{ minWidth: 680 }}>
+        <table className="table" style={{ minWidth: 780 }}>
           <thead>
             <tr>
               <th>{t('col.item')}</th>
               <th>{t('col.category')}</th>
               <th>{t('col.price')}</th>
+              <th>{t('sizes.title')}</th>
               <th>{t('col.available')}</th>
               <th></th>
             </tr>
@@ -61,7 +72,10 @@ export default function AdminMenu() {
                 <td>
                   <span className="tag tag-neutral">{t(`category.${item.category}`)}</span>
                 </td>
-                <td style={{ fontSize: 14 }}>{sum(item.price)}</td>
+                <td style={{ fontSize: 14 }}>{priceText(item)}</td>
+                <td>
+                  <SizeToggles item={item} onToggle={(sizeId, on) => void toggleSize(item, sizeId, on)} />
+                </td>
                 <td>
                   <button className={`tag ${item.available ? 'tag-teal' : 'tag-danger'}`} style={{ cursor: 'pointer', border: 0 }} onClick={() => toggleAvailable(item)}>
                     {item.available ? t('common.available') : t('common.unavailable')}

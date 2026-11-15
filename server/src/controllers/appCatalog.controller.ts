@@ -3,6 +3,7 @@ import { Branch } from '../models/Branch.js';
 import { MENU_CATEGORIES, MenuItem } from '../models/MenuItem.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
 import { oneOf } from '../lib/parse.js';
+import { appSizes } from '../lib/sizes.js';
 
 // What the app may see of a menu item. `available` and `archived` are absent on
 // purpose: everything served here is orderable, so they would always be the
@@ -13,6 +14,7 @@ const ITEM_FIELDS = {
   name: 1,
   category: 1,
   price: 1,
+  sizes: 1,
   description: 1,
   roast: 1,
   origin: 1,
@@ -22,6 +24,11 @@ const ITEM_FIELDS = {
   ingredients: 1,
   imageUrl: 1,
 };
+
+/** An item as the app reads it: only the sizes that are switched on, labelled. */
+function appItem<T extends { sizes?: unknown }>(item: T) {
+  return { ...item, sizes: appSizes(item) };
+}
 
 /** Only what can be ordered right now. */
 const ORDERABLE = { available: true, archived: { $ne: true } };
@@ -44,7 +51,8 @@ export async function listBranches(_req: Request, res: Response) {
 export async function listMenu(req: Request, res: Response) {
   const { category } = req.query;
   const filter = andFilters(ORDERABLE, oneOf(MENU_CATEGORIES, category) ? { category } : null, searchFilter(req.query.search, ['name', 'category', 'origin']));
-  res.json(await paginate(MenuItem, filter, readPageQuery(req), { projection: ITEM_FIELDS, sort: { category: 1, name: 1, _id: 1 } }));
+  const page = await paginate<{ sizes?: unknown }>(MenuItem, filter, readPageQuery(req), { projection: ITEM_FIELDS, sort: { category: 1, name: 1, _id: 1 } });
+  res.json({ ...page, docs: page.docs.map(appItem) });
 }
 
 export async function getMenuItem(req: Request, res: Response) {
@@ -53,5 +61,5 @@ export async function getMenuItem(req: Request, res: Response) {
     res.status(404).json({ error: 'Menu item not found' });
     return;
   }
-  res.json(item);
+  res.json(appItem(item));
 }

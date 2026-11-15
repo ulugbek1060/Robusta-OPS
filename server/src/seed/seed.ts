@@ -21,7 +21,15 @@ const branchesData = [
  * One chain-wide menu, served by every branch — with the coffee detail the
  * owner's Menu screen captures.
  */
-type MenuSeed = { id: string; name: string; category: 'Coffee' | 'Tea'; price: number; description: string; ingredients: { name: string; amount: string }[] };
+type MenuSeed = {
+  id: string;
+  name: string;
+  category: 'Coffee' | 'Tea';
+  price: number;
+  sizes: { id: 's' | 'm' | 'l'; enabled: boolean; price: number }[];
+  description: string;
+  ingredients: { name: string; amount: string }[];
+};
 
 /** [name, category, prices by size]. Two prices mean S/L, three mean S/M/L. */
 const menuSource: [string, 'Coffee' | 'Tea', number[]][] = [
@@ -52,21 +60,22 @@ const menuSource: [string, 'Coffee' | 'Tea', number[]][] = [
   ['Глитвейн', 'Tea', [25000]],
 ];
 
-const SIZE_LABELS: Record<number, string[]> = { 2: ['S', 'L'], 3: ['S', 'M', 'L'] };
+const SIZE_IDS_BY_COUNT: Record<number, ('s' | 'm' | 'l')[]> = { 2: ['s', 'l'], 3: ['s', 'm', 'l'] };
 
-export const menuData: MenuSeed[] = menuSource.flatMap(([name, category, prices], i) =>
-  prices.map((price, j) => {
-    const size = prices.length > 1 ? SIZE_LABELS[prices.length][j] : '';
-    return {
-      id: `item-${i + 1}${size ? `-${size.toLowerCase()}` : ''}`,
-      name: size ? `${name} (${size})` : name,
-      category,
-      price,
-      description: '',
-      ingredients: [],
-    };
-  })
-);
+/** One item per drink; its sizes are switched on in the admin panel. The default is M, else S. */
+export const menuData: MenuSeed[] = menuSource.map(([name, category, prices], i) => {
+  const sizes = prices.length > 1 ? SIZE_IDS_BY_COUNT[prices.length].map((id, j) => ({ id, enabled: true, price: prices[j] })) : [];
+  const def = sizes.find((x) => x.id === 'm') ?? sizes[0];
+  return {
+    id: `item-${i + 1}`,
+    name,
+    category,
+    price: def?.price ?? prices[0],
+    sizes,
+    description: '',
+    ingredients: [],
+  };
+});
 
 /** Staff sign in with the phone number, so every one of these is unique. */
 const workersData = [
@@ -114,7 +123,14 @@ function randomLines() {
     if (chosen.has(item.id)) continue;
     chosen.add(item.id);
     const qty = 1 + Math.floor(Math.random() * 2);
-    lines.push({ menuItemId: item.id, name: item.name, qty, price: item.price });
+    const size = item.sizes.length > 0 ? pick(item.sizes) : null;
+    lines.push({
+      menuItemId: item.id,
+      name: item.name,
+      qty,
+      price: size?.price ?? item.price,
+      ...(size ? { size: { id: size.id, label: size.id.toUpperCase() } } : {}),
+    });
   }
   return lines;
 }

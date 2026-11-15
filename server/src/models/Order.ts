@@ -10,6 +10,16 @@ import { CANCEL_REASONS, CHANNELS } from '../config/orders.js';
 export const ORDER_STATUSES = ['pending', 'new', 'ready', 'completed', 'cancelled'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+/** The size a line was sold in, as it read when the ticket was placed. */
+const orderLineSizeSchema = new Schema(
+  {
+    id: { type: String, required: true },
+    label: { type: String, required: true },
+    volumeMl: { type: Number },
+  },
+  { _id: false }
+);
+
 const orderLineSchema = new Schema(
   {
     menuItemId: { type: String, required: true },
@@ -18,6 +28,8 @@ const orderLineSchema = new Schema(
     // Price snapshot at the moment the ticket was placed — a later menu price
     // change never reaches an already-placed ticket.
     price: { type: Number, required: true },
+    // Absent on one-price items and on tickets from before sizes existed.
+    size: { type: orderLineSizeSchema, required: false },
   },
   { _id: false }
 );

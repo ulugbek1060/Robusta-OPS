@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Plus, Storefront, Fire, Drop, Clock, Coffee, Image as ImageIcon, ListDashes } from '@phosphor-icons/react';
 import { useOwner } from './OwnerContext';
 import { sum } from '../../lib/format';
-import { MENU_CATEGORIES, type MenuItem } from '../../types/menuItem';
+import { MENU_CATEGORIES, SIZE_LABELS, enabledSizes, type MenuItem } from '../../types/menuItem';
 import OwnerMenuDialog from './OwnerMenuDialog';
 import OwnerMenuDetail from './OwnerMenuDetail';
 import { useT } from '../../i18n/I18nContext';
@@ -121,6 +121,11 @@ export default function OwnerMenu() {
                   <div style={{ minWidth: 0 }}>
                     <h3 style={{ fontSize: 16, margin: '0 0 2px' }}>{item.name}</h3>
                     <span className="tag tag-neutral">{t(`category.${item.category}`)}</span>
+                    {enabledSizes(item).length > 0 && (
+                      <span className="tag tag-outline" style={{ marginLeft: 4 }} title={t('sizes.title')}>
+                        {enabledSizes(item).map((s) => SIZE_LABELS[s.id]).join(' · ')}
+                      </span>
+                    )}
                   </div>
                   <div style={{ marginLeft: 'auto', fontFamily: 'var(--font-heading)', fontSize: 18, flexShrink: 0 }}>{sum(item.price)}</div>
                 </div>

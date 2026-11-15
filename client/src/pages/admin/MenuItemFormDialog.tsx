@@ -6,6 +6,7 @@ import { useUi } from '../../state/UiContext';
 import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
+import { SizeEditor, defaultRow, sizeMissingPrice, sizePayload, sizeRowsOf, type SizeRow } from '../../components/SizeEditor';
 
 export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
   const { refreshMenu } = useAdmin();
@@ -16,11 +17,19 @@ export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem |
   const [price, setPrice] = useState(item ? String(item.price) : '');
   const [description, setDescription] = useState(item?.description || '');
   const [available, setAvailable] = useState(item?.available ?? true);
+  const [sizes, setSizes] = useState<SizeRow[]>(sizeRowsOf(item));
+  // With a size on, the item's price is its default size's.
+  const sizeDefault = defaultRow(sizes);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const submit = async () => {
-    const priceNum = Number(price);
+    const missing = sizeMissingPrice(sizes);
+    if (missing) {
+      setError(t('sizes.priceRequired', { size: missing.id.toUpperCase() }));
+      return;
+    }
+    const priceNum = Number(sizeDefault ? sizeDefault.price : price);
     if (!name.trim() || !Number.isFinite(priceNum) || priceNum <= 0) {
       setError(t('menuForm.required'));
       return;
@@ -28,7 +37,7 @@ export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem |
     setSaving(true);
     setError('');
     try {
-      const patch = { name: name.trim(), category, price: priceNum, description: description.trim(), available };
+      const patch = { name: name.trim(), category, price: priceNum, sizes: sizePayload(sizes), description: description.trim(), available };
       if (item) await api.updateMenuItem(item.id, patch);
       else await api.createMenuItem(patch);
       await refreshMenu();
@@ -68,9 +77,17 @@ export default function MenuItemFormDialog({ item, onClose }: { item: MenuItem |
           </div>
           <div className="field">
             <label>{t('field.price')}</label>
-            <input className="input" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="25000" />
+            <input
+              className="input"
+              value={sizeDefault ? sizeDefault.price : price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="25000"
+              disabled={!!sizeDefault}
+              title={sizeDefault ? t('sizes.priceFromSize', { size: sizeDefault.id.toUpperCase() }) : undefined}
+            />
           </div>
         </div>
+        <SizeEditor rows={sizes} onChange={setSizes} />
         <div className="field">
           <label>{t('field.description')}</label>
           <textarea className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('menuForm.descPlaceholder')} />

@@ -5,7 +5,7 @@ import { useUi } from '../../state/UiContext';
 import { sum } from '../../lib/format';
 import { ApiError, errorMessage } from '../../lib/http';
 import { startPendingAlarm, stopPendingAlarm } from '../../lib/chime';
-import type { Order } from '../../types/order';
+import { lineName, type Order } from '../../types/order';
 import { useT } from '../../i18n/I18nContext';
 
 /** Cards on one page of the alert grid. */
@@ -69,7 +69,7 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
         {order.lines.map((l, i) => (
           <li key={i}>
             <span>
-              {l.qty} × {l.name}
+              {l.qty} × {lineName(l)}
             </span>
           </li>
         ))}

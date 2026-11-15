@@ -5,6 +5,7 @@ import { useUi } from '../../state/UiContext';
 import { MENU_CATEGORIES, ROAST_LEVELS, type Ingredient, type MenuItem, type RoastLevel } from '../../types/menuItem';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
+import { SizeEditor, defaultRow, sizeMissingPrice, sizePayload, sizeRowsOf, type SizeRow } from '../../components/SizeEditor';
 
 function numText(v: number | null | undefined): string {
   return typeof v === 'number' ? String(v) : '';
@@ -43,6 +44,9 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
     available: item?.available ?? true,
   });
   const [rows, setRows] = useState<Ingredient[]>(withBlankRow(item?.ingredients ?? []));
+  const [sizes, setSizes] = useState<SizeRow[]>(sizeRowsOf(item));
+  // With a size on, the item's price is its default size's — the price box just mirrors it.
+  const sizeDefault = defaultRow(sizes);
   /** Chosen but not yet uploaded — a new item has no id to attach it to yet. */
   const [pending, setPending] = useState<File | null>(null);
   const [preview, setPreview] = useState<string>('');
@@ -92,7 +96,12 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const price = Number(form.price);
+    const missing = sizeMissingPrice(sizes);
+    if (missing) {
+      setError(t('sizes.priceRequired', { size: missing.id.toUpperCase() }));
+      return;
+    }
+    const price = Number(sizeDefault ? sizeDefault.price : form.price);
     if (!form.name.trim() || !Number.isFinite(price) || price <= 0) {
       setError(t('menuForm.required'));
       return;
@@ -104,6 +113,7 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
         name: form.name.trim(),
         category: form.category,
         price,
+        sizes: sizePayload(sizes),
         description: form.description.trim(),
         roast: form.roast,
         origin: form.origin.trim(),
@@ -196,9 +206,21 @@ export default function OwnerMenuDialog({ item, onClose }: { item: MenuItem | nu
           </div>
           <div className="field">
             <label>{t('field.price')}</label>
-            <input className="input" type="number" step="500" min="0" value={form.price} onChange={text('price')} placeholder="25000" />
+            <input
+              className="input"
+              type="number"
+              step="500"
+              min="0"
+              value={sizeDefault ? sizeDefault.price : form.price}
+              onChange={text('price')}
+              placeholder="25000"
+              disabled={!!sizeDefault}
+              title={sizeDefault ? t('sizes.priceFromSize', { size: sizeDefault.id.toUpperCase() }) : undefined}
+            />
           </div>
         </div>
+
+        <SizeEditor rows={sizes} onChange={setSizes} />
 
         <div className="field">
           <label>{t('field.description')}</label>

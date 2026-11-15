@@ -5,6 +5,7 @@ import { UPLOAD_ROUTE, removeUploadedFile } from '../lib/upload.js';
 import { andFilters, archivedScope, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
 import { oneOf, trimmedText } from '../lib/parse.js';
 import { setUnset } from '../lib/update.js';
+import { defaultSize, isSizeId, parseSizes, storedSizes, type StoredSize } from '../lib/sizes.js';
 
 const MAX_INGREDIENTS = 40;
 
@@ -104,12 +105,38 @@ export async function getMenuItem(req: Request, res: Response) {
   res.json(item);
 }
 
+/**
+ * Reads `sizes` from the body when sent. With at least one size on, the item's
+ * `price` follows its default size; the returned `price` says what to store.
+ */
+function readSizes(
+  body: Record<string, unknown>,
+  current: StoredSize[]
+): { ok: true; sizes: StoredSize[]; changed: boolean; price: number | null } | { ok: false; error: string } {
+  let sizes = current;
+  let changed = false;
+  if ('sizes' in body && body.sizes !== undefined) {
+    const parsed = parseSizes(body.sizes);
+    if (!parsed.ok) return parsed;
+    sizes = parsed.value;
+    changed = true;
+  }
+  return { ok: true, sizes, changed, price: defaultSize({ sizes })?.price ?? null };
+}
+
 export async function createMenuItem(req: Request, res: Response) {
   const body = req.body as Record<string, unknown>;
   const name = trimmedText(body.name);
-  const price = Number(body.price);
   const category = parseCategory(body.category) ?? 'Coffee';
   const description = trimmedText(body.description);
+
+  const sized = readSizes(body, []);
+  if (!sized.ok) {
+    res.status(400).json({ error: sized.error });
+    return;
+  }
+  // With sizes on, the default size sets the price; otherwise it is typed in.
+  const price = sized.price ?? Number(body.price);
 
   if (!name || !Number.isFinite(price) || price <= 0) {
     res.status(400).json({ error: 'Name and a price greater than zero are required.' });
@@ -129,6 +156,7 @@ export async function createMenuItem(req: Request, res: Response) {
     id,
     name,
     price,
+    sizes: sized.sizes,
     category,
     description,
     ...set,
@@ -142,6 +170,12 @@ export async function updateMenuItem(req: Request, res: Response) {
   const set: Record<string, unknown> = {};
   const unset: Record<string, unknown> = {};
 
+  const existing = await MenuItem.findOne({ id: req.params.id }, { sizes: 1 }).lean();
+  if (!existing) {
+    res.status(404).json({ error: 'Menu item not found' });
+    return;
+  }
+
   if (typeof body.name === 'string' && body.name.trim()) set.name = body.name.trim();
   if (typeof body.description === 'string') set.description = body.description.trim();
   const category = parseCategory(body.category);
@@ -154,6 +188,16 @@ export async function updateMenuItem(req: Request, res: Response) {
     }
     set.price = price;
   }
+
+  const sized = readSizes(body, storedSizes(existing));
+  if (!sized.ok) {
+    res.status(400).json({ error: sized.error });
+    return;
+  }
+  if (sized.changed) set.sizes = sized.sizes;
+  // A sized item's price is its default size's, whatever else was sent.
+  if (sized.price !== null) set.price = sized.price;
+
   if (typeof body.available === 'boolean') set.available = body.available;
   if (typeof body.archived === 'boolean') set.archived = body.archived;
 
@@ -168,6 +212,47 @@ export async function updateMenuItem(req: Request, res: Response) {
     res.status(404).json({ error: 'Menu item not found' });
     return;
   }
+  res.json(item);
+}
+
+/**
+ * Switches one size on or off — the quick toggle on the menu list.
+ * `PATCH /menu/:id/sizes/:sizeId { enabled }`. Switching a size on that has no
+ * price yet is refused; set its price in the item editor first.
+ */
+export async function setSizeEnabled(req: Request, res: Response) {
+  const { id, sizeId } = req.params;
+  const enabled = (req.body as { enabled?: unknown } | undefined)?.enabled;
+  if (!isSizeId(sizeId)) {
+    res.status(400).json({ error: 'Size must be one of S, M, L.' });
+    return;
+  }
+  if (typeof enabled !== 'boolean') {
+    res.status(400).json({ error: 'enabled must be true or false.' });
+    return;
+  }
+
+  const existing = await MenuItem.findOne({ id }, { sizes: 1 }).lean();
+  if (!existing) {
+    res.status(404).json({ error: 'Menu item not found' });
+    return;
+  }
+
+  const sizes = storedSizes(existing);
+  const current = sizes.find((s) => s.id === sizeId);
+  if (enabled && !(current && current.price > 0)) {
+    res.status(400).json({ error: 'Set a price for this size before switching it on.', code: 'SIZE_PRICE_REQUIRED' });
+    return;
+  }
+  const next = current
+    ? sizes.map((s) => (s.id === sizeId ? { ...s, enabled } : s))
+    : sizes; // switching off a size that was never set up changes nothing
+
+  const set: Record<string, unknown> = { sizes: next };
+  const price = defaultSize({ sizes: next })?.price;
+  if (price !== undefined) set.price = price;
+
+  const item = await MenuItem.findOneAndUpdate({ id }, { $set: set }, { new: true, projection: { _id: 0 } }).lean();
   res.json(item);
 }
 

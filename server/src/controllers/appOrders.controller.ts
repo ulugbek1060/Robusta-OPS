@@ -40,7 +40,15 @@ function orderView(order: OrderDoc, branchName: string | null) {
     branchId: o.branchId,
     branchName,
     status: o.status,
-    lines: o.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price, lineTotal: roundSum(l.price * l.qty) })),
+    lines: o.lines.map((l) => ({
+      menuItemId: l.menuItemId,
+      name: l.name,
+      qty: l.qty,
+      sizeId: l.size?.id ?? null,
+      size: l.size ? { id: l.size.id, label: l.size.label, ...(l.size.volumeMl ? { volumeMl: l.size.volumeMl } : {}) } : null,
+      price: l.price,
+      lineTotal: roundSum(l.price * l.qty),
+    })),
     total: o.total,
     note: o.note,
     placedAt: o.placedAt,
@@ -161,6 +169,16 @@ export async function placeOrder(req: Request, res: Response) {
     res.status(409).json({ error: 'Some items in your cart are no longer available.', code: 'CART_CHANGED', cart: view });
     return;
   }
+  // Same for a size that was switched off: the cart now holds the default size
+  // instead, which the customer confirms by ordering again.
+  if (view.adjusted.length > 0) {
+    await Cart.updateOne(
+      { customerId: shopper.id, updatedAt: cart.updatedAt },
+      { $set: { lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, qty: l.qty, ...(l.sizeId ? { sizeId: l.sizeId } : {}) })), updatedAt: new Date() } }
+    );
+    res.status(409).json({ error: 'A size you chose is no longer available.', code: 'CART_CHANGED', cart: { ...view, adjusted: [] } });
+    return;
+  }
 
   // Checked here, after everything that could be the customer's own mistake, so
   // a refused order (closed branch, sold-out item) does not use up an allowance.
@@ -194,7 +212,7 @@ export async function placeOrder(req: Request, res: Response) {
       customerName: branchCustomer?.name || ticketName,
       customerPhone: ticketDigits ? `+${ticketDigits}` : '',
       note,
-      lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price })),
+      lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price, ...(l.size ? { size: l.size } : {}) })),
       total: view.total,
     } as Omit<OrderDoc, 'id' | 'placedAt' | 'status'>);
     // Rings the branch's Live orders board straight away, for staff to accept.

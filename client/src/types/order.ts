@@ -8,6 +8,13 @@ export interface OrderLine {
   name: string;
   qty: number;
   price: number;
+  /** The size it was sold in; absent for one-price items. */
+  size?: { id: string; label: string; volumeMl?: number };
+}
+
+/** "Latte (M)", or just the name when the line has no size. */
+export function lineName(l: Pick<OrderLine, 'name' | 'size'>): string {
+  return l.size ? `${l.name} (${l.size.label})` : l.name;
 }
 
 export interface Order {

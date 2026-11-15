@@ -12,11 +12,14 @@ import { nextTicketId } from '../lib/ticketIds.js';
 import { afterRejected, isExpired } from '../lib/orderAcceptance.js';
 import { roundSum } from '../lib/money.js';
 import { oneOf } from '../lib/parse.js';
+import { chooseSize, priceIn, sizeView } from '../lib/sizes.js';
 import { DAY_MS, daysBeforeNow } from '../lib/time.js';
 
 interface CreateOrderLine {
   menuItemId: string;
   qty: number;
+  /** 's' | 'm' | 'l'; left out, the item's default size. */
+  sizeId?: string;
 }
 
 /** A `YYYY-MM-DD` query value as a date, or null when absent or unreadable. */
@@ -102,7 +105,13 @@ export async function createOrder(req: Request, res: Response) {
     const item = byId.get(line.menuItemId);
     const qty = Math.max(1, Math.floor(Number(line.qty) || 1));
     if (!item) continue;
-    lines.push({ menuItemId: item.id, name: item.name, qty, price: item.price });
+    const choice = chooseSize(item, line.sizeId);
+    if (!choice.ok) {
+      res.status(400).json({ error: `${item.name}: that size is switched off.`, code: 'INVALID_SIZE' });
+      return;
+    }
+    const size = choice.size;
+    lines.push({ menuItemId: item.id, name: item.name, qty, price: priceIn(item, size), ...(size ? { size: sizeView(size) } : {}) });
   }
   if (lines.length === 0) {
     res.status(400).json({ error: 'None of the selected items could be found.' });

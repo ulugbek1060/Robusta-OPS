@@ -82,6 +82,14 @@ const MESSAGES: Record<string, Translations> = {
   // menu
   'Name and a price greater than zero are required.': { ru: 'Укажите название и цену больше нуля.', uz: "Nomi va noldan katta narx ko'rsatilishi shart." },
   'Price must be greater than zero.': { ru: 'Цена должна быть больше нуля.', uz: "Narx noldan katta bo'lishi kerak." },
+  'sizes must be a list of { id, enabled, price }.': { ru: 'sizes должен быть списком { id, enabled, price }.', uz: "sizes { id, enabled, price } ro'yxati bo'lishi kerak." },
+  'Size must be one of S, M, L.': { ru: 'Размер должен быть S, M или L.', uz: "O'lcham S, M yoki L bo'lishi kerak." },
+  'Each size can be listed only once.': { ru: 'Каждый размер можно указать только один раз.', uz: "Har bir o'lcham faqat bir marta ko'rsatiladi." },
+  'Size prices must be zero or more.': { ru: 'Цена размера не может быть отрицательной.', uz: "O'lcham narxi manfiy bo'lishi mumkin emas." },
+  'Every size that is on needs a price greater than zero.': { ru: 'У каждого включённого размера должна быть цена больше нуля.', uz: "Har bir yoqilgan o'lcham uchun noldan katta narx kerak." },
+  'Volume must be between 1 and 5000 ml.': { ru: 'Объём должен быть от 1 до 5000 мл.', uz: "Hajm 1 dan 5000 ml gacha bo'lishi kerak." },
+  'enabled must be true or false.': { ru: 'enabled должен быть true или false.', uz: "enabled true yoki false bo'lishi kerak." },
+  'Set a price for this size before switching it on.': { ru: 'Сначала укажите цену для этого размера.', uz: "Avval bu o'lcham uchun narx belgilang." },
   'Caffeine, calories and prep time must be zero or more.': {
     ru: 'Кофеин, калории и время приготовления не могут быть отрицательными.',
     uz: "Kofein, kaloriya va tayyorlash vaqti manfiy bo'lishi mumkin emas.",
@@ -168,6 +176,8 @@ const MESSAGES: Record<string, Translations> = {
   'That branch is no longer available. Choose another.': { ru: 'Этот филиал больше недоступен. Выберите другой.', uz: 'Bu filial endi mavjud emas. Boshqasini tanlang.' },
   'Some items in your cart are no longer available.': { ru: 'Некоторых позиций из корзины больше нет в наличии.', uz: "Savatingizdagi ba'zi mahsulotlar endi mavjud emas." },
   'Too many orders. Sign in, or try again later.': { ru: 'Слишком много заказов. Войдите в аккаунт или попробуйте позже.', uz: "Buyurtmalar juda ko'p. Tizimga kiring yoki keyinroq urinib ko'ring." },
+  'That size is not available for this item.': { ru: 'Этот размер недоступен для этой позиции.', uz: "Bu mahsulot uchun bunday o'lcham mavjud emas." },
+  'A size you chose is no longer available.': { ru: 'Выбранный размер больше недоступен.', uz: "Siz tanlagan o'lcham endi mavjud emas." },
   'Your cart just changed. Review it and try again.': { ru: 'Корзина только что изменилась. Проверьте её и попробуйте снова.', uz: "Savatingiz hozirgina o'zgardi. Tekshirib, qayta urinib ko'ring." },
 
   // mobile app: push
@@ -193,6 +203,7 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => Translations][] = [
   [/^At most (\d+) of one item\.$/, (m) => ({ ru: `Не больше ${m[1]} шт. одной позиции.`, uz: `Bitta mahsulotdan ko'pi bilan ${m[1]} ta.` })],
   [/^At most (\d+) different items\.$/, (m) => ({ ru: `Не больше ${m[1]} разных позиций.`, uz: `Ko'pi bilan ${m[1]} xil mahsulot.` })],
   [/^Unknown menu item: (.+)\.$/, (m) => ({ ru: `Неизвестная позиция меню: ${m[1]}.`, uz: `Noma'lum menyu mahsuloti: ${m[1]}.` })],
+  [/^(.+): that size is switched off\.$/, (m) => ({ ru: `${m[1]}: этот размер отключён.`, uz: `${m[1]}: bu o'lcham o'chirilgan.` })],
   [/^Note must be at most (\d+) characters\.$/, (m) => ({ ru: `Комментарий — не более ${m[1]} символов.`, uz: `Izoh ko'pi bilan ${m[1]} belgidan iborat bo'lishi kerak.` })],
   [/^(.+) is closed right now\.$/, (m) => ({ ru: `${m[1]} сейчас закрыт.`, uz: `${m[1]} hozir yopiq.` })],
   [/^Password must be at least (\d+) characters\.$/, (m) => ({ ru: `Пароль — не менее ${m[1]} символов.`, uz: `Parol kamida ${m[1]} ta belgidan iborat bo'lishi kerak.` })],

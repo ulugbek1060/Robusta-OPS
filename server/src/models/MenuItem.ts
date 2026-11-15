@@ -1,5 +1,6 @@
 import { Schema, model, type InferSchemaType } from 'mongoose';
 import mongoosePaginate from 'mongoose-paginate-v2';
+import { SIZE_IDS } from '../lib/sizes.js';
 
 export const MENU_CATEGORIES = ['Coffee', 'Tea', 'Pastry', 'Food', 'Other'] as const;
 export const ROAST_LEVELS = ['Light', 'Medium', 'Dark'] as const;
@@ -14,6 +15,21 @@ const ingredientSchema = new Schema(
 );
 
 /**
+ * One of the fixed sizes S, M, L (see lib/sizes.ts). Switched on and off from
+ * the admin panel; a size that is off keeps its price for when it comes back.
+ */
+const sizeSchema = new Schema(
+  {
+    id: { type: String, enum: SIZE_IDS, required: true },
+    enabled: { type: Boolean, default: false },
+    // The full price of this size, not a difference from another.
+    price: { type: Number, min: 0, default: 0 },
+    volumeMl: { type: Number, min: 0 },
+  },
+  { _id: false }
+);
+
+/**
  * The menu is chain-wide: one catalogue that every filial serves, managed by
  * the owner. It deliberately carries no `branchId` — an item added here shows
  * up at every branch at once.
@@ -23,7 +39,10 @@ const menuItemSchema = new Schema(
     id: { type: String, required: true, unique: true },
     name: { type: String, required: true },
     category: { type: String, enum: MENU_CATEGORIES, required: true, default: 'Coffee' },
+    // The item's price — with sizes on, always the default size's price
+    // (kept in step by the menu controller), so lists show one number.
     price: { type: Number, required: true },
+    sizes: { type: [sizeSchema], default: [] },
     description: { type: String, default: '' },
     // Coffee detail. All optional — a pastry has no roast, and an item entered
     // in a hurry should still save.

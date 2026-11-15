@@ -5,6 +5,28 @@ import { useUi } from '../../state/UiContext';
 import { sum } from '../../lib/format';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
+import { SIZE_LABELS, enabledSizes, type MenuItem, type SizeId } from '../../types/menuItem';
+
+/** One thing that can be put on a ticket: an item, in one of its sizes when it has them. */
+interface TicketPick {
+  key: string;
+  item: MenuItem;
+  sizeId?: SizeId;
+  label: string;
+  price: number;
+}
+
+function picksOf(item: MenuItem): TicketPick[] {
+  const sizes = enabledSizes(item);
+  if (sizes.length === 0) return [{ key: item.id, item, label: item.name, price: item.price }];
+  return sizes.map((s) => ({
+    key: `${item.id}~${s.id}`,
+    item,
+    sizeId: s.id,
+    label: `${item.name} · ${SIZE_LABELS[s.id]}${s.volumeMl ? ` (${s.volumeMl} ml)` : ''}`,
+    price: s.price,
+  }));
+}
 
 export default function CounterOrderDialog({ onClose }: { onClose: () => void }) {
   const { menu, createOrder } = useAdmin();
@@ -20,11 +42,10 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
   const [submitting, setSubmitting] = useState(false);
 
   const available = menu.filter((m) => m.available && !m.archived);
-  const lines = Object.entries(qtyById).filter(([, qty]) => qty > 0);
-  const total = lines.reduce((a, [id, qty]) => {
-    const item = available.find((m) => m.id === id);
-    return a + (item ? item.price * qty : 0);
-  }, 0);
+  const picks = available.flatMap(picksOf);
+  const byKey = new Map(picks.map((p) => [p.key, p]));
+  const lines = Object.entries(qtyById).filter(([key, qty]) => qty > 0 && byKey.has(key));
+  const total = lines.reduce((a, [key, qty]) => a + (byKey.get(key)?.price ?? 0) * qty, 0);
 
   const bump = (id: string, delta: number) => setQtyById((prev) => ({ ...prev, [id]: Math.max(0, (prev[id] || 0) + delta) }));
 
@@ -41,7 +62,10 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
         customerName: customerName.trim() || t('counter.walkIn'),
         customerPhone: customerPhone.trim(),
         note: note.trim(),
-        lines: lines.map(([menuItemId, qty]) => ({ menuItemId, qty })),
+        lines: lines.map(([key, qty]) => {
+          const p = byKey.get(key)!;
+          return { menuItemId: p.item.id, qty, ...(p.sizeId ? { sizeId: p.sizeId } : {}) };
+        }),
       });
       flash(t('counter.placed', { id: order.id }));
       onClose();
@@ -63,21 +87,21 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 280, overflowY: 'auto' }}>
-          {available.map((item) => {
-            const qty = qtyById[item.id] || 0;
+          {picks.map(({ key, item, label, price }) => {
+            const qty = qtyById[key] || 0;
             return (
-              <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderBottom: '1px solid var(--color-divider)' }}>
+              <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderBottom: '1px solid var(--color-divider)' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14 }}>{item.name}</div>
+                  <div style={{ fontSize: 14 }}>{label}</div>
                   <div className="text-muted" style={{ fontSize: 12 }}>
-                    {sum(item.price)} · {t(`category.${item.category}`)}
+                    {sum(price)} · {t(`category.${item.category}`)}
                   </div>
                 </div>
-                <button className="btn btn-secondary btn-icon" onClick={() => bump(item.id, -1)} disabled={qty === 0}>
+                <button className="btn btn-secondary btn-icon" onClick={() => bump(key, -1)} disabled={qty === 0}>
                   <Minus />
                 </button>
                 <span style={{ minWidth: 20, textAlign: 'center', fontFamily: 'var(--font-heading)' }}>{qty}</span>
-                <button className="btn btn-secondary btn-icon" onClick={() => bump(item.id, 1)}>
+                <button className="btn btn-secondary btn-icon" onClick={() => bump(key, 1)}>
                   <Plus />
                 </button>
               </div>

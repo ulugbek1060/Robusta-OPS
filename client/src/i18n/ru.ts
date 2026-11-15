@@ -274,6 +274,18 @@ export const ru: Messages = {
   'menuForm.caffeineMg': 'Кофеин, мг',
   'menuForm.prepMin': 'Готовка, мин',
   'menuForm.availableEverywhere': 'В наличии во всех филиалах',
+  'sizes.title': "Размеры",
+  'sizes.hint': "Отметьте размеры, в которых продаётся позиция. У каждого размера своя полная цена; выключенный размер сохраняет цену.",
+  'sizes.pricePlaceholder': "Цена, сум",
+  'sizes.priceOf': "Цена размера {size}",
+  'sizes.volumeOf': "Объём размера {size}, мл",
+  'sizes.ml': "мл",
+  'sizes.defaultIs': "Размер по умолчанию: {size} (его цена видна в списках).",
+  'sizes.priceFromSize': "Задаётся размером по умолчанию, {size}",
+  'sizes.priceRequired': "Размер {size} включён — укажите цену больше нуля.",
+  'sizes.needsPrice': "У размера {size} нет цены — укажите её в редакторе",
+  'sizes.turnOff': "Размер {size} ({price}) включён — нажмите, чтобы выключить",
+  'sizes.turnOn': "Размер {size} ({price}) выключен — нажмите, чтобы включить",
 
   'ownerMenu.bannerPre': 'Это меню действует',
   'ownerMenu.bannerStrong': {

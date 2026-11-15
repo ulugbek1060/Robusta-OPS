@@ -10,6 +10,32 @@ export interface Ingredient {
   amount: string;
 }
 
+/** The fixed drink sizes. Each is switched on or off per item in the admin panel. */
+export const SIZE_IDS = ['s', 'm', 'l'] as const;
+export type SizeId = (typeof SIZE_IDS)[number];
+
+export const SIZE_LABELS: Record<SizeId, string> = { s: 'S', m: 'M', l: 'L' };
+
+/** One size of an item. `price` is the full price of that size; a size that is off keeps its price. */
+export interface MenuSize {
+  id: SizeId;
+  enabled: boolean;
+  price: number;
+  volumeMl?: number | null;
+}
+
+/** The sizes that are switched on, in S/M/L order. Empty for a one-price item. */
+export function enabledSizes(item: Pick<MenuItem, 'sizes'>): MenuSize[] {
+  const sizes = item.sizes ?? [];
+  return SIZE_IDS.map((id) => sizes.find((s) => s.id === id)).filter((s): s is MenuSize => !!s && s.enabled);
+}
+
+/** The size an order gets when none is chosen: M when it is on, otherwise the smallest that is (as the server decides). */
+export function defaultSize(item: Pick<MenuItem, 'sizes'>): MenuSize | null {
+  const on = enabledSizes(item);
+  return on.find((s) => s.id === 'm') ?? on[0] ?? null;
+}
+
 /**
  * One chain-wide catalogue — an item here is on the menu at every branch, so
  * there is no `branchId`.
@@ -18,7 +44,10 @@ export interface MenuItem {
   id: string;
   name: string;
   category: MenuCategory;
+  /** With sizes on, always the default size's price. */
   price: number;
+  /** S, M and L as set up for this item — on or off. Absent or empty: one price. */
+  sizes?: MenuSize[];
   description: string;
   /** Coffee detail — all optional; `null` in a patch clears the counts. */
   roast?: RoastLevel | '';

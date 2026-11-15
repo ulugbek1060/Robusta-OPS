@@ -1,4 +1,4 @@
-import type { Order, OrderStatus } from '../types/order';
+import { lineName, type Order, type OrderStatus } from '../types/order';
 
 /** Calendar days between the date and today, in local time. */
 export function daysAgo(dateIso: string): number {
@@ -7,7 +7,7 @@ export function daysAgo(dateIso: string): number {
 }
 
 export function orderItemsSummary(o: Order): string {
-  return o.lines.map((l) => (l.qty > 1 ? `${l.name} × ${l.qty}` : l.name)).join(', ');
+  return o.lines.map((l) => (l.qty > 1 ? `${lineName(l)} × ${l.qty}` : lineName(l))).join(', ');
 }
 
 export function isToday(iso: string): boolean {

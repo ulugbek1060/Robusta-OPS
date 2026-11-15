@@ -2,7 +2,7 @@ import { Schema, model, type InferSchemaType } from 'mongoose';
 import { DAY_MS } from '../lib/time.js';
 
 /**
- * Only ids and quantities are stored. Names and prices are looked up from the
+ * Only ids, sizes and quantities are stored. Names and prices are looked up from the
  * menu every time the cart is read, so a price change or a sold-out item is
  * never hidden behind a stale copy.
  */
@@ -10,6 +10,8 @@ const cartLineSchema = new Schema(
   {
     menuItemId: { type: String, required: true },
     qty: { type: Number, required: true, min: 1 },
+    // 's' | 'm' | 'l' for an item sold in sizes; absent for a one-price item.
+    sizeId: { type: String },
   },
   { _id: false }
 );

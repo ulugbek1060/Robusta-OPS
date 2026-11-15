@@ -4,7 +4,7 @@ import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { STATUS_TAG_CLASS } from '../../lib/adminCalc';
 import { sum } from '../../lib/format';
-import type { Order, OrderStatus } from '../../types/order';
+import { lineName, type Order, type OrderStatus } from '../../types/order';
 import type { MsgKey } from '../../i18n/en';
 import { useT } from '../../i18n/I18nContext';
 
@@ -85,10 +85,10 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
 
       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 10 }}>{t('order.items')}</div>
       <div style={{ display: 'grid', gap: 8, marginBottom: 16 }}>
-        {order.lines.map((l) => (
-          <div key={l.menuItemId} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+        {order.lines.map((l, i) => (
+          <div key={`${l.menuItemId}-${l.size?.id ?? ''}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
             <span>
-              {l.qty > 1 ? `${l.name} × ${l.qty}` : l.name}
+              {l.qty > 1 ? `${lineName(l)} × ${l.qty}` : lineName(l)}
             </span>
             <span className="text-muted">{sum(l.price * l.qty)}</span>
           </div>

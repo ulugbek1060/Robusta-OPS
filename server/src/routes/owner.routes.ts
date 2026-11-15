@@ -20,6 +20,7 @@ import {
   getMenuItem,
   listMenu,
   setMenuImage,
+  setSizeEnabled,
   updateMenuItem,
 } from '../controllers/menu.controller.js';
 
@@ -47,6 +48,7 @@ ownerRouter.post('/menu', wrap(createMenuItem));
 ownerRouter.get('/menu/:id', wrap(getMenuItem));
 ownerRouter.patch('/menu/:id', wrap(updateMenuItem));
 ownerRouter.delete('/menu/:id', wrap(deleteMenuItem));
+ownerRouter.patch('/menu/:id/sizes/:sizeId', wrap(setSizeEnabled));
 
 // `uploadImage` answers its own 400s for a rejected or oversized file.
 ownerRouter.post('/menu/:id/image', uploadImage, wrap(setMenuImage));

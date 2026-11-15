@@ -1,7 +1,7 @@
 import { request, requestForm, type PageParams } from './http';
 import { qs, type Page } from './paged';
 import type { Branch } from '../types/branch';
-import type { Ingredient, MenuItem } from '../types/menuItem';
+import type { Ingredient, MenuItem, MenuSize, SizeId } from '../types/menuItem';
 import type { Worker, WorkerRole } from '../types/worker';
 import type { OwnerSession } from '../types/session';
 
@@ -35,6 +35,8 @@ export interface MenuPayload {
   name: string;
   category: MenuItem['category'];
   price: number;
+  /** S/M/L, on or off. With any on, the server sets `price` from the default size. */
+  sizes: MenuSize[];
   description: string;
   roast: MenuItem['roast'];
   origin: string;
@@ -77,6 +79,9 @@ export const ownerApi = {
   updateMenuItem: (id: string, patch: Partial<MenuPayload> & { archived?: boolean }) =>
     request<MenuItem>(`/owner/menu/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteMenuItem: (id: string) => request<{ ok: true }>(`/owner/menu/${id}`, { method: 'DELETE' }),
+  /** Switches one size (S/M/L) of an item on or off. */
+  setSizeEnabled: (id: string, sizeId: SizeId, enabled: boolean) =>
+    request<MenuItem>(`/owner/menu/${id}/sizes/${sizeId}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
 
   /** Replaces the item's photo. The server deletes whatever it had before. */
   uploadMenuImage: (id: string, file: File) => {

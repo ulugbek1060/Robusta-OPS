@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ownerApi, type MenuPayload, type OwnerOverview, type WorkerPayload } from '../../lib/ownerApi';
 import type { Branch } from '../../types/branch';
-import type { MenuItem } from '../../types/menuItem';
+import type { MenuItem, SizeId } from '../../types/menuItem';
 import type { Worker } from '../../types/worker';
 import { useT } from '../../i18n/I18nContext';
 
@@ -26,6 +26,7 @@ interface OwnerContextValue {
   createMenuItem: (payload: MenuPayload) => Promise<MenuItem>;
   updateMenuItem: (id: string, patch: Partial<MenuPayload> & { archived?: boolean }) => Promise<MenuItem>;
   deleteMenuItem: (id: string) => Promise<unknown>;
+  setSizeEnabled: (id: string, sizeId: SizeId, enabled: boolean) => Promise<MenuItem>;
   uploadMenuImage: (id: string, file: File) => Promise<MenuItem>;
   removeMenuImage: (id: string) => Promise<MenuItem>;
 
@@ -76,6 +77,7 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
       createMenuItem: thenRefresh(ownerApi.createMenuItem),
       updateMenuItem: thenRefresh(ownerApi.updateMenuItem),
       deleteMenuItem: thenRefresh(ownerApi.deleteMenuItem),
+      setSizeEnabled: thenRefresh(ownerApi.setSizeEnabled),
       uploadMenuImage: thenRefresh(ownerApi.uploadMenuImage),
       removeMenuImage: thenRefresh(ownerApi.removeMenuImage),
     };
