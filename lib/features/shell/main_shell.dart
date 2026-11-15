@@ -190,6 +190,7 @@ class _FloatingNav extends ConsumerWidget {
                   children: [
                     for (var i = 0; i < _tabs.length; i++)
                       _NavItem(
+                        key: ValueKey('tab-$i'),
                         selected: i == index,
                         icon: i == index ? _tabs[i].$1 : _tabs[i].$2,
                         label: labels[i],
@@ -209,6 +210,7 @@ class _FloatingNav extends ConsumerWidget {
 
 class _NavItem extends StatelessWidget {
   const _NavItem({
+    super.key,
     required this.selected,
     required this.icon,
     required this.label,

@@ -7,12 +7,14 @@ import '../../data/models/cart.dart';
 import '../../data/models/menu.dart';
 import '../../data/models/order.dart';
 import '../../state/app_state.dart';
+import '../../state/branch_state.dart';
 import '../../state/cart_state.dart';
 import '../../state/orders_state.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../branches/branch_screen.dart';
 import '../branches/branch_sheet.dart';
 import '../menu/item_detail_screen.dart';
 import '../orders/order_detail_screen.dart';
@@ -377,6 +379,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         SliverToBoxAdapter(
           child: Column(
             children: [
+              const _PricesNote(),
               for (final MapEntry(key: c, value: list) in sections.entries)
                 Column(
                   key: _sectionKey(c),
@@ -465,6 +468,39 @@ class _ChipBar extends SliverPersistentHeaderDelegate {
 }
 
 /// A category's title over its grid, with how many drinks it holds.
+/// Before a branch is chosen the menu shows chain prices; with more than one
+/// branch, say that the chosen one may charge differently.
+class _PricesNote extends ConsumerWidget {
+  const _PricesNote();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chosen = ref.watch(currentBranchProvider) != null;
+    final many = (ref.watch(branchesProvider).value?.length ?? 0) > 1;
+    if (chosen || !many) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.x2l,
+        AppSpace.page,
+        0,
+      ),
+      child: Row(
+        children: [
+          const Icon(AppIcons.info, size: AppIcon.sm, color: AppColors.muted),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Text(
+              context.s.pricesMayDiffer,
+              style: sans(fontSize: AppFont.body, color: AppColors.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     super.key,
@@ -654,7 +690,27 @@ class _BranchCard extends ConsumerWidget {
                 style: overline(color: AppColors.cream.withValues(alpha: 0.7)),
               ),
               const SizedBox(height: AppSpace.xs),
-              Text(b.name, style: display(AppFont.h1, color: AppColors.cream)),
+              // Tap the branch to see its page: photo, bio, its own menu.
+              Pressable(
+                scale: 0.98,
+                onTap: () => openBranch(context, b),
+                child: Row(
+                  children: [
+                    BranchLogo(branch: b, size: 40, ring: true),
+                    const SizedBox(width: AppSpace.lg),
+                    Expanded(
+                      child: Text(
+                        b.name,
+                        style: display(AppFont.h1, color: AppColors.cream),
+                      ),
+                    ),
+                    Icon(
+                      AppIcons.forward,
+                      color: AppColors.cream.withValues(alpha: 0.8),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: AppSpace.xl),
               Row(
                 children: [

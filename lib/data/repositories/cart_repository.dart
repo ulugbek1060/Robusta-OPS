@@ -10,25 +10,28 @@ class CartRepository {
   Future<Cart> get() async => Cart.fromJson(await _api.get('/cart'));
 
   /// Replaces the cart's items; the branch already chosen (if any) is left as it is.
-  /// `qty` is 1–99, at most 50 distinct items; an empty [lines] empties the cart **and clears its branch**.
+  /// `qty` is 1–99, at most 50 lines; an empty [lines] empties the cart **and clears its branch**.
   /// Prices are never sent: the server reads them from the live menu.
   ///
-  /// Each line also carries its [choices] (size, options, note), as
+  /// The same drink can be on several lines, one per size. Each line also
+  /// carries the options and note kept for it in [choices] (by line key), as
   /// docs/mobile-item-options.md specifies; a server without them ignores them.
   Future<Cart> replace({
-    required Map<String, int> lines,
+    required List<CartDraft> lines,
     Map<String, LineChoice> choices = const {},
   }) async => Cart.fromJson(
     await _api.put(
       '/cart',
       body: {
         'lines': [
-          for (final e in lines.entries)
-            if (e.value > 0)
+          for (final l in lines)
+            if (l.qty > 0)
               {
-                'menuItemId': e.key,
-                'qty': e.value,
-                ...?choices[e.key]?.toJson(),
+                'menuItemId': l.menuItemId,
+                'qty': l.qty,
+                // The line's own size wins over whatever the choice remembers.
+                ...?(choices[l.key]?.toJson()?..remove('sizeId')),
+                'sizeId': ?l.sizeId,
               },
         ],
       },

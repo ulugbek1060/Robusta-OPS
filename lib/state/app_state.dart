@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/i18n/app_lang.dart';
 import '../data/models/menu.dart';
+import 'branch_state.dart';
 import 'providers.dart';
 import 'session.dart';
 
@@ -63,8 +64,22 @@ final favoritesProvider = NotifierProvider<FavoritesController, Set<String>>(
 // ---- Menu -----------------------------------------------------------------
 
 /// The whole menu in one call. Categories and search are applied on the device.
-final menuProvider = FutureProvider<List<MenuItem>>(
-  (ref) => ref.watch(menuRepositoryProvider).fullMenu(),
+/// Once the cart has a branch, it is that branch's menu at its prices
+/// (docs/branches-plan.md); before then, the chain's.
+final menuProvider = FutureProvider<List<MenuItem>>((ref) {
+  final branchId = ref.watch(currentBranchProvider.select((b) => b?.id));
+  return ref.watch(menuRepositoryProvider).fullMenu(branchId: branchId);
+});
+
+/// What one branch sells, at its prices — its page in the app.
+final branchMenuProvider = FutureProvider.family<List<MenuItem>, String>(
+  (ref, branchId) =>
+      ref.watch(menuRepositoryProvider).fullMenu(branchId: branchId),
+);
+
+/// One branch with its profile, fresh from the server.
+final branchProvider = FutureProvider.family<Branch, String>(
+  (ref, id) => ref.watch(menuRepositoryProvider).branch(id),
 );
 
 final branchesProvider = FutureProvider<List<Branch>>(

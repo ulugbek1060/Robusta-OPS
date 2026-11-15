@@ -1,5 +1,28 @@
 import 'menu.dart' show Branch;
 
+/// A cart line's identity: the drink and its size. The same drink in two sizes
+/// is two lines (`latte~s`, `latte~l`); a one-price item is just its id. Matches
+/// the server's `lineId`.
+String cartLineKey(String menuItemId, String? sizeId) =>
+    sizeId == null ? menuItemId : '$menuItemId~$sizeId';
+
+/// The menu item id of a [cartLineKey].
+String menuItemIdOfKey(String key) => key.split('~').first;
+
+/// A line as the app sends it with `PUT /cart`.
+class CartDraft {
+  const CartDraft({required this.menuItemId, required this.qty, this.sizeId});
+
+  final String menuItemId;
+  final String? sizeId;
+  final int qty;
+
+  String get key => cartLineKey(menuItemId, sizeId);
+
+  CartDraft withQty(int qty) =>
+      CartDraft(menuItemId: menuItemId, sizeId: sizeId, qty: qty);
+}
+
 class CartLine {
   const CartLine({
     required this.menuItemId,
@@ -39,6 +62,9 @@ class CartLine {
   /// This drink's note for the barista.
   final String note;
 
+  /// This line's identity: the drink and its size (see [cartLineKey]).
+  String get key => lineId ?? cartLineKey(menuItemId, sizeId);
+
   /// Whether the server returned this line's options and note itself. Until
   /// it does, the app keeps them on the device (see LineChoices). The size is
   /// kept by the server already ([sizeId]).
@@ -62,7 +88,8 @@ class CartLine {
   );
 }
 
-enum RemovedReason { unavailable, notFound }
+/// `notAtBranch`: still on the menu, but the cart's branch does not sell it.
+enum RemovedReason { unavailable, notFound, notAtBranch }
 
 /// A stored line that can no longer be sold. It stays in the server cart and comes back
 /// if the item returns to the menu.
@@ -80,9 +107,11 @@ class RemovedLine {
   factory RemovedLine.fromJson(Map<String, dynamic> j) => RemovedLine(
     menuItemId: j['menuItemId'] as String,
     name: j['name'] as String? ?? '',
-    reason: j['reason'] == 'not_found'
-        ? RemovedReason.notFound
-        : RemovedReason.unavailable,
+    reason: switch (j['reason']) {
+      'not_found' => RemovedReason.notFound,
+      'not_at_branch' => RemovedReason.notAtBranch,
+      _ => RemovedReason.unavailable,
+    },
   );
 }
 
@@ -110,8 +139,13 @@ class Cart {
   /// At least one item, a branch chosen, and that branch open.
   bool get canOrder => lines.isNotEmpty && (branch?.isOpen ?? false);
 
+  /// How many of [menuItemId] are in the cart, all sizes together.
   int qtyOf(String menuItemId) =>
-      lines.where((l) => l.menuItemId == menuItemId).firstOrNull?.qty ?? 0;
+      linesOf(menuItemId).fold(0, (sum, l) => sum + l.qty);
+
+  /// The lines of [menuItemId] — one per size.
+  Iterable<CartLine> linesOf(String menuItemId) =>
+      lines.where((l) => l.menuItemId == menuItemId);
 
   factory Cart.fromJson(Map<String, dynamic> j) => Cart(
     branchId: j['branchId'] as String?,

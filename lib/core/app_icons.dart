@@ -15,14 +15,14 @@ import 'package:flutter/widgets.dart';
 abstract final class AppIcons {
   // ---- Navigation and tabs ---------------------------------------------------
 
-  /// Home tab.
+  /// Home tab: a storefront, the same icon the web panel uses for branches.
   static const IconData home = IconData(
-    0xe2c2,
+    0xe470,
     fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
   static const IconData homeActive = IconData(
-    0xe2c2,
+    0xe470,
     fontFamily: 'PhosphorFill',
     fontPackage: 'phosphor_flutter',
   );
@@ -53,14 +53,14 @@ abstract final class AppIcons {
     fontPackage: 'phosphor_flutter',
   );
 
-  /// Profile tab.
+  /// Profile tab (userCircle, as in the admin app).
   static const IconData profile = IconData(
-    0xe4c2,
+    0xe4c4,
     fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
   static const IconData profileActive = IconData(
-    0xe4c2,
+    0xe4c4,
     fontFamily: 'PhosphorFill',
     fontPackage: 'phosphor_flutter',
   );
@@ -98,14 +98,14 @@ abstract final class AppIcons {
   /// Home header button.
   static const IconData coffee = IconData(
     0xe1c2,
-    fontFamily: 'PhosphorFill',
+    fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
 
   /// Order being made.
   static const IconData preparing = IconData(
     0xe1c2,
-    fontFamily: 'PhosphorFill',
+    fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
 
@@ -140,7 +140,7 @@ abstract final class AppIcons {
   /// Waiting for the café.
   static const IconData waiting = IconData(
     0xe2b8,
-    fontFamily: 'PhosphorFill',
+    fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
 
@@ -161,7 +161,7 @@ abstract final class AppIcons {
   /// Ready / success.
   static const IconData ready = IconData(
     0xe184,
-    fontFamily: 'PhosphorFill',
+    fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
 
@@ -191,7 +191,7 @@ abstract final class AppIcons {
   /// Close.
   static const IconData close = IconData(
     0xe4f6,
-    fontFamily: 'PhosphorBold',
+    fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
 
@@ -239,9 +239,9 @@ abstract final class AppIcons {
 
   // ---- Account and settings --------------------------------------------------
 
-  /// Notifications.
+  /// Notifications on (bellRinging, as in the admin app).
   static const IconData notifications = IconData(
-    0xe0ce,
+    0xe5e8,
     fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
@@ -321,20 +321,180 @@ abstract final class AppIcons {
   /// Info message.
   static const IconData info = IconData(
     0xe2ce,
-    fontFamily: 'PhosphorFill',
+    fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
 
   /// Error message.
   static const IconData warning = IconData(
     0xe4e2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Network error (wifiSlash, as in the admin app).
+  static const IconData offline = IconData(
+    0xe4f2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  // ---- Shared with robusta-mobile-admin --------------------------------------
+
+  /// Error screens other than offline.
+  static const IconData error = IconData(
+    0xe4e2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Notifications off.
+  static const IconData notificationsOff = IconData(
+    0xe0d4,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// All done, nothing pending.
+  static const IconData checkCircle = IconData(
+    0xe184,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Reports.
+  static const IconData chartBar = IconData(
+    0xe150,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Trends.
+  static const IconData chartLine = IconData(
+    0xe154,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// History.
+  static const IconData history = IconData(
+    0xe1a0,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const IconData historyActive = IconData(
+    0xe1a0,
     fontFamily: 'PhosphorFill',
     fontPackage: 'phosphor_flutter',
   );
 
-  /// Network error.
-  static const IconData offline = IconData(
-    0xe1b6,
+  /// More menu.
+  static const IconData more = IconData(
+    0xe204,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const IconData moreActive = IconData(
+    0xe204,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Menu / food.
+  static const IconData forkKnife = IconData(
+    0xe262,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const IconData forkKnifeActive = IconData(
+    0xe262,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Checklist.
+  static const IconData listChecks = IconData(
+    0xeadc,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const IconData listChecksActive = IconData(
+    0xeadc,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Customers.
+  static const IconData users = IconData(
+    0xe4d6,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const IconData usersActive = IconData(
+    0xe4d6,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Loyalty reward.
+  static const IconData gift = IconData(
+    0xe276,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Top loyalty tier.
+  static const IconData crown = IconData(
+    0xe614,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Show password.
+  static const IconData eye = IconData(
+    0xe220,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Hide password.
+  static const IconData eyeSlash = IconData(
+    0xe224,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Password field.
+  static const IconData lock = IconData(
+    0xe2fa,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Phone field.
+  static const IconData phone = IconData(
+    0xe3b8,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Light theme.
+  static const IconData themeLight = IconData(
+    0xe472,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Dark theme.
+  static const IconData themeDark = IconData(
+    0xe330,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// System theme.
+  static const IconData themeSystem = IconData(
+    0xe1e0,
     fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );

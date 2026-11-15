@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:robustamobile/core/api/token_storage.dart';
+import 'package:robustamobile/core/app_icons.dart';
+import 'package:robustamobile/features/menu/item_detail_screen.dart';
+import 'package:robustamobile/state/app_state.dart';
 import 'package:robustamobile/data/models/line_choice.dart';
 import 'package:robustamobile/data/models/menu.dart';
 
@@ -150,4 +154,80 @@ void main() {
       await tester.pump(const Duration(seconds: 13));
     },
   );
+
+  testWidgets('one drink in two sizes: 2 × S and 3 × L, shown on its page', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    await pumpApp(
+      tester,
+      tokens: MemoryTokenStorage()..write('tok'),
+      api: api,
+      prefs: {'onboarded': true},
+    );
+
+    // Sencha is sold in S / M / L.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    final sencha = (await container.read(
+      menuProvider.future,
+    )).firstWhere((m) => m.id == 'sencha');
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.push(MaterialPageRoute(builder: (_) => ItemDetailScreen(item: sencha)));
+    await tester.pumpAndSettle();
+
+    Future<void> addSize(String label, int qty) async {
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+      for (var i = 1; i < qty; i++) {
+        await tester.tap(find.byIcon(AppIcons.add).last);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.textContaining('Add to order'));
+      await tester.pumpAndSettle();
+    }
+
+    // Where the size letters sit before anything is in the cart.
+    // Measured from the "Size" heading beside the picker, since the page
+    // itself shifts once the branch row appears above.
+    Offset letter(String l) =>
+        tester.getCenter(find.text(l).first) -
+        tester.getCenter(find.text('Size'));
+    final before = {
+      for (final l in ['S', 'M', 'L']) l: letter(l),
+    };
+
+    await addSize('S', 2);
+    // The count badge does not move the letters in the picker.
+    for (final l in ['S', 'M', 'L']) {
+      expect(letter(l), before[l], reason: '$l moved');
+    }
+    // …and each letter sits in the middle of the pill, level with the green
+    // marker behind the chosen size.
+    final marker = find.byType(AnimatedPositioned);
+    expect(marker, findsOneWidget);
+    for (final l in ['S', 'M', 'L']) {
+      expect(
+        tester.getCenter(find.text(l).first).dy,
+        tester.getCenter(marker).dy,
+        reason: '$l is off-centre',
+      );
+    }
+    // The page stays open after adding, so another size can follow.
+    expect(find.byType(ItemDetailScreen), findsOneWidget);
+    await addSize('L', 3);
+
+    expect(api.cartLines, {'sencha~s': 2, 'sencha~l': 3});
+    expect(find.text('In your order'), findsOneWidget);
+    expect(find.textContaining('2 pcs'), findsOneWidget);
+    expect(find.textContaining('3 pcs'), findsOneWidget);
+
+    // Adding S again tops up the S line rather than replacing L.
+    await addSize('S', 1);
+    expect(api.cartLines, {'sencha~s': 3, 'sencha~l': 3});
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 13));
+  });
 }

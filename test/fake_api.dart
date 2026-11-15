@@ -66,6 +66,18 @@ const fakeMenu = [
     'price': 18000,
     'description': 'Green tea.',
     'imageUrl': '',
+    // Sold in sizes; M is the default (docs/mobile-item-options.md).
+    'sizes': [
+      {'id': 's', 'label': 'S', 'volumeMl': 250, 'price': 15000},
+      {
+        'id': 'm',
+        'label': 'M',
+        'volumeMl': 350,
+        'price': 18000,
+        'default': true,
+      },
+      {'id': 'l', 'label': 'L', 'volumeMl': 450, 'price': 22000},
+    ],
   },
   {
     'id': 'bun',
@@ -105,6 +117,55 @@ class FakeApi implements HttpClientAdapter {
   /// back when the café declines the order or lets it time out.
   Map<String, int> _placedLines = {};
   String? _placedBranchId;
+
+  /// Off by default, so the one branch is picked by itself as on a
+  /// one-shop chain. When on, `river` is listed too, with its own menu.
+  bool twoBranches = false;
+
+  /// What Riverside does differently from the chain menu: its own unit
+  /// prices by line key, and items it does not sell at all.
+  static const riverPrices = {'flat-white': 27000.0, 'sencha~s': 16000.0};
+  static const riverUnlisted = {'bun'};
+
+  static const river = {
+    'id': 'river',
+    'name': 'Riverside',
+    'address': 'Embankment 3',
+    'phone': '',
+    'lat': 41.31,
+    'lng': 69.25,
+    'opensAt': '07:00',
+    'closesAt': '23:00',
+    'isOpen': true,
+    'logoUrl': '',
+    'coverUrl': '',
+    'bio': 'Tables on the water, and the city’s slowest sunsets.',
+  };
+
+  Map<String, Object?>? _branchById(Object? id) => id == _branch['id']
+      ? _branch
+      : (twoBranches && id == river['id'] ? river : null);
+
+  /// [menu] as [branchId] sells it.
+  static List<Map<String, Object?>> menuAt(String? branchId) => [
+    for (final m in fakeMenu)
+      if (branchId != 'river' || !riverUnlisted.contains(m['id']))
+        branchId != 'river'
+            ? m
+            : {
+                ...m,
+                'price': riverPrices[m['id']] ?? m['price'],
+                if (m['sizes'] != null)
+                  'sizes': [
+                    for (final x in (m['sizes'] as List).cast<Map>())
+                      {
+                        ...x,
+                        'price':
+                            riverPrices['${m['id']}~${x['id']}'] ?? x['price'],
+                      },
+                  ],
+              },
+  ];
 
   static const _branch = {
     'id': 'old-town',
@@ -198,27 +259,56 @@ class FakeApi implements HttpClientAdapter {
   }
 
   Map<String, dynamic> _cart() {
+    // Priced as the cart's branch sells each item; what it does not sell is set aside.
+    final menu = menuAt(cartBranchId);
+    final removed = [
+      for (final e in cartLines.entries)
+        if (!menu.any((m) => m['id'] == e.key.split('~').first))
+          {
+            'menuItemId': e.key.split('~').first,
+            'name': fakeMenu.firstWhere(
+              (m) => m['id'] == e.key.split('~').first,
+            )['name'],
+            'reason': 'not_at_branch',
+          },
+    ];
     final lines = [
       for (final e in cartLines.entries)
-        () {
-          final m = fakeMenu.firstWhere((m) => m['id'] == e.key);
-          final price = (m['price'] as num).toDouble();
-          return {
-            'menuItemId': e.key,
-            'name': m['name'],
-            'price': price,
-            'qty': e.value,
-            'lineTotal': price * e.value,
-            'imageUrl': '',
-          };
-        }(),
+        if (menu.any((m) => m['id'] == e.key.split('~').first))
+          () {
+            // Keys are `menuItemId`, or `menuItemId~sizeId` like the server's lineId.
+            final [id, ...rest] = e.key.split('~');
+            final m = menu.firstWhere((m) => m['id'] == id);
+            final size = rest.isEmpty
+                ? null
+                : (m['sizes'] as List).cast<Map>().firstWhere(
+                    (x) => x['id'] == rest.first,
+                  );
+            final price = ((size ?? m)['price'] as num).toDouble();
+            return {
+              'menuItemId': id,
+              if (size != null) ...{
+                'lineId': e.key,
+                'sizeId': size['id'],
+                'size': {'id': size['id'], 'label': size['label']},
+              },
+              'name': m['name'],
+              'price': price,
+              'qty': e.value,
+              'lineTotal': price * e.value,
+              'imageUrl': '',
+            };
+          }(),
     ];
     return {
       'branchId': cartBranchId,
-      'branch': cartBranchId == null ? null : _branch,
+      'branch': _branchById(cartBranchId),
       'lines': lines,
-      'total': lines.fold<double>(0, (s, l) => s + (l['lineTotal'] as double)),
-      'removed': [],
+      'total': lines.fold<double>(
+        0,
+        (s, l) => s + ((l['lineTotal'] as num).toDouble()),
+      ),
+      'removed': removed,
     };
   }
 
@@ -292,19 +382,24 @@ class FakeApi implements HttpClientAdapter {
         out = _newProfile;
       case 'GET /branches':
         out = {
-          'docs': [_branch],
+          'docs': [_branch, if (twoBranches) river],
         };
+      case 'GET /branches/river' when twoBranches:
+        out = river;
       case 'GET /menu':
-        out = {'docs': fakeMenu};
+        out = {'docs': menuAt(o.queryParameters['branchId'] as String?)};
       case 'GET /cart':
         out = _cart();
       case 'PUT /cart':
         final data = o.data as Map;
         cartBody = [for (final l in data['lines'] as List) l as Map];
-        cartLines = {
-          for (final l in data['lines'] as List)
-            l['menuItemId'] as String: l['qty'] as int,
-        };
+        cartLines = {};
+        for (final l in data['lines'] as List) {
+          final key = l['sizeId'] == null
+              ? l['menuItemId'] as String
+              : '${l['menuItemId']}~${l['sizeId']}';
+          cartLines[key] = (cartLines[key] ?? 0) + (l['qty'] as int);
+        }
         // An empty cart has no branch either; an old-style call may still send one.
         if (cartLines.isEmpty) {
           cartBranchId = null;
@@ -319,7 +414,7 @@ class FakeApi implements HttpClientAdapter {
           break;
         }
         final branchId = (o.data as Map)['branchId'];
-        if (branchId != _branch['id']) {
+        if (_branchById(branchId) == null) {
           status = 400;
           out = {
             'error': 'Choose a branch that exists.',

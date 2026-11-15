@@ -61,7 +61,7 @@ void main() {
     expect(prefs.getString('language'), 'ru');
 
     // Labels the app owns follow along: categories and the currency.
-    await tester.tap(find.byIcon(AppIcons.home));
+    await tester.tap(find.byKey(const ValueKey('tab-0')));
     await tester.pumpAndSettle();
     expect(find.text('Кофе'), findsWidgets);
     expect(find.textContaining('сум'), findsWidgets);

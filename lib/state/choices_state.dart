@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/i18n/strings.dart';
+import '../data/models/cart.dart';
 import '../data/models/line_choice.dart';
 import '../data/models/menu.dart';
 import 'app_state.dart';
@@ -36,20 +37,6 @@ abstract class _StoredChoices extends Notifier<Map<String, LineChoice>> {
         );
   }
 
-  /// Takes the size the server actually priced each line in — it falls back
-  /// to the default when a chosen size is switched off — so the next cart
-  /// update does not send a size that is no longer sold.
-  void syncSizes(Map<String, String> sizeByItem) {
-    var next = state;
-    for (final e in sizeByItem.entries) {
-      final current = next[e.key];
-      if (current != null && current.sizeId != e.value) {
-        next = {...next, e.key: current.copyWith(sizeId: e.value)};
-      }
-    }
-    if (!identical(next, state)) _save(next);
-  }
-
   void put(String menuItemId, LineChoice choice) =>
       _save({...state, menuItemId: choice});
 
@@ -59,9 +46,10 @@ abstract class _StoredChoices extends Notifier<Map<String, LineChoice>> {
   }
 }
 
-/// The choices for each drink in the cart. The current server keeps one line
-/// per drink and drops its choices, so the app keeps them here and writes them
-/// into the order note (docs/mobile-item-options.md). Cleared with the cart.
+/// The choices for each cart line, by line key (drink + size, see
+/// [cartLineKey]). The server keeps the size but drops options and notes, so
+/// the app keeps them here and writes them into the order note
+/// (docs/mobile-item-options.md). Cleared with the cart.
 class LineChoices extends _StoredChoices {
   @override
   String get key => 'cart_line_choices';
@@ -71,30 +59,51 @@ class LineChoices extends _StoredChoices {
 
   void clear() => _save(const {});
 
-  /// Clears a kept size that [menu] no longer sells, so the server picks the
-  /// default. Items missing from [menu] are left alone.
-  void dropUnsoldSizes(List<MenuItem> menu) {
-    final byId = {for (final m in menu) m.id: m};
+  /// Moves the choice kept for line [from] to line [to], now in [sizeId].
+  void move(String from, String to, String? sizeId) {
+    final c = state[from];
+    if (c == null || from == to) return;
+    _save({
+      for (final e in state.entries)
+        if (e.key != from) e.key: e.value,
+      to: LineChoice(sizeId: sizeId, options: c.options, note: c.note),
+    });
+  }
+
+  /// Lines up the kept choices with the server's [lines]. A line priced in
+  /// another size than its choice says (the chosen one was switched off) takes
+  /// over that choice, as does a line whose choice was kept under the drink's
+  /// id alone by an older version of the app.
+  void reconcile(List<CartLine> lines) {
+    final keys = {for (final l in lines) l.key};
+    final next = {...state};
     var changed = false;
-    final next = <String, LineChoice>{};
-    for (final e in state.entries) {
-      final item = byId[e.key];
-      final c = e.value;
-      if (item != null &&
-          c.sizeId != null &&
-          !item.sizes.any((x) => x.id == c.sizeId)) {
-        next[e.key] = LineChoice(options: c.options, note: c.note);
-        changed = true;
-      } else {
-        next[e.key] = c;
+    for (final l in lines) {
+      var c = next[l.key];
+      if (c == null) {
+        final orphan = next.keys
+            .where(
+              (k) => !keys.contains(k) && menuItemIdOfKey(k) == l.menuItemId,
+            )
+            .firstOrNull;
+        if (orphan != null) {
+          c = next.remove(orphan);
+          changed = true;
+        }
       }
+      if (c == null) continue;
+      if (c.sizeId != l.sizeId) {
+        c = LineChoice(sizeId: l.sizeId, options: c.options, note: c.note);
+        changed = true;
+      }
+      next[l.key] = c;
     }
     if (changed) _save(next);
   }
 
-  /// Forgets choices for drinks no longer in the cart.
-  void retain(Iterable<String> menuItemIds) {
-    final keep = menuItemIds.toSet();
+  /// Forgets choices for lines no longer in the cart.
+  void retain(Iterable<String> lineKeys) {
+    final keep = lineKeys.toSet();
     if (state.keys.every(keep.contains)) return;
     _save({
       for (final e in state.entries)

@@ -9,6 +9,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/support_info.dart';
 import '../../data/models/cart.dart';
 import '../../state/app_state.dart';
+import '../../state/branch_state.dart';
 import '../../state/cart_state.dart';
 import '../../state/orders_state.dart';
 import '../../state/session.dart';
@@ -114,8 +115,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final choices = ref.read(lineChoicesProvider);
     final parts = <String>[
       for (final l in ref.read(cartProvider).value?.lines ?? const <CartLine>[])
-        if (!l.serverHasChoices)
-          ?_choiceLine(l, menu, choices[l.menuItemId], s),
+        if (!l.serverHasChoices) ?_choiceLine(l, menu, choices[l.key], s),
       if (_note.text.trim().isNotEmpty) _note.text.trim(),
     ];
     final note = parts.join('\n');
@@ -137,7 +137,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       s,
       withSize: line.sizeId == null,
     );
-    return summary.isEmpty ? null : '${line.name}: $summary';
+    if (summary.isEmpty) return null;
+    // "Latte (L): Sugar: Less" — the same drink can be on the ticket in two sizes.
+    final name = line.sizeLabel == null
+        ? line.name
+        : '${line.name} (${line.sizeLabel})';
+    return '$name: $summary';
   }
 
   Future<void> _place() async {
@@ -477,7 +482,7 @@ class _OrderCard extends ConsumerWidget {
       ].join(' · ');
     }
     final item = menu.where((m) => m.id == line.menuItemId).firstOrNull;
-    final choice = choices[line.menuItemId];
+    final choice = choices[line.key];
     if (item == null || choice == null) return line.sizeLabel ?? '';
     return choiceSummary(item, choice, s, sizeLabel: line.sizeLabel);
   }
@@ -588,13 +593,13 @@ class _OrderCard extends ConsumerWidget {
             for (final (i, l) in cart.lines.indexed) ...[
               const _Divider(),
               FadeSlideIn(
-                key: ValueKey(l.menuItemId),
+                key: ValueKey(l.key),
                 delay: Motion.stagger(i + 1),
                 offset: const Offset(0, 14),
                 child: _LineRow(
                   line: l,
                   detail: _detail(l, menu, choices, context.s),
-                  onQty: (q) => onQty(l.menuItemId, q),
+                  onQty: (q) => onQty(l.key, q),
                 ),
               ),
             ],
@@ -1111,13 +1116,13 @@ class _EmptyCart extends ConsumerWidget {
   );
 }
 
-class _RemovedNotice extends StatelessWidget {
+class _RemovedNotice extends ConsumerWidget {
   const _RemovedNotice({required this.line});
 
   final RemovedLine line;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context, WidgetRef ref) => Container(
     margin: const EdgeInsets.only(bottom: AppSpace.lg),
     padding: const EdgeInsets.all(AppSpace.xl),
     decoration: BoxDecoration(
@@ -1135,9 +1140,23 @@ class _RemovedNotice extends StatelessWidget {
         const SizedBox(width: AppSpace.md),
         Expanded(
           child: Text(
-            context.s.unavailable(line.name),
+            line.reason == RemovedReason.notAtBranch
+                ? context.s.notAtBranch(
+                    line.name,
+                    ref.watch(currentBranchProvider)?.name ?? '',
+                  )
+                : context.s.unavailable(line.name),
             style: const TextStyle(fontSize: AppFont.bodyMd),
           ),
+        ),
+        // Such a line holds the order back, so it can be taken out here.
+        TextButton(
+          onPressed: () => ref.read(cartProvider.notifier).dropRemoved(),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.terracotta,
+            visualDensity: VisualDensity.compact,
+          ),
+          child: Text(context.s.removeUnavailable),
         ),
       ],
     ),

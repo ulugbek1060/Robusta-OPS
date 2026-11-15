@@ -15,6 +15,10 @@ class MenuRepository {
     ];
   }
 
+  /// One branch with its profile (logo, background photo, bio).
+  Future<Branch> branch(String id) async =>
+      Branch.fromJson(await _api.get('/branches/$id', auth: false));
+
   Future<Paged<MenuItem>> menu({
     MenuCategory? category,
     String? search,
@@ -34,12 +38,20 @@ class MenuRepository {
     MenuItem.fromJson,
   );
 
-  /// The whole menu in one response (`all=true`).
-  Future<List<MenuItem>> fullMenu({MenuCategory? category}) async {
+  /// The whole menu in one response (`all=true`). With [branchId], only what
+  /// that branch sells, at its own prices; without, the chain's menu and prices.
+  Future<List<MenuItem>> fullMenu({
+    MenuCategory? category,
+    String? branchId,
+  }) async {
     final j = await _api.get(
       '/menu',
       auth: false,
-      query: {'all': true, if (category != null) 'category': category.label},
+      query: {
+        'all': true,
+        if (category != null) 'category': category.label,
+        'branchId': ?branchId,
+      },
     );
     return [
       for (final d in j['docs'] as List? ?? const [])
@@ -47,6 +59,12 @@ class MenuRepository {
     ];
   }
 
-  Future<MenuItem> item(String id) async =>
-      MenuItem.fromJson(await _api.get('/menu/$id', auth: false));
+  Future<MenuItem> item(String id, {String? branchId}) async =>
+      MenuItem.fromJson(
+        await _api.get(
+          '/menu/$id',
+          auth: false,
+          query: {'branchId': ?branchId},
+        ),
+      );
 }

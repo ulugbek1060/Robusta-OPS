@@ -298,7 +298,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cart').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(AppIcons.home));
+    await tester.tap(find.byKey(const ValueKey('tab-0')));
     await tester.pumpAndSettle();
     // Scroll back to the top: the branch card collapsed when the cart emptied on checkout,
     // which shortened the page and left the earlier scroll position past its new end.

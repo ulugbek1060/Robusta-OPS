@@ -266,6 +266,14 @@ class S {
   );
   String get items => _t('Items', 'Mahsulotlar', 'Позиций');
   String get size => _t('Size', 'Hajmi', 'Размер');
+  String get inYourOrder =>
+      _t('In your order', 'Buyurtmangizda', 'В вашем заказе');
+  String get pickAnotherSize => _t(
+    'Pick another size to add it too.',
+    "Boshqa hajmni tanlab, uni ham qo'shishingiz mumkin.",
+    'Выберите другой размер, чтобы добавить и его.',
+  );
+  String pcs(int n) => _t('$n pcs', '$n ta', '$n шт.');
   String ml(int n) => _t('$n ml', '$n ml', '$n мл');
   String get sweetness => _t('Sweetness', 'Shirinligi', 'Сладость');
   String get sugar => _t('Sugar', 'Shakar', 'Сахар');
@@ -356,6 +364,68 @@ class S {
     '$name is not available right now, so it is not in your total.',
     "$name hozir mavjud emas, shuning uchun jamiga kiritilmadi.",
     '$name сейчас недоступен, поэтому не входит в сумму.',
+  );
+  String notAtBranch(String name, String branch) => _t(
+    '$name is not sold at $branch, so it is not in your total.',
+    "$name $branch filialida sotilmaydi, shuning uchun jamiga kiritilmadi.",
+    '$name не продаётся в филиале $branch, поэтому не входит в сумму.',
+  );
+  String get removeUnavailable => _t('Remove', "Olib tashlash", 'Убрать');
+  String branchSwitched(String branch, int repriced, int notSold) {
+    final parts = <String>[
+      if (repriced > 0)
+        _t(
+          repriced == 1
+              ? '1 item has a different price'
+              : '$repriced items have different prices',
+          '$repriced ta mahsulot narxi boshqacha',
+          repriced == 1
+              ? '1 позиция по другой цене'
+              : 'Позиций по другой цене: $repriced',
+        ),
+      if (notSold > 0)
+        _t(
+          notSold == 1
+              ? '1 item is not sold there'
+              : '$notSold items are not sold there',
+          '$notSold ta mahsulot u yerda sotilmaydi',
+          notSold == 1
+              ? '1 позиция там не продаётся'
+              : 'Там не продаётся позиций: $notSold',
+        ),
+    ];
+    return _t(
+          'Now ordering from $branch',
+          'Endi $branch filialidan',
+          'Теперь заказ в $branch',
+        ) +
+        (parts.isEmpty ? '.' : ': ${parts.join(', ')}.');
+  }
+
+  String get pricesMayDiffer => _t(
+    'Prices can differ from branch to branch.',
+    "Narxlar filialga qarab farq qilishi mumkin.",
+    'Цены в филиалах могут отличаться.',
+  );
+  String get aboutBranch => _t('About', 'Filial haqida', 'О филиале');
+  String get branchMenuTitle =>
+      _t('Menu here', 'Bu yerdagi menyu', 'Меню здесь');
+  String get orderFromHere =>
+      _t('Order from here', 'Shu yerdan buyurtma', 'Заказать здесь');
+  String get orderingFromHere => _t(
+    'Your order is made here',
+    'Buyurtmangiz shu yerda tayyorlanadi',
+    'Ваш заказ готовят здесь',
+  );
+  String get branchMenuEmpty => _t(
+    'Nothing on the menu here right now.',
+    "Hozir bu yerda menyuda hech narsa yo'q.",
+    'Сейчас здесь в меню ничего нет.',
+  );
+  String get addToPickBranch => _t(
+    'Add something to your cart to order from here.',
+    "Bu yerdan buyurtma berish uchun savatga biror narsa qo'shing.",
+    'Добавьте что-нибудь в корзину, чтобы заказать здесь.',
   );
   String get cartChanged => _t(
     'Your cart changed, so we did not place the order. Check it and confirm again.',

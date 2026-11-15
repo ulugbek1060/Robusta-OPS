@@ -10,6 +10,8 @@ import '../../state/cart_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../../core/app_icons.dart';
+import 'branch_screen.dart';
 
 /// Choose or change which branch prepares the current order (`PUT /cart/branch`). The cart must
 /// already have items.
@@ -63,7 +65,19 @@ class _BranchSheet extends ConsumerWidget {
                   itemBuilder: (_, i) => _BranchTile(
                     branch: list[i],
                     selected: list[i].id == current?.id,
-                    onTap: () => _pick(context, ref, list[i]),
+                    onTap: () {
+                      // Reads what it needs from this context before closing it.
+                      pickBranch(context, ref, list[i]);
+                      Navigator.of(context).pop();
+                    },
+                    onAbout: () {
+                      final nav = Navigator.of(context)..pop();
+                      nav.push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => BranchScreen(branch: list[i]),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -73,20 +87,26 @@ class _BranchSheet extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Future<void> _pick(BuildContext context, WidgetRef ref, Branch b) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final s = context.s;
-    Navigator.of(context).pop();
-    try {
-      await ref.read(cartProvider.notifier).setBranch(b.id);
-    } on ApiException catch (e) {
-      // The list may be stale (the branch was archived): refresh it for the next attempt.
-      if (e.code == ApiCode.branchNotFound) ref.invalidate(branchesProvider);
-      showSnack(messenger, errorText(e, s), kind: SnackKind.error);
-    } catch (e) {
-      showSnack(messenger, errorText(e, s), kind: SnackKind.error);
-    }
+/// Makes [b] the branch preparing the cart's order and says what that changed
+/// (each branch has its own menu and prices).
+Future<void> pickBranch(BuildContext context, WidgetRef ref, Branch b) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final s = context.s;
+  try {
+    final result = await ref.read(cartProvider.notifier).setBranch(b.id);
+    showSnack(
+      messenger,
+      s.branchSwitched(b.name, result.repriced, result.notSold),
+      kind: result.changedAnything ? SnackKind.info : SnackKind.success,
+    );
+  } on ApiException catch (e) {
+    // The list may be stale (the branch was archived): refresh it for the next attempt.
+    if (e.code == ApiCode.branchNotFound) ref.invalidate(branchesProvider);
+    showSnack(messenger, errorText(e, s), kind: SnackKind.error);
+  } catch (e) {
+    showSnack(messenger, errorText(e, s), kind: SnackKind.error);
   }
 }
 
@@ -95,11 +115,15 @@ class _BranchTile extends StatelessWidget {
     required this.branch,
     required this.selected,
     required this.onTap,
+    required this.onAbout,
   });
 
   final Branch branch;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Opens the branch's page.
+  final VoidCallback onAbout;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +146,8 @@ class _BranchTile extends StatelessWidget {
             ),
             child: Row(
               children: [
+                BranchLogo(branch: branch, size: 44),
+                const SizedBox(width: AppSpace.lg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,7 +179,22 @@ class _BranchTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpace.lg),
-                _OpenChip(open: branch.isOpen),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _OpenChip(open: branch.isOpen),
+                    const SizedBox(height: AppSpace.sm),
+                    TextButton.icon(
+                      onPressed: onAbout,
+                      icon: const Icon(AppIcons.info, size: AppIcon.sm),
+                      label: Text(context.s.aboutBranch),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.green,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

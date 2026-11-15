@@ -460,8 +460,10 @@ class ErrorRetry extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              AppIcons.offline,
+            Icon(
+              error is ApiException && (error as ApiException).isNetwork
+                  ? AppIcons.offline
+                  : AppIcons.error,
               size: AppIcon.xxl,
               color: AppColors.muted,
             ),

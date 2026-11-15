@@ -193,10 +193,20 @@ class Branch {
     required this.opensAt,
     required this.closesAt,
     required this.isOpen,
+    this.logoUrl = '',
+    this.coverUrl = '',
+    this.bio = '',
   });
 
   final String id;
   final String name;
+
+  /// Server paths (`/uploads/…`), `""` when not set. Use `ApiConfig.resolveImage`.
+  final String logoUrl;
+  final String coverUrl;
+
+  /// A few words about the branch, `""` when the owner wrote none.
+  final String bio;
   final String address;
   final String phone;
   final double? lat;
@@ -215,5 +225,8 @@ class Branch {
     opensAt: j['opensAt'] as String? ?? '',
     closesAt: j['closesAt'] as String? ?? '',
     isOpen: j['isOpen'] as bool? ?? false,
+    logoUrl: j['logoUrl'] as String? ?? '',
+    coverUrl: j['coverUrl'] as String? ?? '',
+    bio: j['bio'] as String? ?? '',
   );
 }

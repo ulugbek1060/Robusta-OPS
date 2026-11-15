@@ -28,12 +28,10 @@ class CartController extends AsyncNotifier<Cart> {
   }
 
   /// The server prices each line in a size it still sells (falling back to the
-  /// default when the chosen one was switched off); the kept choices follow.
+  /// default when the chosen one was switched off); the kept choices follow
+  /// their line.
   Cart _syncSizes(Cart cart) {
-    ref.read(lineChoicesProvider.notifier).syncSizes({
-      for (final l in cart.lines)
-        if (l.sizeId != null) l.menuItemId: l.sizeId!,
-    });
+    ref.read(lineChoicesProvider.notifier).reconcile(cart.lines);
     return cart;
   }
 
@@ -44,10 +42,41 @@ class CartController extends AsyncNotifier<Cart> {
     return next;
   }
 
-  Map<String, int> _lines() => {
+  /// The cart's lines by line key — one per drink and size.
+  Map<String, CartDraft> _lines() => {
     for (final l in state.value?.lines ?? const <CartLine>[])
-      l.menuItemId: l.qty,
+      l.key: CartDraft(menuItemId: l.menuItemId, sizeId: l.sizeId, qty: l.qty),
   };
+
+  /// Moves lines whose size [menu] no longer sells to the default size,
+  /// merging into a line already there; the kept choice moves along.
+  Map<String, CartDraft> _onSaleSizes(
+    Map<String, CartDraft> lines,
+    List<MenuItem> menu,
+  ) {
+    final byId = {for (final m in menu) m.id: m};
+    final choices = ref.read(lineChoicesProvider.notifier);
+    final next = <String, CartDraft>{};
+    for (final d in lines.values) {
+      final item = byId[d.menuItemId];
+      var line = d;
+      if (item != null &&
+          d.sizeId != null &&
+          !item.sizes.any((x) => x.id == d.sizeId)) {
+        line = CartDraft(
+          menuItemId: d.menuItemId,
+          sizeId: item.defaultSize?.id,
+          qty: d.qty,
+        );
+        choices.move(d.key, line.key, line.sizeId);
+      }
+      final prev = next[line.key];
+      next[line.key] = prev == null
+          ? line
+          : line.withQty((prev.qty + line.qty).clamp(1, 99));
+    }
+    return next;
+  }
 
   /// With only one branch there is nothing to ask, so it is chosen as soon as the cart has
   /// items and no branch yet — `PUT /cart/branch` needs a non-empty cart, so this only ever
@@ -66,54 +95,99 @@ class CartController extends AsyncNotifier<Cart> {
     }
   }
 
-  Future<void> _put(Map<String, int> lines) async {
+  Future<void> _put(Map<String, CartDraft> lines) async {
     final choices = ref.read(lineChoicesProvider.notifier);
     choices.retain(lines.keys);
     Future<Cart> send() => ref
         .read(cartRepositoryProvider)
-        .replace(lines: lines, choices: ref.read(lineChoicesProvider));
+        .replace(
+          lines: lines.values.toList(),
+          choices: ref.read(lineChoicesProvider),
+        );
     Cart cart;
     try {
       cart = await send();
     } on ApiException catch (e) {
-      // A kept size was switched off since: take the server's sizes and retry once.
+      // A size was switched off since the menu was read: take the fresh menu,
+      // move those lines to the default size, and try once more.
       if (e.code != ApiCode.invalidSize) rethrow;
-      _syncSizes(await ref.read(cartRepositoryProvider).get());
       ref.invalidate(menuProvider);
-      choices.dropUnsoldSizes(await ref.read(menuProvider.future));
+      lines = _onSaleSizes(lines, await ref.read(menuProvider.future));
       cart = await send();
     }
     state = AsyncData(await _maybeAutoPickBranch(_syncSizes(cart)));
   }
 
-  /// Adds [qty] of [item]. A [choice] (size, options, note) replaces the one
-  /// kept for that drink: the current server holds one line per drink.
+  /// Adds [qty] of [item] in the size [choice] names (or the default size).
+  /// Each size is its own line, so a drink can be ordered as, say, 2 × S and
+  /// 3 × L. The [choice]'s options and note replace those kept for that line.
   Future<void> add(MenuItem item, {int qty = 1, LineChoice? choice}) =>
       _run(() async {
+        final sizeId = item.sizes.isEmpty
+            ? null
+            : (choice?.sizeOf(item) ?? item.defaultSize)?.id;
+        final key = cartLineKey(item.id, sizeId);
         if (choice != null) {
-          ref.read(lineChoicesProvider.notifier).put(item.id, choice);
+          ref
+              .read(lineChoicesProvider.notifier)
+              .put(
+                key,
+                LineChoice(
+                  sizeId: sizeId,
+                  options: choice.options,
+                  note: choice.note,
+                ),
+              );
         }
         final lines = _lines();
-        lines[item.id] = ((lines[item.id] ?? 0) + qty).clamp(1, 99);
+        lines[key] = CartDraft(
+          menuItemId: item.id,
+          sizeId: sizeId,
+          qty: ((lines[key]?.qty ?? 0) + qty).clamp(1, 99),
+        );
         await _put(lines);
       });
 
-  Future<void> setQty(String menuItemId, int qty) => _run(() async {
+  /// Sets the quantity of the line [key] (see [CartLine.key]); 0 removes it.
+  Future<void> setQty(String key, int qty) => _run(() async {
     final lines = _lines();
+    final line = lines[key];
+    if (line == null) return;
     if (qty <= 0) {
-      lines.remove(menuItemId);
+      lines.remove(key);
     } else {
-      lines[menuItemId] = qty.clamp(1, 99);
+      lines[key] = line.withQty(qty.clamp(1, 99));
     }
     await _put(lines);
   });
 
   /// Chooses or changes the branch preparing this order, without touching its items.
+  /// Each branch has its own menu and prices, so the cart is priced again
+  /// there; the returned [BranchSwitch] says what that changed.
   /// Throws [ApiException] with `CART_EMPTY` (add an item first) or `BRANCH_NOT_FOUND`.
-  Future<void> setBranch(String branchId) => _run(() async {
-    state = AsyncData(
+  Future<BranchSwitch> setBranch(String branchId) => _run(() async {
+    final before = {
+      for (final l in state.value?.lines ?? const <CartLine>[]) l.key: l.price,
+    };
+    final cart = _syncSizes(
       await ref.read(cartRepositoryProvider).setBranch(branchId),
     );
+    state = AsyncData(cart);
+    return BranchSwitch(
+      repriced: cart.lines
+          .where((l) => before[l.key] != null && before[l.key] != l.price)
+          .length,
+      notSold: cart.removed
+          .where((r) => r.reason == RemovedReason.notAtBranch)
+          .length,
+    );
+  });
+
+  /// Takes the lines that can no longer be ordered (sold out, or not sold at
+  /// this branch) out of the cart, so the rest can be ordered.
+  Future<void> dropRemoved() => _run(() async {
+    if (state.value?.removed.isEmpty ?? true) return;
+    await _put(_lines());
   });
 
   Future<void> clear() => _run(() async {
@@ -146,6 +220,17 @@ class CartController extends AsyncNotifier<Cart> {
           rethrow;
         }
       });
+}
+
+/// What changing the cart's branch did: lines now priced differently, and
+/// lines the new branch does not sell (kept aside, see [Cart.removed]).
+class BranchSwitch {
+  const BranchSwitch({required this.repriced, required this.notSold});
+
+  final int repriced;
+  final int notSold;
+
+  bool get changedAnything => repriced > 0 || notSold > 0;
 }
 
 final cartProvider = AsyncNotifierProvider<CartController, Cart>(

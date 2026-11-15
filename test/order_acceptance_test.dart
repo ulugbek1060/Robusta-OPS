@@ -138,10 +138,12 @@ void main() {
       hasLength(polls),
     );
 
+    final before = api.requests.length;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
 
-    expect(api.requests.last, 'GET /cart');
+    // The cart is read back; its branch's menu (and prices) follow.
+    expect(api.requests.skip(before), contains('GET /cart'));
     expect(find.text('Your order'), findsOneWidget);
     expect(find.text('Prepared at Old Town'), findsOneWidget);
     expect(placeOrderSwipe, findsOneWidget);

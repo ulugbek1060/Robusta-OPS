@@ -93,7 +93,9 @@ ThemeData buildTheme() {
     displayColor: AppColors.ink,
   );
 
-  OutlineInputBorder pill(Color c, [double w = 1]) => OutlineInputBorder(
+  const pill = StadiumBorder();
+
+  OutlineInputBorder field(Color c, [double w = 1]) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(999),
     borderSide: BorderSide(color: c, width: w),
   );
@@ -113,7 +115,49 @@ ThemeData buildTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: AppColors.forest,
+      centerTitle: false,
+      titleTextStyle: display(AppFont.h2),
       systemOverlayStyle: SystemUiOverlayStyle.dark,
+    ),
+    // Buttons, chips and the nav bar: the same defaults as robusta-mobile-admin.
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, AppSize.buttonSm),
+        shape: pill,
+        textStyle: sans(fontSize: AppFont.bodyLg, fontWeight: FontWeight.w600),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, AppSize.buttonSm),
+        shape: pill,
+        foregroundColor: AppColors.forest,
+        side: const BorderSide(color: AppColors.line),
+        textStyle: sans(fontSize: AppFont.bodyLg, fontWeight: FontWeight.w600),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        shape: pill,
+        foregroundColor: AppColors.green,
+        textStyle: sans(fontSize: AppFont.bodyLg, fontWeight: FontWeight.w600),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: pill,
+      side: const BorderSide(color: AppColors.line),
+      backgroundColor: AppColors.cream,
+      selectedColor: AppColors.sage,
+      labelStyle: sans(fontSize: AppFont.bodyMd, color: AppColors.ink),
+      showCheckmark: false,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.cream,
+      indicatorColor: AppColors.sage,
+      surfaceTintColor: Colors.transparent,
+      labelTextStyle: WidgetStateProperty.all(
+        sans(fontSize: AppFont.small, fontWeight: FontWeight.w600),
+      ),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.green,
@@ -132,11 +176,11 @@ ThemeData buildTheme() {
       hintStyle: text.bodyLarge?.copyWith(
         color: AppColors.muted.withValues(alpha: 0.7),
       ),
-      border: pill(AppColors.line),
-      enabledBorder: pill(AppColors.line),
-      focusedBorder: pill(AppColors.green, 1.5),
-      errorBorder: pill(scheme.error),
-      focusedErrorBorder: pill(scheme.error, 1.5),
+      border: field(AppColors.line),
+      enabledBorder: field(AppColors.line),
+      focusedBorder: field(AppColors.green, 1.5),
+      errorBorder: field(scheme.error),
+      focusedErrorBorder: field(scheme.error, 1.5),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

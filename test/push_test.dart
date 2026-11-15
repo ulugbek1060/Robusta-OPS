@@ -22,13 +22,9 @@ void main() {
 
   /// Walks a signed-in shopper through checkout, ending on the new order's screen.
   Future<void> placeAnOrder(WidgetTester tester) async {
-    // Start from the home tab; the nav shows the outlined icon when it is not the
-    // one open, which after an earlier checkout is the cart.
-    final home = find.byIcon(AppIcons.home);
-    if (home.evaluate().isNotEmpty) {
-      await tester.tap(home);
-      await tester.pumpAndSettle();
-    }
+    // Start from the home tab (after an earlier checkout the cart is open).
+    await tester.tap(find.byKey(const ValueKey('tab-0')));
+    await tester.pumpAndSettle();
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(AppIcons.add).first);
