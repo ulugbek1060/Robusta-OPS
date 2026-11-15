@@ -12,6 +12,16 @@ export interface Branch {
   opensAt: string;
   closesAt: string;
   isOpen: boolean;
+  /** Paths under /uploads on the API: a square logo and a wide background photo. */
+  logoUrl?: string;
+  coverUrl?: string;
+  /** A short text about the branch, up to 500 characters. */
+  bio?: string;
   archived?: boolean;
   createdAt?: string;
 }
+
+export const MAX_BIO = 500;
+
+/** The branch's logo or background photo. */
+export type BranchImageKind = 'logo' | 'cover';

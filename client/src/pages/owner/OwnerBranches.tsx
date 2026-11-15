@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Plus, PencilSimple, ArrowRight, Archive, MapPin, ArrowSquareOut } from '@phosphor-icons/react';
+import { Plus, PencilSimple, ArrowRight, Archive, MapPin, ArrowSquareOut, Tag } from '@phosphor-icons/react';
 import { useOwner } from './OwnerContext';
 import { useUi } from '../../state/UiContext';
 import { formatCoords, hasLocation, mapsUrl } from '../../lib/geo';
 import BranchFormDialog from './BranchFormDialog';
+import BranchMenuPage from './BranchMenuPage';
+import { BranchLogo } from '../../components/BranchLogo';
 import type { Branch } from '../../types/branch';
 import { useT } from '../../i18n/I18nContext';
 
@@ -14,6 +16,7 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
   const [editing, setEditing] = useState<Branch | null>(null);
   const [creating, setCreating] = useState(false);
   const [confirming, setConfirming] = useState<Branch | null>(null);
+  const [pricing, setPricing] = useState<Branch | null>(null);
 
   const staffCount = (branchId: string) => workers.filter((w) => w.branchId === branchId && w.active).length;
 
@@ -22,6 +25,12 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
     setConfirming(null);
     flash(t('branches.closedFlash', { name: branch.name }));
   };
+
+  if (pricing) {
+    // Kept in step with the list, so a rename shows here too.
+    const current = branches.find((b) => b.id === pricing.id) ?? pricing;
+    return <BranchMenuPage branch={current} onBack={() => setPricing(null)} />;
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -48,13 +57,21 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
 
       <div className="ad-kpi">
         {branches.map((b) => (
-          <div key={b.id} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div key={b.id} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
+            {/* Background photo across the top, the logo overlapping its lower edge. */}
+            <div style={{ margin: '-20px -20px 0', position: 'relative', marginBottom: 18 }}>
+              <div style={{ aspectRatio: '16 / 6', background: b.coverUrl ? `center / cover no-repeat url("${b.coverUrl}")` : 'linear-gradient(135deg, var(--color-accent-100), var(--color-neutral-900))' }} />
+              <BranchLogo branch={b} size={52} style={{ position: 'absolute', left: 20, bottom: -22, border: '3px solid var(--color-surface)' }} />
+            </div>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
               <div style={{ minWidth: 0 }}>
                 <h3 style={{ fontSize: 18, margin: '0 0 3px' }}>{b.name}</h3>
                 <div className="text-muted" style={{ fontSize: 13 }}>
                   {b.address || t('branches.noAddress')}
                 </div>
+                {b.bio && (
+                  <p style={{ fontSize: 13, margin: '6px 0 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{b.bio}</p>
+                )}
               </div>
               <span className={`tag ${b.isOpen ? 'tag-teal' : 'tag-neutral'}`} style={{ marginLeft: 'auto', flexShrink: 0 }}>
                 {b.isOpen ? t('common.isOpen') : t('common.isClosed')}
@@ -109,6 +126,9 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
             <div style={{ display: 'flex', gap: 6, marginTop: 'auto', flexWrap: 'wrap' }}>
               <button className="btn btn-primary" onClick={() => onOpenBranch(b)} style={{ gap: 5 }}>
                 {t('branches.openPanel')} <ArrowRight />
+              </button>
+              <button className="btn btn-secondary" onClick={() => setPricing(b)} style={{ gap: 5 }}>
+                <Tag /> {t('branchMenu.open')}
               </button>
               <button className="btn btn-secondary" onClick={() => setEditing(b)} style={{ gap: 5 }}>
                 <PencilSimple /> {t('common.edit')}

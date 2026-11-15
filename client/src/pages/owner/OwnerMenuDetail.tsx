@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, PencilSimple, TrashSimple, Image as ImageIcon, Storefront } from '@phosphor-icons/react';
 import { useOwner } from './OwnerContext';
 import { useUi } from '../../state/UiContext';
 import type { MenuItem, SizeId } from '../../types/menuItem';
 import { SizeToggles, priceText } from '../../components/SizeEditor';
 import { errorMessage } from '../../lib/http';
+import { ownerApi } from '../../lib/ownerApi';
+import { sum } from '../../lib/format';
+import type { ItemAtBranch } from '../../types/branchMenu';
 import { useT } from '../../i18n/I18nContext';
 
 function Row({ label, value }: { label: string; value: string | null }) {
@@ -147,13 +150,7 @@ export default function OwnerMenuDetail({
         )}
       </div>
 
-      <div
-        className="text-muted"
-        style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, marginBottom: 16 }}
-      >
-        <Storefront style={{ flexShrink: 0 }} />
-        {t('menuDetail.servedAt', { n: branches.length })}
-      </div>
+      <AtBranches item={item} fallbackCount={branches.length} />
 
       <div style={{ display: 'flex', gap: 8 }}>
         <button className="btn btn-primary" onClick={() => onEdit(item)} style={{ gap: 5 }}>
@@ -183,5 +180,64 @@ export default function OwnerMenuDetail({
         </div>
       )}
     </aside>
+  );
+}
+
+/** Where the item is sold and at what price — one row per branch. */
+function AtBranches({ item, fallbackCount }: { item: MenuItem; fallbackCount: number }) {
+  const { t } = useT();
+  const [rows, setRows] = useState<ItemAtBranch[] | null>(null);
+
+  // Reloaded whenever the item changes, since chain prices feed every branch.
+  useEffect(() => {
+    let live = true;
+    ownerApi
+      .itemAtBranches(item.id)
+      .then((r) => live && setRows(r))
+      .catch(() => live && setRows(null));
+    return () => {
+      live = false;
+    };
+  }, [item]);
+
+  const priceOf = (r: ItemAtBranch) =>
+    r.effective.sizes.length > 0 ? r.effective.sizes.map((s) => `${s.label} ${sum(s.price)}`).join(' · ') : sum(r.effective.price);
+
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <Storefront style={{ flexShrink: 0 }} /> {t('menuDetail.branches')}
+      </div>
+      {!rows ? (
+        <div className="text-muted" style={{ fontSize: 12 }}>
+          {t('menuDetail.servedAt', { n: fallbackCount })}
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gap: 6 }}>
+          {rows.map((r) => (
+            <div key={r.branchId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, alignItems: 'baseline' }}>
+              <span>{r.branchName}</span>
+              <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                {!r.effective.listed ? (
+                  <span className="text-muted">{t('branchMenu.notSoldHere')}</span>
+                ) : (
+                  <>
+                    {priceOf(r)}
+                    {r.overridden && (
+                      <span className="tag tag-teal" style={{ marginLeft: 6, fontSize: 10 }}>
+                        {t('menuDetail.ownPrice')}
+                      </span>
+                    )}
+                  </>
+                )}
+              </span>
+            </div>
+          ))}
+          <div className="text-muted" style={{ fontSize: 12 }}>
+            {t('menuDetail.branchesHint')}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { PencilSimple, Plus, TrashSimple } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { api } from '../../lib/api';
-import type { MenuItem, SizeId } from '../../types/menuItem';
+import { listedHere, soldHere, type MenuItem, type SizeId } from '../../types/menuItem';
 import { SizeToggles, priceText } from '../../components/SizeEditor';
 import { errorMessage } from '../../lib/http';
 import MenuItemFormDialog from './MenuItemFormDialog';
@@ -72,7 +72,15 @@ export default function AdminMenu() {
                 <td>
                   <span className="tag tag-neutral">{t(`category.${item.category}`)}</span>
                 </td>
-                <td style={{ fontSize: 14 }}>{priceText(item)}</td>
+                <td style={{ fontSize: 14 }}>
+                  {/* What this branch charges; the chain price beside it when the owner set another here. */}
+                  {listedHere(item) ? priceText(soldHere(item)) : <span className="tag tag-neutral">{t('branchMenu.notSoldHere')}</span>}
+                  {item.atBranch?.overridden && listedHere(item) && (
+                    <div className="text-muted" style={{ fontSize: 11 }} title={t('adminMenu.ownPriceHint')}>
+                      {t('adminMenu.chainPrice', { price: priceText(item) })}
+                    </div>
+                  )}
+                </td>
                 <td>
                   <SizeToggles item={item} onToggle={(sizeId, on) => void toggleSize(item, sizeId, on)} />
                 </td>

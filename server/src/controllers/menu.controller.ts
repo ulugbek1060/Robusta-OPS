@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 import { MENU_CATEGORIES, MenuItem, ROAST_LEVELS } from '../models/MenuItem.js';
+import { BranchMenuItem } from '../models/BranchMenuItem.js';
+import { atBranchView, loadOverrides } from '../lib/branchMenu.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { UPLOAD_ROUTE, removeUploadedFile } from '../lib/upload.js';
 import { andFilters, archivedScope, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
@@ -8,6 +10,24 @@ import { setUnset } from '../lib/update.js';
 import { defaultSize, isSizeId, parseSizes, storedSizes, type StoredSize } from '../lib/sizes.js';
 
 const MAX_INGREDIENTS = 40;
+
+type ChainItem = { id: string; price: number; sizes?: unknown };
+
+/**
+ * In the branch panel (`req.branchId` set) every item also carries `atBranch`:
+ * how this branch sells it — listed here or not, at what price and in which
+ * sizes (lib/branchMenu.ts). The item's own fields stay the chain's, so the
+ * editor still edits the chain menu.
+ */
+async function withAtBranch<T extends ChainItem>(req: Request, items: T[]) {
+  if (!req.branchId || items.length === 0) return items;
+  const overrides = await loadOverrides(req.branchId, items.map((i) => i.id));
+  return items.map((i) => ({ ...i, atBranch: atBranchView(i, overrides.get(i.id) ?? null) }));
+}
+
+async function oneWithAtBranch<T extends ChainItem>(req: Request, item: T) {
+  return (await withAtBranch(req, [item]))[0];
+}
 
 function parseCategory(v: unknown): (typeof MENU_CATEGORIES)[number] | undefined {
   return oneOf(MENU_CATEGORIES, v) ? v : undefined;
@@ -93,7 +113,8 @@ function applyDetail(
 export async function listMenu(req: Request, res: Response) {
   const category = parseCategory(req.query.category);
   const filter = andFilters(archivedScope(req.query.scope), category ? { category } : null, searchFilter(req.query.q, ['name', 'category', 'origin']));
-  res.json(await paginate(MenuItem, filter, readPageQuery(req), { sort: { category: 1, name: 1, _id: 1 } }));
+  const page = await paginate<ChainItem>(MenuItem, filter, readPageQuery(req), { sort: { category: 1, name: 1, _id: 1 } });
+  res.json({ ...page, docs: await withAtBranch(req, page.docs) });
 }
 
 export async function getMenuItem(req: Request, res: Response) {
@@ -162,7 +183,7 @@ export async function createMenuItem(req: Request, res: Response) {
     ...set,
     available: body.available !== false,
   });
-  res.status(201).json(item);
+  res.status(201).json(await oneWithAtBranch(req, item.toObject()));
 }
 
 export async function updateMenuItem(req: Request, res: Response) {
@@ -212,7 +233,7 @@ export async function updateMenuItem(req: Request, res: Response) {
     res.status(404).json({ error: 'Menu item not found' });
     return;
   }
-  res.json(item);
+  res.json(await oneWithAtBranch(req, item));
 }
 
 /**
@@ -253,7 +274,7 @@ export async function setSizeEnabled(req: Request, res: Response) {
   if (price !== undefined) set.price = price;
 
   const item = await MenuItem.findOneAndUpdate({ id }, { $set: set }, { new: true, projection: { _id: 0 } }).lean();
-  res.json(item);
+  res.json(item ? await oneWithAtBranch(req, item) : item);
 }
 
 export async function deleteMenuItem(req: Request, res: Response) {
@@ -262,8 +283,10 @@ export async function deleteMenuItem(req: Request, res: Response) {
     res.status(404).json({ error: 'Menu item not found' });
     return;
   }
-  // The photo goes with it, or the directory fills up with orphans.
+  // The photo goes with it, or the directory fills up with orphans; so do the
+  // branches' own prices for it.
   removeUploadedFile(item.imageUrl);
+  await BranchMenuItem.deleteMany({ menuItemId: item.id });
   res.json({ ok: true });
 }
 

@@ -13,6 +13,18 @@ import { daysBeforeNow } from '../lib/time.js';
 
 const MIN_PASSWORD = 6;
 
+/** The branch bio's limit, as the model stores it. */
+export const MAX_BIO = 500;
+
+/** `bio` off a body: undefined when not sent, an error when too long. */
+function readBio(v: unknown): { ok: true; value: string | undefined } | { ok: false; error: string } {
+  if (v === undefined) return { ok: true, value: undefined };
+  if (v !== null && typeof v !== 'string') return { ok: false, error: 'Bio must be text.' };
+  const bio = (v ?? '').trim();
+  if (bio.length > MAX_BIO) return { ok: false, error: `Bio must be at most ${MAX_BIO} characters.` };
+  return { ok: true, value: bio };
+}
+
 const COORD_ERROR = 'Latitude must be between -90 and 90, and longitude between -180 and 180.';
 const COORD_PAIR_ERROR = 'Give both latitude and longitude, or leave both blank.';
 
@@ -58,8 +70,15 @@ export async function createBranch(req: Request, res: Response) {
     return;
   }
 
+  const bio = readBio(body.bio);
+  if (!bio.ok) {
+    res.status(400).json({ error: bio.error });
+    return;
+  }
+
   const id = await uniqueSlug(slugify(name), (candidate) => Branch.exists({ id: candidate }).then(Boolean));
   const branch = await Branch.create({
+    bio: bio.value ?? '',
     id,
     name,
     address: trimmedText(body.address),
@@ -84,6 +103,13 @@ export async function updateBranch(req: Request, res: Response) {
   if (typeof body.closesAt === 'string' && body.closesAt.trim()) set.closesAt = body.closesAt.trim();
   if (typeof body.isOpen === 'boolean') set.isOpen = body.isOpen;
   if (typeof body.archived === 'boolean') set.archived = body.archived;
+
+  const bio = readBio(body.bio);
+  if (!bio.ok) {
+    res.status(400).json({ error: bio.error });
+    return;
+  }
+  if (bio.value !== undefined) set.bio = bio.value;
 
   // Only touched when the caller actually sent a coordinate field, so a patch
   // that omits them leaves an existing location alone.

@@ -14,7 +14,7 @@ import { normalizePhone } from '../lib/phone.js';
 
 /** One filial for now; add entries here to seed more. */
 const branchesData = [
-  { id: 'mill-lane', name: 'Mill Lane', address: '14 Mill Lane, Riverside', phone: '+998 71 200 10 14', lat: 41.31128, lng: 69.27968, opensAt: '07:00', closesAt: '21:00' },
+  { id: 'mill-lane', name: 'Mill Lane', address: '14 Mill Lane, Riverside', phone: '+998 71 200 10 14', lat: 41.31128, lng: 69.27968, opensAt: '07:00', closesAt: '21:00', bio: 'Our first shop: a long bar, a quiet back room and the morning sun through the big windows.' },
 ];
 
 /**

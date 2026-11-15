@@ -4,7 +4,8 @@ import mongoosePaginate from 'mongoose-paginate-v2';
 /**
  * A filial — one physical shop. Every order, customer and worker belongs to
  * exactly one: each branch keeps its own loyalty balances and runs its own
- * queue. The menu is the exception — it is chain-wide (see MenuItem).
+ * queue. The menu is chain-wide (see MenuItem); what a branch sells differently
+ * — items it does not stock, its own prices — lives in BranchMenuItem.
  */
 const branchSchema = new Schema(
   {
@@ -22,6 +23,11 @@ const branchSchema = new Schema(
     opensAt: { type: String, required: true, default: '07:00' },
     closesAt: { type: String, required: true, default: '21:00' },
     isOpen: { type: Boolean, required: true, default: true },
+    // The branch's face in the app: a square logo, a wide background photo
+    // (both paths under /uploads, set by the upload routes) and a short bio.
+    logoUrl: { type: String, default: '' },
+    coverUrl: { type: String, default: '' },
+    bio: { type: String, default: '', maxlength: 500 },
     // Archived branches stay on file so their order history keeps resolving,
     // but nobody can sign in to them any more.
     archived: { type: Boolean, default: false },

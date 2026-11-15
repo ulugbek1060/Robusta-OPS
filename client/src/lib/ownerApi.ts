@@ -1,6 +1,7 @@
 import { request, requestForm, type PageParams } from './http';
 import { qs, type Page } from './paged';
-import type { Branch } from '../types/branch';
+import type { Branch, BranchImageKind } from '../types/branch';
+import type { BranchMenuPatch, BranchMenuRow, ItemAtBranch } from '../types/branchMenu';
 import type { Ingredient, MenuItem, MenuSize, SizeId } from '../types/menuItem';
 import type { Worker, WorkerRole } from '../types/worker';
 import type { OwnerSession } from '../types/session';
@@ -64,6 +65,23 @@ export const ownerApi = {
   createBranch: (patch: Partial<Branch>) => request<Branch>('/owner/branches', { method: 'POST', body: JSON.stringify(patch) }),
   updateBranch: (id: string, patch: Partial<Branch>) => request<Branch>(`/owner/branches/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   archiveBranch: (id: string) => request<Branch>(`/owner/branches/${id}`, { method: 'DELETE' }),
+  /** Replaces the branch's logo or background photo; the server deletes the old file. */
+  uploadBranchImage: (id: string, kind: BranchImageKind, file: File) => {
+    const body = new FormData();
+    body.append('image', file);
+    return requestForm<Branch>(`/owner/branches/${id}/${kind}`, body);
+  },
+  removeBranchImage: (id: string, kind: BranchImageKind) => request<Branch>(`/owner/branches/${id}/${kind}`, { method: 'DELETE' }),
+
+  /* — a branch's own menu and prices — */
+  branchMenu: (id: string, params: PageParams & { category?: string; changed?: boolean } = {}) =>
+    request<Page<BranchMenuRow>>(`/owner/branches/${id}/menu${qs({ ...params, changed: params.changed ? 'true' : undefined })}`),
+  updateBranchMenuItem: (id: string, itemId: string, patch: BranchMenuPatch) =>
+    request<BranchMenuRow>(`/owner/branches/${id}/menu/${itemId}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  resetBranchMenuItem: (id: string, itemId: string) => request<BranchMenuRow>(`/owner/branches/${id}/menu/${itemId}`, { method: 'DELETE' }),
+  copyBranchMenu: (id: string, fromId: string) =>
+    request<{ ok: true; copied: number }>(`/owner/branches/${id}/menu/copy-from/${fromId}`, { method: 'POST' }),
+  itemAtBranches: (itemId: string) => request<{ docs: ItemAtBranch[] }>(`/owner/menu/${itemId}/branches`).then((r) => r.docs),
 
   listWorkers: (params: PageParams & { branchId?: string } = {}) => request<Page<Worker>>(`/owner/workers${qs({ ...params })}`),
   allWorkers: () => request<Page<Worker>>('/owner/workers?all=true').then((p) => p.docs),

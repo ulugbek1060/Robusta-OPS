@@ -3,7 +3,7 @@ import { requireCustomer, requireProfile, requireShopper } from '../middleware/c
 import { wrap } from '../lib/asyncRoute.js';
 import { logout, requestOtp, startGuest, verifyOtp } from '../controllers/appAuth.controller.js';
 import { deleteMe, getMe, getSession, updateProfile } from '../controllers/appProfile.controller.js';
-import { getMenuItem, listBranches, listMenu } from '../controllers/appCatalog.controller.js';
+import { getBranch, getMenuItem, listBranches, listMenu } from '../controllers/appCatalog.controller.js';
 import { clearCart, getCart, putCart, setCartBranch } from '../controllers/appCart.controller.js';
 import { getMyOrder, listMyOrders, placeOrder } from '../controllers/appOrders.controller.js';
 import { registerPushToken, unregisterPushToken } from '../controllers/appPush.controller.js';
@@ -32,6 +32,7 @@ appRouter.put('/me/profile', requireCustomer, wrap(updateProfile));
 appRouter.delete('/me', requireCustomer, wrap(deleteMe));
 
 appRouter.get('/branches', wrap(listBranches));
+appRouter.get('/branches/:id', wrap(getBranch));
 appRouter.get('/menu', wrap(listMenu));
 appRouter.get('/menu/:id', wrap(getMenuItem));
 

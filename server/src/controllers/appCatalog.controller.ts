@@ -4,6 +4,7 @@ import { MENU_CATEGORIES, MenuItem } from '../models/MenuItem.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
 import { oneOf } from '../lib/parse.js';
 import { appSizes } from '../lib/sizes.js';
+import { itemsAt, loadOverrides, resolveItem } from '../lib/branchMenu.js';
 
 // What the app may see of a menu item. `available` and `archived` are absent on
 // purpose: everything served here is orderable, so they would always be the
@@ -33,33 +34,103 @@ function appItem<T extends { sizes?: unknown }>(item: T) {
 /** Only what can be ordered right now. */
 const ORDERABLE = { available: true, archived: { $ne: true } };
 
+const BRANCH_FIELDS = {
+  _id: 0,
+  id: 1,
+  name: 1,
+  address: 1,
+  phone: 1,
+  lat: 1,
+  lng: 1,
+  opensAt: 1,
+  closesAt: 1,
+  isOpen: 1,
+  logoUrl: 1,
+  coverUrl: 1,
+  bio: 1,
+};
+
 export async function listBranches(_req: Request, res: Response) {
-  const branches = await Branch.find(
-    { archived: { $ne: true } },
-    { _id: 0, id: 1, name: 1, address: 1, phone: 1, lat: 1, lng: 1, opensAt: 1, closesAt: 1, isOpen: 1 }
-  )
-    .sort({ name: 1, id: 1 })
-    .lean();
+  const branches = await Branch.find({ archived: { $ne: true } }, BRANCH_FIELDS).sort({ name: 1, id: 1 }).lean();
   res.json({ docs: branches });
 }
 
+/** One branch with its profile — the app's branch page. */
+export async function getBranch(req: Request, res: Response) {
+  const branch = await Branch.findOne({ id: req.params.id, archived: { $ne: true } }, BRANCH_FIELDS).lean();
+  if (!branch) {
+    res.status(404).json({ error: 'Branch not found', code: 'BRANCH_NOT_FOUND' });
+    return;
+  }
+  res.json(branch);
+}
+
+/** `?branchId=`: a live branch's id, `null` when absent; `undefined` when it names no live branch. */
+async function readBranchParam(req: Request): Promise<string | null | undefined> {
+  const id = req.query.branchId;
+  if (typeof id !== 'string' || !id) return null;
+  return (await Branch.exists({ id, archived: { $ne: true } })) ? id : undefined;
+}
+
+function refuseBranch(res: Response) {
+  res.status(404).json({ error: 'Branch not found', code: 'BRANCH_NOT_FOUND' });
+}
+
+/** Drops what the app must not see of a resolved item. */
+function plain<T extends { listed?: boolean }>({ listed: _listed, ...rest }: T) {
+  return rest;
+}
+
+type AppItem = { id: string; price: number; sizes?: unknown };
+
 /**
- * The chain-wide menu — the same catalogue at every branch, so there is no
- * branch parameter. `imageUrl` is a path on this API (`/uploads/…`), to be
- * joined onto the API's base URL by the app.
+ * The menu. Without `?branchId` it is the chain catalogue at chain prices;
+ * with it, only what that branch sells, at its prices (docs/branches-plan.md).
+ * `imageUrl` is a path on this API (`/uploads/…`), to be joined onto the API's
+ * base URL by the app.
  */
 export async function listMenu(req: Request, res: Response) {
+  const branchId = await readBranchParam(req);
+  if (branchId === undefined) {
+    refuseBranch(res);
+    return;
+  }
   const { category } = req.query;
-  const filter = andFilters(ORDERABLE, oneOf(MENU_CATEGORIES, category) ? { category } : null, searchFilter(req.query.search, ['name', 'category', 'origin']));
-  const page = await paginate<{ sizes?: unknown }>(MenuItem, filter, readPageQuery(req), { projection: ITEM_FIELDS, sort: { category: 1, name: 1, _id: 1 } });
-  res.json({ ...page, docs: page.docs.map(appItem) });
+  const unlisted = branchId ? await unlistedAt(branchId) : [];
+  const filter = andFilters(
+    ORDERABLE,
+    unlisted.length ? { id: { $nin: unlisted } } : null,
+    oneOf(MENU_CATEGORIES, category) ? { category } : null,
+    searchFilter(req.query.search, ['name', 'category', 'origin'])
+  );
+  const page = await paginate<AppItem>(MenuItem, filter, readPageQuery(req), { projection: ITEM_FIELDS, sort: { category: 1, name: 1, _id: 1 } });
+  // Items whose every size is off at the branch are filtered in `unlistedAt` too,
+  // so each resolved item here is listed.
+  res.json({ ...page, docs: (await itemsAt(branchId, page.docs)).map(plain).map(appItem) });
 }
 
 export async function getMenuItem(req: Request, res: Response) {
+  const branchId = await readBranchParam(req);
+  if (branchId === undefined) {
+    refuseBranch(res);
+    return;
+  }
   const item = await MenuItem.findOne({ id: req.params.id, ...ORDERABLE }, ITEM_FIELDS).lean();
-  if (!item) {
+  const [resolved] = item ? await itemsAt(branchId, [item]) : [];
+  if (!resolved || !resolved.listed) {
     res.status(404).json({ error: 'Menu item not found' });
     return;
   }
-  res.json(appItem(item));
+  res.json(appItem(plain(resolved)));
+}
+
+/**
+ * Ids of chain items the branch does not sell: switched off there, or every
+ * size off there. Kept as an exclusion so paging stays a single query.
+ */
+async function unlistedAt(branchId: string): Promise<string[]> {
+  const overrides = await loadOverrides(branchId);
+  if (overrides.size === 0) return [];
+  const items = await MenuItem.find({ id: { $in: [...overrides.keys()] } }, { _id: 0, id: 1, price: 1, sizes: 1 }).lean();
+  return items.filter((i) => !resolveItem(i, overrides.get(i.id)!).listed).map((i) => i.id);
 }

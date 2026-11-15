@@ -5,6 +5,7 @@ import { MenuItem } from '../models/MenuItem.js';
 import type { Shopper } from '../middleware/customerSession.js';
 import { roundSum } from '../lib/money.js';
 import { chooseSize, priceIn, sizeView, type SizeId } from '../lib/sizes.js';
+import { itemsAt } from '../lib/branchMenu.js';
 
 const MAX_LINES = 50;
 const MAX_QTY = 99;
@@ -30,6 +31,7 @@ export interface CartBranch {
   opensAt: string;
   closesAt: string;
   isOpen: boolean;
+  logoUrl?: string;
 }
 
 export interface CartView {
@@ -39,7 +41,8 @@ export interface CartView {
   lines: PricedLine[];
   total: number;
   /** Lines that could not be priced — gone from the menu, or switched off. */
-  removed: { menuItemId: string; name: string | null; reason: 'not_found' | 'unavailable' }[];
+  /** `not_at_branch`: on the menu, but the cart's branch does not sell it. */
+  removed: { menuItemId: string; name: string | null; reason: 'not_found' | 'unavailable' | 'not_at_branch' }[];
   /** Lines whose chosen size was switched off; they are now in the default size. */
   adjusted: { lineId: string; menuItemId: string; reason: 'size_removed' }[];
 }
@@ -60,7 +63,7 @@ async function activeBranch(id: string | null | undefined): Promise<CartBranch |
   if (!id) return null;
   return Branch.findOne(
     { id, archived: { $ne: true } },
-    { _id: 0, id: 1, name: 1, address: 1, opensAt: 1, closesAt: 1, isOpen: 1 }
+    { _id: 0, id: 1, name: 1, address: 1, opensAt: 1, closesAt: 1, isOpen: 1, logoUrl: 1 }
   ).lean<CartBranch>();
 }
 
@@ -74,7 +77,8 @@ export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null)
   const branchId = cart?.branchId ?? null;
   if (!cart || cart.lines.length === 0) return { branchId, branch: null, lines: [], total: 0, removed: [], adjusted: [] };
 
-  const items = await MenuItem.find({ id: { $in: cart.lines.map((l) => l.menuItemId) } }).lean();
+  // Priced as the cart's branch sells each item; with no branch yet, as the chain does.
+  const items = await itemsAt(branchId, await MenuItem.find({ id: { $in: cart.lines.map((l) => l.menuItemId) } }).lean());
   const byId = new Map(items.map((i) => [i.id, i]));
 
   // Keyed by item + size: a line that fell back to the default size joins the
@@ -90,6 +94,10 @@ export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null)
     }
     if (!item.available || item.archived) {
       removed.push({ menuItemId: item.id, name: item.name, reason: 'unavailable' });
+      continue;
+    }
+    if (!item.listed) {
+      removed.push({ menuItemId: item.id, name: item.name, reason: 'not_at_branch' });
       continue;
     }
     let choice = chooseSize(item, line.sizeId);
@@ -190,8 +198,10 @@ export async function putCart(req: Request, res: Response) {
 
   // Ids that were never on the menu are a client bug, so they are refused here.
   // Items that exist but are sold out are accepted and reported in `removed`.
+  // Sizes are checked as the cart's branch sells them (the one sent, else the one kept).
+  const pricedAt = branchId ?? (await Cart.findOne({ customerId }, { branchId: 1 }).lean())?.branchId ?? null;
   const ids = [...new Set(parsed.map((l) => l.menuItemId))];
-  const items = await MenuItem.find({ id: { $in: ids } }, { id: 1, price: 1, sizes: 1 }).lean();
+  const items = await itemsAt(pricedAt, await MenuItem.find({ id: { $in: ids } }, { id: 1, price: 1, sizes: 1 }).lean());
   const byId = new Map(items.map((i) => [i.id, i]));
   const unknown = ids.filter((id) => !byId.has(id));
   if (unknown.length > 0) {

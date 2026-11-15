@@ -5,7 +5,7 @@ import { useUi } from '../../state/UiContext';
 import { sum } from '../../lib/format';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
-import { SIZE_LABELS, enabledSizes, type MenuItem, type SizeId } from '../../types/menuItem';
+import { SIZE_LABELS, enabledSizes, listedHere, soldHere, type MenuItem, type SizeId } from '../../types/menuItem';
 
 /** One thing that can be put on a ticket: an item, in one of its sizes when it has them. */
 interface TicketPick {
@@ -41,7 +41,8 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const available = menu.filter((m) => m.available && !m.archived);
+  // As this branch sells them: only what it stocks, at its own prices.
+  const available = menu.filter((m) => m.available && !m.archived && listedHere(m)).map(soldHere);
   const picks = available.flatMap(picksOf);
   const byKey = new Map(picks.map((p) => [p.key, p]));
   const lines = Object.entries(qtyById).filter(([key, qty]) => qty > 0 && byKey.has(key));

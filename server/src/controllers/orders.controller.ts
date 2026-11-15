@@ -13,6 +13,7 @@ import { afterRejected, isExpired } from '../lib/orderAcceptance.js';
 import { roundSum } from '../lib/money.js';
 import { oneOf } from '../lib/parse.js';
 import { chooseSize, priceIn, sizeView } from '../lib/sizes.js';
+import { itemsAt } from '../lib/branchMenu.js';
 import { DAY_MS, daysBeforeNow } from '../lib/time.js';
 
 interface CreateOrderLine {
@@ -94,10 +95,10 @@ export async function createOrder(req: Request, res: Response) {
     return;
   }
 
-  // The menu is chain-wide, so every branch builds tickets from the same
-  // catalogue at the same prices. The ticket itself still belongs to one branch.
+  // The chain catalogue as this branch sells it: its own prices, and only
+  // what it stocks (lib/branchMenu.ts).
   const ids = body.lines.map((l) => l.menuItemId);
-  const items = await MenuItem.find({ id: { $in: ids } }).lean();
+  const items = await itemsAt(branchId, await MenuItem.find({ id: { $in: ids } }).lean());
   const byId = new Map(items.map((i) => [i.id, i]));
 
   const lines = [];
@@ -105,6 +106,10 @@ export async function createOrder(req: Request, res: Response) {
     const item = byId.get(line.menuItemId);
     const qty = Math.max(1, Math.floor(Number(line.qty) || 1));
     if (!item) continue;
+    if (!item.listed) {
+      res.status(400).json({ error: `${item.name} is not sold at this branch.`, code: 'NOT_AT_BRANCH' });
+      return;
+    }
     const choice = chooseSize(item, line.sizeId);
     if (!choice.ok) {
       res.status(400).json({ error: `${item.name}: that size is switched off.`, code: 'INVALID_SIZE' });

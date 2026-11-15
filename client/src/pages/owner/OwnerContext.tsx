@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ownerApi, type MenuPayload, type OwnerOverview, type WorkerPayload } from '../../lib/ownerApi';
-import type { Branch } from '../../types/branch';
+import type { Branch, BranchImageKind } from '../../types/branch';
 import type { MenuItem, SizeId } from '../../types/menuItem';
 import type { Worker } from '../../types/worker';
 import { useT } from '../../i18n/I18nContext';
@@ -14,9 +14,12 @@ interface OwnerContextValue {
 
   refreshAll: () => Promise<void>;
 
-  createBranch: (patch: Partial<Branch>) => Promise<unknown>;
-  updateBranch: (id: string, patch: Partial<Branch>) => Promise<unknown>;
+  /** Returns the saved branch, so a new one's id is available for its images. */
+  createBranch: (patch: Partial<Branch>) => Promise<Branch>;
+  updateBranch: (id: string, patch: Partial<Branch>) => Promise<Branch>;
   archiveBranch: (id: string) => Promise<unknown>;
+  uploadBranchImage: (id: string, kind: BranchImageKind, file: File) => Promise<Branch>;
+  removeBranchImage: (id: string, kind: BranchImageKind) => Promise<Branch>;
 
   createWorker: (payload: WorkerPayload) => Promise<unknown>;
   updateWorker: (id: string, patch: Partial<WorkerPayload>) => Promise<unknown>;
@@ -71,6 +74,8 @@ export function OwnerProvider({ children }: { children: ReactNode }) {
       createBranch: thenRefresh(ownerApi.createBranch),
       updateBranch: thenRefresh(ownerApi.updateBranch),
       archiveBranch: thenRefresh(ownerApi.archiveBranch),
+      uploadBranchImage: thenRefresh(ownerApi.uploadBranchImage),
+      removeBranchImage: thenRefresh(ownerApi.removeBranchImage),
       createWorker: thenRefresh(ownerApi.createWorker),
       updateWorker: thenRefresh(ownerApi.updateWorker),
       deleteWorker: thenRefresh(ownerApi.deleteWorker),

@@ -37,8 +37,8 @@ export function defaultSize(item: Pick<MenuItem, 'sizes'>): MenuSize | null {
 }
 
 /**
- * One chain-wide catalogue — an item here is on the menu at every branch, so
- * there is no `branchId`.
+ * One chain-wide catalogue. Each branch sells it as is unless the owner
+ * changed something there (not sold, own price): see `atBranch`.
  */
 export interface MenuItem {
   id: string;
@@ -60,4 +60,28 @@ export interface MenuItem {
   imageUrl?: string;
   available: boolean;
   archived?: boolean;
+  /**
+   * In the branch panel only: how this branch sells the item — sold here or
+   * not, and its price and sizes here (the owner sets these per branch). The
+   * fields above stay the chain's, which is what the editor edits.
+   */
+  atBranch?: AtBranch;
+}
+
+export interface AtBranch {
+  listed: boolean;
+  price: number;
+  sizes: MenuSize[];
+  /** True when this branch has its own settings for the item. */
+  overridden: boolean;
+}
+
+/** The item as this branch sells it (its price and sizes), or as the chain does outside a branch. */
+export function soldHere(item: MenuItem): MenuItem {
+  return item.atBranch ? { ...item, price: item.atBranch.price, sizes: item.atBranch.sizes } : item;
+}
+
+/** False only when this branch does not sell the item. */
+export function listedHere(item: Pick<MenuItem, 'atBranch'>): boolean {
+  return item.atBranch?.listed ?? true;
 }

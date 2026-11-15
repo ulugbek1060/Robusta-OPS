@@ -14,6 +14,15 @@ import {
   updateWorker,
 } from '../controllers/owner.controller.js';
 import {
+  copyBranchMenu,
+  deleteBranchImage,
+  itemAtBranches,
+  listBranchMenu,
+  resetBranchMenuItem,
+  setBranchImage,
+  updateBranchMenuItem,
+} from '../controllers/branchMenu.controller.js';
+import {
   createMenuItem,
   deleteMenuImage,
   deleteMenuItem,
@@ -36,6 +45,18 @@ ownerRouter.post('/branches', wrap(createBranch));
 ownerRouter.patch('/branches/:id', wrap(updateBranch));
 ownerRouter.delete('/branches/:id', wrap(archiveBranch));
 
+// The branch's face: logo and background photo (field `image`), bio via PATCH above.
+ownerRouter.post('/branches/:id/logo', uploadImage, wrap(setBranchImage('logo')));
+ownerRouter.delete('/branches/:id/logo', wrap(deleteBranchImage('logo')));
+ownerRouter.post('/branches/:id/cover', uploadImage, wrap(setBranchImage('cover')));
+ownerRouter.delete('/branches/:id/cover', wrap(deleteBranchImage('cover')));
+
+// What the branch sells and at what price, on top of the chain menu.
+ownerRouter.get('/branches/:id/menu', wrap(listBranchMenu));
+ownerRouter.patch('/branches/:id/menu/:itemId', wrap(updateBranchMenuItem));
+ownerRouter.delete('/branches/:id/menu/:itemId', wrap(resetBranchMenuItem));
+ownerRouter.post('/branches/:id/menu/copy-from/:otherId', wrap(copyBranchMenu));
+
 ownerRouter.get('/workers', wrap(listWorkers));
 ownerRouter.post('/workers', wrap(createWorker));
 ownerRouter.patch('/workers/:id', wrap(updateWorker));
@@ -46,6 +67,7 @@ ownerRouter.delete('/workers/:id', wrap(deleteWorker));
 ownerRouter.get('/menu', wrap(listMenu));
 ownerRouter.post('/menu', wrap(createMenuItem));
 ownerRouter.get('/menu/:id', wrap(getMenuItem));
+ownerRouter.get('/menu/:id/branches', wrap(itemAtBranches));
 ownerRouter.patch('/menu/:id', wrap(updateMenuItem));
 ownerRouter.delete('/menu/:id', wrap(deleteMenuItem));
 ownerRouter.patch('/menu/:id/sizes/:sizeId', wrap(setSizeEnabled));
