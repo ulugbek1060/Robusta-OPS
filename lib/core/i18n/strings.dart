@@ -1,0 +1,592 @@
+import 'package:flutter/widgets.dart';
+
+import '../../data/models.dart';
+
+/// The three languages the API speaks. The app sends the chosen one as
+/// `Accept-Language`, so the server's error texts come back in it too.
+enum AppLang {
+  uz('uz', "O'zbekcha"),
+  ru('ru', 'Русский'),
+  en('en', 'English');
+
+  const AppLang(this.code, this.nativeName);
+
+  final String code;
+  final String nativeName;
+
+  static AppLang? parse(String? code) =>
+      values.where((l) => l.code == code).firstOrNull;
+
+  /// The phone's language if it is Uzbek or Russian, English otherwise.
+  static AppLang fromLocale(Locale locale) => switch (locale.languageCode) {
+    'uz' => uz,
+    'ru' => ru,
+    _ => en,
+  };
+}
+
+/// Puts the chosen language in the tree, so a switch re-renders every label.
+class LanguageScope extends InheritedWidget {
+  const LanguageScope({super.key, required this.lang, required super.child});
+
+  final AppLang lang;
+
+  static AppLang of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LanguageScope>()?.lang ??
+      AppLang.en;
+
+  @override
+  bool updateShouldNotify(LanguageScope old) => lang != old.lang;
+}
+
+/// Every word the app writes itself. Each entry lists English, Uzbek and
+/// Russian side by side, so a missing translation is a compile error. The
+/// wording matches the web staff panel (robusta-web/client/src/i18n).
+class S {
+  const S(this.lang);
+
+  final AppLang lang;
+
+  static S of(BuildContext context) => S(LanguageScope.of(context));
+
+  String _t(String en, String uz, String ru) => switch (lang) {
+    AppLang.en => en,
+    AppLang.uz => uz,
+    AppLang.ru => ru,
+  };
+
+  // ---- Common ----
+
+  String get loading => _t('Loading…', 'Yuklanmoqda…', 'Загрузка…');
+  String get cancel => _t('Cancel', 'Bekor qilish', 'Отмена');
+  String get back => _t('Back', 'Orqaga', 'Назад');
+  String get close => _t('Close', 'Yopish', 'Закрыть');
+  String get save =>
+      _t('Save changes', "O'zgarishlarni saqlash", 'Сохранить изменения');
+  String get saving => _t('Saving…', 'Saqlanmoqda…', 'Сохранение…');
+  String get tryAgain => _t('Try again', 'Qayta urinish', 'Повторить');
+  String get total => _t('Total', 'Jami', 'Итого');
+  String get search => _t('Search', 'Qidirish', 'Поиск');
+  String get optional => _t('Optional', 'Ixtiyoriy', 'Необязательно');
+  String get isOpen => _t('Open', 'Ochiq', 'Открыт');
+  String get isClosed => _t('Closed', 'Yopiq', 'Закрыт');
+  String get available => _t('Available', 'Mavjud', 'В наличии');
+  String get unavailable => _t('Unavailable', 'Mavjud emas', 'Нет в наличии');
+  String get notSoldHere => _t(
+    'Not sold here',
+    'Bu filialda sotilmaydi',
+    'В этом филиале не продаётся',
+  );
+  String get language => _t('Language', 'Til', 'Язык');
+  String get theme => _t('Theme', 'Mavzu', 'Тема');
+  String get themeSystem =>
+      _t('As on the phone', 'Telefondagidek', 'Как на телефоне');
+  String get themeLight => _t('Light', "Yorug'", 'Светлая');
+  String get themeDark => _t('Dark', "Qorong'i", 'Тёмная');
+  String get logout => _t('Log out', 'Chiqish', 'Выйти');
+  String get logoutAsk => _t(
+    'Log out of this branch?',
+    'Filialdan chiqilsinmi?',
+    'Выйти из филиала?',
+  );
+  String get somethingWrong =>
+      _t('Something went wrong', 'Nimadir xato ketdi', 'Что-то пошло не так');
+  String get networkError => _t(
+    'Could not reach the server. Check your connection.',
+    "Serverga ulanib bo'lmadi. Internetni tekshiring.",
+    'Не удалось связаться с сервером. Проверьте подключение.',
+  );
+  String get reconnecting => _t(
+    'Live updates paused — reconnecting…',
+    'Jonli yangilanish to‘xtadi — qayta ulanmoqda…',
+    'Обновления приостановлены — переподключение…',
+  );
+  String pts(int n) => _t('$n pts', '$n ball', '$n б.');
+  String minAgo(int n) => _t('$n min ago', '$n daq oldin', '$n мин назад');
+  String loadMore(int shown, int total) =>
+      _t('$shown of $total', '$total dan $shown', '$shown из $total');
+
+  // ---- Sign-in ----
+
+  String get ops => _t('Ops', 'Smena', 'Смена');
+  String get signInTitle => _t('Sign in', 'Kirish', 'Вход');
+  String get signInLead => _t(
+    'Enter your phone number and password to open your branch.',
+    'Filialingizni ochish uchun telefon raqami va parolni kiriting.',
+    'Введите номер телефона и пароль, чтобы открыть свой филиал.',
+  );
+  String get phone => _t('Phone', 'Telefon', 'Телефон');
+  String get password => _t('Password', 'Parol', 'Пароль');
+  String get signIn => _t('Sign in', 'Kirish', 'Войти');
+  String get rememberMe =>
+      _t('Remember me', 'Meni eslab qol', 'Запомнить меня');
+  String get rememberMeHint => _t(
+    'Stay signed in on this phone',
+    'Shu telefonda tizimda qolish',
+    'Не выходить на этом телефоне',
+  );
+  String get signingIn => _t('Signing in…', 'Kirilmoqda…', 'Вход…');
+  String get fillBoth => _t(
+    'Enter your phone number and password.',
+    'Telefon raqami va parolni kiriting.',
+    'Введите номер телефона и пароль.',
+  );
+  String get sessionExpired => _t(
+    'Your session ended. Please sign in again.',
+    'Sessiya tugadi. Qaytadan kiring.',
+    'Сеанс завершён. Войдите снова.',
+  );
+
+  // ---- Navigation ----
+
+  String get navLive => _t('Live', 'Joriy', 'Текущие');
+  String get navHistory => _t('History', 'Tarix', 'История');
+  String get navMenu => _t('Menu', 'Menyu', 'Меню');
+  String get navCustomers => _t('Customers', 'Mijozlar', 'Клиенты');
+  String get navMore => _t('More', 'Yana', 'Ещё');
+  String get liveTitle =>
+      _t('Live orders', 'Joriy buyurtmalar', 'Текущие заказы');
+  String get historyTitle =>
+      _t('Order history', 'Buyurtmalar tarixi', 'История заказов');
+  String get analytics => _t('Analytics', 'Tahlil', 'Аналитика');
+  String get loyalty => _t('Loyalty', 'Sodiqlik', 'Лояльность');
+  String get settings =>
+      _t('Store settings', 'Muassasa sozlamalari', 'Настройки заведения');
+  String get branch => _t('Branch', 'Filial', 'Филиал');
+  String closesAt(String time) => _t('closes $time', '$time gacha', 'до $time');
+  String signedInAs(String name) =>
+      _t('Signed in as $name', 'Xodim: $name', 'Сотрудник: $name');
+
+  // ---- Status, channel, category ----
+
+  String status(OrderStatus s) => switch (s) {
+    OrderStatus.pending => _t('Pending', 'Kutilmoqda', 'Ожидает'),
+    OrderStatus.newOrder => _t('New', 'Yangi', 'Новый'),
+    OrderStatus.ready => _t('Ready', 'Tayyor', 'Готов'),
+    OrderStatus.completed => _t('Completed', 'Berildi', 'Выдан'),
+    OrderStatus.cancelled => _t('Cancelled', 'Bekor qilindi', 'Отменён'),
+  };
+
+  String channel(Channel c) => switch (c) {
+    Channel.app => _t('App', 'Ilova', 'Приложение'),
+    Channel.kiosk => _t('Kiosk', 'Kiosk', 'Киоск'),
+    Channel.counter => _t('Counter', 'Kassa', 'Касса'),
+  };
+
+  String category(String c) => switch (c) {
+    'Coffee' => _t('Coffee', 'Qahva', 'Кофе'),
+    'Tea' => _t('Tea', 'Choy', 'Чай'),
+    'Pastry' => _t('Pastry', 'Pishiriqlar', 'Выпечка'),
+    'Food' => _t('Food', 'Taomlar', 'Еда'),
+    'Other' => _t('Other', 'Boshqa', 'Другое'),
+    _ => c,
+  };
+
+  String get allCategories => _t('All', 'Barchasi', 'Все');
+
+  String cancelReason(String? r) => switch (r) {
+    'declined' => _t('Declined', 'Rad etildi', 'Отклонён'),
+    'timeout' => _t(
+      'Not accepted in time',
+      "O'z vaqtida qabul qilinmadi",
+      'Не принят вовремя',
+    ),
+    'staff' => _t(
+      'Cancelled by staff',
+      'Xodim bekor qildi',
+      'Отменён персоналом',
+    ),
+    _ => '',
+  };
+
+  // ---- Actions ----
+
+  String get markReady => _t('Mark ready', 'Tayyor', 'Готово');
+  String get complete => _t('Complete', 'Berish', 'Выдать');
+  String get accept =>
+      _t('Accept order', 'Buyurtmani qabul qilish', 'Принять заказ');
+  String get cancelTicket =>
+      _t('Cancel ticket', 'Chekni bekor qilish', 'Отменить чек');
+  String cancelTicketAsk(String id) => _t(
+    'Cancel ticket #$id?',
+    '#$id chek bekor qilinsinmi?',
+    'Отменить чек #$id?',
+  );
+  String get keep => _t('Keep', 'Qoldirish', 'Оставить');
+
+  // ---- Live board ----
+
+  String get newTickets =>
+      _t('New tickets', 'Yangi buyurtmalar', 'Новые заказы');
+  String avgWait(int n) =>
+      _t('avg wait ${n}m', "o'rtacha kutish $n daq", 'ср. ожидание $n мин');
+  String get readyOnPass =>
+      _t('Ready on pass', 'Berishga tayyor', 'Готовы к выдаче');
+  String oldest(int n) =>
+      _t('oldest ${n}m', "eng uzog'i $n daq", 'дольше всех $n мин');
+  String get ordersToday =>
+      _t('Orders today', 'Bugungi buyurtmalar', 'Заказов сегодня');
+  String get salesToday =>
+      _t('Sales today', 'Bugungi savdo', 'Продажи сегодня');
+  String get emptyNew =>
+      _t('Nothing waiting.', "Kutayotgan buyurtma yo'q.", 'Ничего не ждёт.');
+  String get emptyReady => _t(
+    'Nothing on the pass.',
+    "Beriladigan buyurtma yo'q.",
+    'Нечего выдавать.',
+  );
+  String markedReady(String id) =>
+      _t('#$id marked ready', '#$id tayyor', '#$id готов');
+  String handedOver(String id) =>
+      _t('#$id handed over', '#$id berildi', '#$id выдан');
+  String cancelled(String id) =>
+      _t('#$id cancelled', '#$id bekor qilindi', '#$id отменён');
+
+  // ---- Pending app orders ----
+
+  String waiting(int n) => _t(
+    n == 1 ? '1 order waiting' : '$n orders waiting',
+    '$n ta buyurtma kutmoqda',
+    switch (_ruPlural(n)) {
+      0 => '$n заказ ждёт',
+      1 => '$n заказа ждут',
+      _ => '$n заказов ждут',
+    },
+  );
+  String get pendingHint => _t(
+    'Accept or cancel each order. Orders not accepted in 2 minutes are cancelled and the customer is asked to try again.',
+    "Har bir buyurtmani qabul qiling yoki bekor qiling. 2 daqiqada qabul qilinmagan buyurtmalar bekor qilinadi va mijozdan qayta urinish so'raladi.",
+    'Примите или отмените каждый заказ. Заказы, не принятые за 2 минуты, отменяются, и клиента просят повторить.',
+  );
+  String left(String time) => _t('$time left', '$time qoldi', 'осталось $time');
+  String get decline => _t('Decline', 'Rad etish', 'Отклонить');
+  String get declineConfirm => _t(
+    'Decline this order? The customer will be told.',
+    'Buyurtma rad etilsinmi? Mijozga xabar beriladi.',
+    'Отклонить заказ? Клиент получит уведомление.',
+  );
+  String get acceptAll =>
+      _t('Accept all', 'Barchasini qabul qilish', 'Принять все');
+  String acceptAsk(int n) => _t(
+    'Accept $n orders?',
+    '$n ta buyurtma qabul qilinsinmi?',
+    'Принять заказы ($n)?',
+  );
+  String accepted(String id) =>
+      _t('#$id accepted', '#$id qabul qilindi', '#$id принят');
+  String declined(String id) =>
+      _t('#$id declined', '#$id rad etildi', '#$id отклонён');
+  String expired(String id) => _t(
+    '#$id expired — not accepted in 2 minutes',
+    "#$id muddati o'tdi — 2 daqiqada qabul qilinmadi",
+    '#$id просрочен — не принят за 2 минуты',
+  );
+  String tally(int ok, int expired, int failed) => [
+    _t('$ok accepted', '$ok ta qabul qilindi', 'принято: $ok'),
+    if (expired > 0)
+      _t(
+        '$expired expired',
+        "$expired ta muddati o'tdi",
+        'просрочено: $expired',
+      ),
+    if (failed > 0) _t('$failed failed', '$failed ta xato', 'ошибок: $failed'),
+  ].join(', ');
+  String get soundOn => _t('Alerts on', 'Signal yoqilgan', 'Сигнал включён');
+  String get soundOff =>
+      _t('Alerts muted', "Signal o'chirilgan", 'Сигнал выключен');
+
+  // ---- Counter order ----
+
+  String get counterOrder =>
+      _t('Counter order', 'Kassada buyurtma', 'Заказ на кассе');
+  String get walkIn => _t('Walk-in', 'Mehmon', 'Гость');
+  String get addOne => _t(
+    'Add at least one item.',
+    "Kamida bitta mahsulot qo'shing.",
+    'Добавьте хотя бы одну позицию.',
+  );
+  String placed(String id) => _t(
+    'Ticket #$id placed',
+    '#$id chek rasmiylashtirildi',
+    'Чек #$id оформлен',
+  );
+  String get noItems => _t(
+    'No available items on the menu.',
+    "Menyuda mavjud mahsulot yo'q.",
+    'В меню нет доступных позиций.',
+  );
+  String get channelLabel => _t('Channel', 'Kanal', 'Канал');
+  String get customerName => _t(
+    'Customer name (optional)',
+    'Mijoz ismi (ixtiyoriy)',
+    'Имя клиента (необязательно)',
+  );
+  String get phoneForLoyalty => _t(
+    'Phone (for loyalty)',
+    'Telefon (ballar uchun)',
+    'Телефон (для баллов)',
+  );
+  String get note => _t('Note', 'Izoh', 'Комментарий');
+  String get notePlaceholder => _t(
+    'Oat milk, extra hot, etc.',
+    'Suli suti, issiqroq va h.k.',
+    'Овсяное молоко, погорячее и т. п.',
+  );
+  String get place =>
+      _t('Place ticket', 'Chekni rasmiylashtirish', 'Оформить чек');
+  String get placing => _t('Placing…', 'Rasmiylashtirilmoqda…', 'Оформление…');
+  String get details => _t('Details', "Ma'lumotlar", 'Детали');
+
+  // ---- Order detail / history ----
+
+  String get ticket => _t('Ticket', 'Chek', 'Чек');
+  String get customer => _t('Customer', 'Mijoz', 'Клиент');
+  String get noPhone =>
+      _t('No phone on file', "Telefon ko'rsatilmagan", 'Телефон не указан');
+  String get items => _t('Items', 'Mahsulotlar', 'Позиции');
+  String placedAt(String at) =>
+      _t('Placed $at', 'Rasmiylashtirildi: $at', 'Оформлен $at');
+  String readyAt(String at) => _t('Ready $at', 'Tayyor: $at', 'Готов $at');
+  String completedAt(String at) =>
+      _t('Completed $at', 'Berildi: $at', 'Выдан $at');
+  String statusChanged(String id, OrderStatus s) => '#$id → ${status(s)}';
+  String get historySearch => _t(
+    'Ticket, name or phone',
+    'Chek, ism yoki telefon',
+    'Чек, имя или телефон',
+  );
+  String get allStatuses => _t('All', 'Barchasi', 'Все');
+  String get historyEmpty => _t(
+    'No tickets match that search.',
+    "Bu so'rov bo'yicha chek topilmadi.",
+    'Нет чеков по этому запросу.',
+  );
+  String matching(int n) => _t('$n tickets', '$n ta chek', 'Чеков: $n');
+
+  // ---- Menu ----
+
+  String get menuSearch =>
+      _t('Search menu', "Menyu bo'yicha qidirish", 'Поиск по меню');
+  String get menuEmpty => _t(
+    'No menu items match that search.',
+    "Bu so'rov bo'yicha mahsulot topilmadi.",
+    'Нет позиций по этому запросу.',
+  );
+  String get menuHint => _t(
+    'The menu is shared by every branch and managed by the owner. Here you can mark an item sold out, and switch its sizes S / M / L on or off.',
+    "Menyu barcha filiallar uchun umumiy, uni ega boshqaradi. Bu yerda mahsulot tugaganini belgilashingiz va S / M / L o'lchamlarini yoqib-o'chirishingiz mumkin.",
+    'Меню общее для всех филиалов, им управляет владелец. Здесь можно отметить, что позиция закончилась, и включить или выключить размеры S / M / L.',
+  );
+  String sizeSwitched(String name, String size, bool on) => on
+      ? _t(
+          '$name: size $size is on',
+          "$name: $size o'lcham yoqildi",
+          '«$name»: размер $size включён',
+        )
+      : _t(
+          '$name: size $size is off',
+          "$name: $size o'lcham o'chirildi",
+          '«$name»: размер $size выключен',
+        );
+  String get sizes => _t('Sizes', "O'lchamlar", 'Размеры');
+  String sizeNeedsPrice(String size) => _t(
+    'Size $size has no price yet. The owner sets it in the owner panel.',
+    "$size o'lchamning narxi yo'q. Uni ega boshqaruv panelida belgilaydi.",
+    'У размера $size нет цены. Её задаёт владелец в панели владельца.',
+  );
+  String markedAvailable(String name, bool on) => on
+      ? _t('$name is available', '$name mavjud', '«$name» в наличии')
+      : _t('$name marked sold out', '$name tugadi', '«$name» закончилось');
+
+  // ---- Customers & loyalty ----
+
+  String get customersSearch => _t(
+    'Name, phone or email',
+    'Ism, telefon yoki email',
+    'Имя, телефон или почта',
+  );
+  String get customersEmpty => _t(
+    'No customers match that search.',
+    "Bu so'rov bo'yicha mijoz topilmadi.",
+    'Нет клиентов по этому запросу.',
+  );
+  String get contact => _t('Contact', 'Aloqa', 'Контакты');
+  String get name => _t('Name', 'Ism', 'Имя');
+  String get email => _t('Email', 'Email', 'Почта');
+  String get noEmail =>
+      _t('No email on file', "Email ko'rsatilmagan", 'Почта не указана');
+  String get nameRequired => _t(
+    'Name and phone are required.',
+    'Ism va telefon majburiy.',
+    'Имя и телефон обязательны.',
+  );
+  String get points => _t('Points', 'Ballar', 'Баллы');
+  String get pointsDelta => _t('Points ±', 'Ballar ±', 'Баллы ±');
+  String get apply => _t('Apply', "Qo'llash", 'Применить');
+  String pointsFlash(int d) {
+    final signed = d > 0 ? '+$d' : '$d';
+    return _t('$signed points', '$signed ball', 'Баллы: $signed');
+  }
+
+  String get pointsInvalid => _t(
+    'Enter a whole number, e.g. 50 or -20.',
+    'Butun son kiriting, masalan 50 yoki -20.',
+    'Введите целое число, например 50 или -20.',
+  );
+  String get orders => _t('Orders', 'Buyurtmalar', 'Заказы');
+  String get noOrders =>
+      _t('No orders yet.', "Hozircha buyurtma yo'q.", 'Заказов пока нет.');
+  String updated(String name) =>
+      _t('$name updated', '$name yangilandi', '«$name» обновлено');
+
+  String tier(Tier t) => switch (t) {
+    Tier.regular => _t('Regular', 'Oddiy', 'Обычный'),
+    Tier.silver => _t('Silver', 'Kumush', 'Серебряный'),
+    Tier.gold => _t('Gold', 'Oltin', 'Золотой'),
+  };
+  String perk(Tier t) => switch (t) {
+    Tier.regular => _t(
+      "Earns 1 point per 1,000 so'm spent",
+      "Har 1 000 so'm uchun 1 ball",
+      '1 балл за каждые 1 000 сум',
+    ),
+    Tier.silver => _t(
+      'A free pastry every 10th visit',
+      'Har 10-tashrifda bepul pishiriq',
+      'Бесплатная выпечка каждый 10-й визит',
+    ),
+    Tier.gold => _t(
+      'One free drink a month, priority queue',
+      'Oyiga bitta bepul ichimlik, navbatsiz xizmat',
+      'Один бесплатный напиток в месяц, очередь без ожидания',
+    ),
+  };
+  String tierFrom(int n) => _t('$n+ pts', '$n+ ball', 'от $n б.');
+  String get outstanding =>
+      _t('Points outstanding', 'Hisoblardagi ballar', 'Баллов на счетах');
+  String get enrolled =>
+      _t('Enrolled customers', "Dastur a'zolari", 'Участников программы');
+  String get loyaltyEmpty => _t(
+    'No enrolled customers yet.',
+    "Hozircha dastur a'zolari yo'q.",
+    'Участников пока нет.',
+  );
+
+  // ---- Analytics ----
+
+  String lastDays(int n) => _t('$n days', '$n kun', '$n дн.');
+  String get revenue => _t('Revenue', 'Tushum', 'Выручка');
+  String get completedTickets =>
+      _t('Completed tickets', 'Berilgan cheklar', 'Выданные чеки');
+  String get avgTicket => _t('Average ticket', "O'rtacha chek", 'Средний чек');
+  String get unitsSold => _t('Units sold', 'Sotilgan dona', 'Продано единиц');
+  String get dailyRevenue =>
+      _t('Daily revenue', 'Kunlik tushum', 'Выручка по дням');
+  String get topSellers =>
+      _t('Top sellers', "Eng ko'p sotilganlar", 'Хиты продаж');
+  String sold(int n) => _t('$n sold', '$n ta sotildi', 'продано: $n');
+  String get noSales => _t(
+    'No sales in this period yet.',
+    "Bu davrda hali savdo yo'q.",
+    'За этот период продаж пока нет.',
+  );
+  String get byChannel => _t(
+    'Revenue by channel',
+    "Kanallar bo'yicha tushum",
+    'Выручка по каналам',
+  );
+  String tickets(int n) => _t(
+    n == 1 ? '1 ticket' : '$n tickets',
+    '$n ta chek',
+    switch (_ruPlural(n)) {
+      0 => '$n чек',
+      1 => '$n чека',
+      _ => '$n чеков',
+    },
+  );
+
+  // ---- Store settings ----
+
+  String get storeName =>
+      _t('Store name', 'Muassasa nomi', 'Название заведения');
+  String get address => _t('Address', 'Manzil', 'Адрес');
+  String get opens => _t('Opens', 'Ochiladi', 'Открывается');
+  String get closes => _t('Closes', 'Yopiladi', 'Закрывается');
+  String get storeIsOpen => _t(
+    'Store is currently open',
+    'Muassasa hozir ochiq',
+    'Заведение сейчас открыто',
+  );
+  String get storeIsOpenHint => _t(
+    'When off, the app does not take orders for this branch.',
+    "O'chirilganda ilova bu filialga buyurtma qabul qilmaydi.",
+    'Если выключено, приложение не принимает заказы в этот филиал.',
+  );
+  String get settingsSaved => _t(
+    'Store settings saved',
+    'Muassasa sozlamalari saqlandi',
+    'Настройки заведения сохранены',
+  );
+  String get timeFormat => _t(
+    'Use HH:MM, e.g. 08:00',
+    'HH:MM shaklida, masalan 08:00',
+    'Формат ЧЧ:ММ, например 08:00',
+  );
+
+  // ---- Dates ----
+
+  /// "Mar 4 · 09:41", with the month in this language.
+  String when(DateTime? t) {
+    if (t == null) return '';
+    final l = t.toLocal();
+    final month = switch (lang) {
+      AppLang.en => const [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      ],
+      AppLang.uz => const [
+        'yan', 'fev', 'mar', 'apr', 'may', 'iyn', //
+        'iyl', 'avg', 'sen', 'okt', 'noy', 'dek',
+      ],
+      AppLang.ru => const [
+        'янв', 'фев', 'мар', 'апр', 'мая', 'июн', //
+        'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
+      ],
+    }[l.month - 1];
+    final hh = l.hour.toString().padLeft(2, '0');
+    final mm = l.minute.toString().padLeft(2, '0');
+    final date = lang == AppLang.en ? '$month ${l.day}' : '${l.day} $month';
+    return '$date · $hh:$mm';
+  }
+
+  /// 0: один, 1: два–четыре, 2: пять и больше.
+  static int _ruPlural(int n) {
+    final m10 = n % 10, m100 = n % 100;
+    if (m10 == 1 && m100 != 11) return 0;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 1;
+    return 2;
+  }
+}
+
+/// Prices are whole sum: `25 000 so'm`, `25 000 сум`.
+String money(num v, AppLang lang) {
+  final digits = v.round().abs().toString();
+  final grouped = digits.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ' ',
+  );
+  return '${v < 0 ? '-' : ''}$grouped ${lang == AppLang.ru ? 'сум' : "so'm"}';
+}
+
+/// `1.2M so'm` for tight tiles; whole sums below a million.
+String shortMoney(num v, AppLang lang) {
+  final unit = lang == AppLang.ru ? 'сум' : "so'm";
+  final (b, m) = switch (lang) {
+    AppLang.en => ('B', 'M'),
+    AppLang.ru => (' млрд', ' млн'),
+    AppLang.uz => (' mlrd', ' mln'),
+  };
+  if (v >= 1e9) return '${(v / 1e9).toStringAsFixed(1)}$b $unit';
+  if (v >= 1e6) return '${(v / 1e6).toStringAsFixed(1)}$m $unit';
+  return money(v, lang);
+}
