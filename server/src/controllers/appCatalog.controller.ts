@@ -5,6 +5,7 @@ import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagina
 import { oneOf } from '../lib/parse.js';
 import { appSizes } from '../lib/sizes.js';
 import { itemsAt, loadOverrides, resolveItem } from '../lib/branchMenu.js';
+import { readLimit, topSellers } from '../lib/topSellers.js';
 
 // What the app may see of a menu item. `available` and `archived` are absent on
 // purpose: everything served here is orderable, so they would always be the
@@ -133,4 +134,30 @@ async function unlistedAt(branchId: string): Promise<string[]> {
   if (overrides.size === 0) return [];
   const items = await MenuItem.find({ id: { $in: [...overrides.keys()] } }, { _id: 0, id: 1, price: 1, sizes: 1 }).lean();
   return items.filter((i) => !resolveItem(i, overrides.get(i.id)!).listed).map((i) => i.id);
+}
+
+/** Only the fields the app may see (ITEM_FIELDS) of a full item. */
+function visible(item: Record<string, unknown>) {
+  const out: Record<string, unknown> = {};
+  for (const [k, on] of Object.entries(ITEM_FIELDS)) if (on && k in item) out[k] = item[k];
+  return out as AppItem;
+}
+
+/**
+ * `GET /menu/top?branchId=&limit=` — the best sellers of the last 30 days
+ * (at that branch, or chain-wide), at that branch's prices. Topped up with
+ * items the system picks at random (the same all day) while too little has
+ * sold. Each item says why it is there: `topSeller` true, with `sold` units,
+ * or false for a pick.
+ */
+export async function listTopSellers(req: Request, res: Response) {
+  const branchId = await readBranchParam(req);
+  if (branchId === undefined) {
+    refuseBranch(res);
+    return;
+  }
+  const rows = await topSellers({ branchId, limit: readLimit(req.query.limit) });
+  res.json({
+    docs: rows.map((r) => ({ ...appItem(visible(r.item as unknown as Record<string, unknown>)), topSeller: r.reason === 'top', sold: r.sold })),
+  });
 }

@@ -4,6 +4,8 @@ import { sum, shortSum } from '../../lib/format';
 import type { Branch } from '../../types/branch';
 import { useT } from '../../i18n/I18nContext';
 import { intlLocale } from '../../i18n/lang';
+import { useState } from 'react';
+import { TopSellers } from '../../components/TopSellers';
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -59,6 +61,8 @@ export default function OwnerOverview({ onOpenBranch }: { onOpenBranch: (b: Bran
         <Kpi label={t('nav.workers')} value={String(totals.workers)} hint={t('overview.workersHint')} />
       </div>
 
+      <OverviewTopSellers branches={overview.branches.map((r) => r.branch)} />
+
       <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', padding: 4 }}>
         <div className="ad-scroll">
           <table className="table">
@@ -105,5 +109,28 @@ export default function OwnerOverview({ onOpenBranch }: { onOpenBranch: (b: Bran
         </div>
       </div>
     </div>
+  );
+}
+
+/** Top sellers across the chain, or at the branch picked beside the title. */
+function OverviewTopSellers({ branches }: { branches: Branch[] }) {
+  const { t } = useT();
+  const [branchId, setBranchId] = useState('');
+  return (
+    <TopSellers
+      branchId={branchId || undefined}
+      action={
+        branches.length > 1 && (
+          <select className="input" value={branchId} onChange={(e) => setBranchId(e.target.value)} style={{ width: 'auto' }} aria-label={t('top.where')}>
+            <option value="">{t('top.allBranches')}</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        )
+      }
+    />
   );
 }

@@ -18,6 +18,7 @@ import {
   deleteBranchImage,
   itemAtBranches,
   listBranchMenu,
+  listTopSellers,
   resetBranchMenuItem,
   setBranchImage,
   updateBranchMenuItem,
@@ -39,6 +40,7 @@ export const ownerRouter = Router();
 ownerRouter.use(requireOwner);
 
 ownerRouter.get('/overview', wrap(ownerOverview));
+ownerRouter.get('/top-sellers', wrap(listTopSellers));
 
 ownerRouter.get('/branches', wrap(listBranches));
 ownerRouter.post('/branches', wrap(createBranch));

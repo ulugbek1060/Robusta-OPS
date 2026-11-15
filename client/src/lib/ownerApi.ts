@@ -1,7 +1,7 @@
 import { request, requestForm, type PageParams } from './http';
 import { qs, type Page } from './paged';
 import type { Branch, BranchImageKind } from '../types/branch';
-import type { BranchMenuPatch, BranchMenuRow, ItemAtBranch } from '../types/branchMenu';
+import type { BranchMenuPatch, BranchMenuRow, ItemAtBranch, TopSeller } from '../types/branchMenu';
 import type { Ingredient, MenuItem, MenuSize, SizeId } from '../types/menuItem';
 import type { Worker, WorkerRole } from '../types/worker';
 import type { OwnerSession } from '../types/session';
@@ -81,6 +81,9 @@ export const ownerApi = {
   resetBranchMenuItem: (id: string, itemId: string) => request<BranchMenuRow>(`/owner/branches/${id}/menu/${itemId}`, { method: 'DELETE' }),
   copyBranchMenu: (id: string, fromId: string) =>
     request<{ ok: true; copied: number }>(`/owner/branches/${id}/menu/copy-from/${fromId}`, { method: 'POST' }),
+  /** Best sellers of the last 30 days, chain-wide or at one branch; topped up with the system's picks. */
+  topSellers: (params: { branchId?: string; limit?: number } = {}) =>
+    request<{ docs: TopSeller[] }>(`/owner/top-sellers${qs({ ...params })}`).then((r) => r.docs),
   itemAtBranches: (itemId: string) => request<{ docs: ItemAtBranch[] }>(`/owner/menu/${itemId}/branches`).then((r) => r.docs),
 
   listWorkers: (params: PageParams & { branchId?: string } = {}) => request<Page<Worker>>(`/owner/workers${qs({ ...params })}`),

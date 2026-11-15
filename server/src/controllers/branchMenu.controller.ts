@@ -5,6 +5,8 @@ import { MENU_CATEGORIES, MenuItem } from '../models/MenuItem.js';
 import { UPLOAD_ROUTE, removeUploadedFile } from '../lib/upload.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
 import { oneOf } from '../lib/parse.js';
+import { readLimit, topSellers } from '../lib/topSellers.js';
+import { appSizes } from '../lib/sizes.js';
 import { asOverride, branchMenuRow, loadOverrides, patchOverride, saveOverride } from '../lib/branchMenu.js';
 
 /* — the branch's logo and background photo — */
@@ -164,5 +166,32 @@ export async function itemAtBranches(req: Request, res: Response) {
   const byBranch = new Map(docs.map((d) => [d.branchId, asOverride(d)]));
   res.json({
     docs: branches.map((b) => ({ branchId: b.id, branchName: b.name, ...branchMenuRow(item, byBranch.get(b.id) ?? null) })),
+  });
+}
+
+/**
+ * `GET /owner/top-sellers?branchId=&limit=` — the best sellers of the last 30
+ * days, chain-wide or at one branch, at its prices. While too little has sold,
+ * the list is topped up with the system's random picks of the day
+ * (`reason: 'pick'`), as the app shows it.
+ */
+export async function listTopSellers(req: Request, res: Response) {
+  const raw = typeof req.query.branchId === 'string' && req.query.branchId ? req.query.branchId : null;
+  if (raw && !(await liveBranch(raw))) {
+    notFound(res);
+    return;
+  }
+  const rows = await topSellers({ branchId: raw, limit: readLimit(req.query.limit) });
+  res.json({
+    docs: rows.map(({ item, sold, reason }) => ({
+      id: item.id,
+      name: item.name,
+      category: item.category,
+      imageUrl: item.imageUrl ?? '',
+      price: item.price,
+      sizes: appSizes(item),
+      sold,
+      reason,
+    })),
   });
 }

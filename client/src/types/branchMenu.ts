@@ -41,3 +41,15 @@ export interface BranchMenuPatch {
   price?: number | null;
   sizes?: { id: SizeId; enabled?: boolean; price?: number | null }[];
 }
+
+/** One of the best sellers — `GET /owner/top-sellers`. `reason: 'pick'` is the system's random pick while too little has sold. */
+export interface TopSeller {
+  id: string;
+  name: string;
+  category: MenuCategory;
+  imageUrl: string;
+  price: number;
+  sizes: { id: SizeId; label: string; price: number; default: boolean }[];
+  sold: number;
+  reason: 'top' | 'pick';
+}

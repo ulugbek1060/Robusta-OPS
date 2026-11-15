@@ -9,6 +9,7 @@ import { useOwner } from './OwnerContext';
 import { BranchLogo } from '../../components/BranchLogo';
 import { MENU_CATEGORIES, type MenuCategory } from '../../types/menuItem';
 import type { Branch } from '../../types/branch';
+import { TopSellers } from '../../components/TopSellers';
 import type { BranchMenuPatch, BranchMenuRow, BranchMenuSize } from '../../types/branchMenu';
 
 /**
@@ -96,6 +97,9 @@ export default function BranchMenuPage({ branch, onBack }: { branch: Branch; onB
           </div>
         )}
       </div>
+
+      {/* What sells best here — what the app shows under this branch. */}
+      <TopSellers branchId={branch.id} />
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 320 }}>
