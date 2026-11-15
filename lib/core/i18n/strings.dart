@@ -407,6 +407,27 @@ class S {
     "Narxlar filialga qarab farq qilishi mumkin.",
     'Цены в филиалах могут отличаться.',
   );
+  String get ourBranches =>
+      _t('Our coffee shops', 'Bizning qahvaxonalar', 'Наши кофейни');
+  String branchCount(int n) => switch (lang) {
+    AppLang.uz => '$n ta filial',
+    AppLang.ru =>
+      '$n ${n % 10 == 1 && n % 100 != 11
+          ? 'филиал'
+          : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20))
+          ? 'филиала'
+          : 'филиалов'}',
+    _ => n == 1 ? '1 branch' : '$n branches',
+  };
+  String get topSellers =>
+      _t('Top sellers', "Eng ko'p sotilganlar", 'Хиты продаж');
+  String get pickedForYou => _t(
+    'Picked for you today',
+    'Bugun siz uchun tanlandi',
+    'Выбрано для вас сегодня',
+  );
+  String get topBadge => _t('Top', 'Top', 'Хит');
+  String get yourPickup => _t('Your pickup', 'Sizning filial', 'Ваш филиал');
   String get aboutBranch => _t('About', 'Filial haqida', 'О филиале');
   String get branchMenuTitle =>
       _t('Menu here', 'Bu yerdagi menyu', 'Меню здесь');

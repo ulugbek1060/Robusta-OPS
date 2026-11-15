@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:robustamobile/features/home/branch_carousel.dart';
 import 'package:robustamobile/core/api/token_storage.dart';
 
 import 'fake_api.dart';
@@ -220,10 +221,12 @@ void main() {
       prefs: {'onboarded': true},
     );
 
-    // The top pick's card, away from its heart and + buttons.
+    // The top pick's card, away from its heart and + buttons (below the branch cards).
     final pick = find.byWidgetPredicate(
       (w) => w is Hero && '${w.tag}'.startsWith('pick-'),
     );
+    await tester.ensureVisible(pick.first);
+    await tester.pumpAndSettle();
     await tester.tap(pick.first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -243,11 +246,20 @@ void main() {
 
     expect(find.text('Mira'), findsOneWidget);
     expect(find.text('Flat White'), findsWidgets);
-    // Nothing in the cart yet, so there is no branch to show or pick.
-    expect(find.text('Old Town'), findsNothing);
+    // Nothing in the cart yet, so no branch is picked: Old Town shows only
+    // among the branch cards, not as the order's branch.
+    expect(find.text('Old Town'), findsOneWidget);
+    expect(find.text('Your pickup'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(BranchCarousel),
+        matching: find.text('Old Town'),
+      ),
+      findsOneWidget,
+    );
 
-    // Scroll the drink list clear of the floating nav before tapping.
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    // Scroll the drink list clear of the branch cards and the floating nav before tapping.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(AppIcons.add).first);
     await tester.pumpAndSettle();

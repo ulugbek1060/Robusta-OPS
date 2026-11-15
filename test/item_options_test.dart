@@ -104,56 +104,54 @@ void main() {
     });
   });
 
-  testWidgets(
-    'a sugar choice goes with the cart line and into the order note',
-    (tester) async {
-      final api = FakeApi();
-      await pumpApp(
-        tester,
-        tokens: MemoryTokenStorage()..write('tok'),
-        api: api,
-        prefs: {'onboarded': true},
-      );
+  testWidgets('a sugar choice goes with the cart line and into the order note', (
+    tester,
+  ) async {
+    final api = FakeApi();
+    await pumpApp(
+      tester,
+      tokens: MemoryTokenStorage()..write('tok'),
+      api: api,
+      prefs: {'onboarded': true},
+    );
 
-      // Open the first top pick (Flat White) on its photo.
-      await tester.tap(
-        find
-            .byWidgetPredicate(
-              (w) => w is Hero && '${w.tag}'.startsWith('pick-'),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
+    // Open the first top pick (Flat White) on its photo, below the branch cards.
+    final pick = find
+        .byWidgetPredicate((w) => w is Hero && '${w.tag}'.startsWith('pick-'))
+        .first;
+    await tester.ensureVisible(pick);
+    await tester.pumpAndSettle();
+    await tester.tap(pick);
+    await tester.pumpAndSettle();
 
-      // Coffee offers sugar even before the server sends option groups.
-      expect(find.text('Sweetness'), findsOneWidget);
-      await tester.tap(find.text('Less'));
-      await tester.pumpAndSettle();
-      expect(find.text('Sugar: Less'), findsOneWidget); // the summary above Add
+    // Coffee offers sugar even before the server sends option groups.
+    expect(find.text('Sweetness'), findsOneWidget);
+    await tester.tap(find.text('Less'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sugar: Less'), findsOneWidget); // the summary above Add
 
-      await tester.tap(find.text("Add to order · 25 000 so'm"));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text("Add to order · 25 000 so'm"));
+    await tester.pumpAndSettle();
 
-      expect(api.cartBody.single, {
-        'menuItemId': 'flat-white',
-        'qty': 1,
-        'options': {
-          'sugar': ['less'],
-        },
-      });
+    expect(api.cartBody.single, {
+      'menuItemId': 'flat-white',
+      'qty': 1,
+      'options': {
+        'sugar': ['less'],
+      },
+    });
 
-      // The cart shows the choice under the drink, and the order note carries
-      // it while the server cannot store it per line.
-      await tester.tap(find.text('View cart'));
-      await tester.pumpAndSettle();
-      expect(find.text('Sugar: Less'), findsOneWidget);
-      await swipeToOrder(tester);
-      expect(api.orderBody!['note'], 'Flat White: Sugar: Less');
+    // The cart shows the choice under the drink, and the order note carries
+    // it while the server cannot store it per line.
+    await tester.tap(find.text('View cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sugar: Less'), findsOneWidget);
+    await swipeToOrder(tester);
+    expect(api.orderBody!['note'], 'Flat White: Sugar: Less');
 
-      await tester.pumpWidget(const SizedBox());
-      await tester.pump(const Duration(seconds: 13));
-    },
-  );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 13));
+  });
 
   testWidgets('one drink in two sizes: 2 × S and 3 × L, shown on its page', (
     tester,

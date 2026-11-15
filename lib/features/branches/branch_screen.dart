@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,6 +14,7 @@ import '../../state/cart_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
+import '../home/branch_carousel.dart';
 import '../home/home_screen.dart';
 import 'branch_sheet.dart';
 
@@ -55,13 +58,18 @@ class BranchScreen extends ConsumerWidget {
                   SizedBox(
                     height: _coverHeight + topPad,
                     width: double.infinity,
-                    child: cover == null
-                        ? const _CoverFallback()
-                        : Image.network(
-                            cover,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const _CoverFallback(),
-                          ),
+                    // Flies in from the photo card on the home page.
+                    child: Hero(
+                      tag: 'branch-cover-${b.id}',
+                      child: cover == null
+                          ? BranchCoverPattern(seed: b.id.hashCode)
+                          : Image.network(
+                              cover,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  BranchCoverPattern(seed: b.id.hashCode),
+                            ),
+                    ),
                   ),
                   Positioned(
                     top: topPad + AppSpace.sm,
@@ -70,6 +78,27 @@ class BranchScreen extends ConsumerWidget {
                       icon: AppIcons.back,
                       onTap: () => Navigator.of(context).pop(),
                       size: 42,
+                    ),
+                  ),
+                  // Open or closed, on frosted glass over the photo.
+                  Positioned(
+                    top: topPad + AppSpace.md,
+                    right: AppSpace.page,
+                    child: Glass(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.lg,
+                        vertical: AppSpace.sm,
+                      ),
+                      child: Text(
+                        b.isOpen
+                            ? context.s.openUntilShort(b.closesAt)
+                            : context.s.closedNow,
+                        style: sans(
+                          fontSize: AppFont.small,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                   Positioned(
@@ -148,19 +177,47 @@ class BranchScreen extends ConsumerWidget {
   }
 }
 
-class _CoverFallback extends StatelessWidget {
-  const _CoverFallback();
+/// The brand's green with soft light circles, for a branch without a photo.
+/// Each branch's circles sit a little differently, so cards don't look alike.
+class BranchCoverPattern extends StatelessWidget {
+  const BranchCoverPattern({super.key, required this.seed});
+
+  final int seed;
 
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF62823D), AppColors.green],
+  Widget build(BuildContext context) {
+    final r = math.Random(seed);
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF7A9A4E), AppColors.green, AppColors.forest],
+        ),
       ),
-    ),
-  );
+      child: LayoutBuilder(
+        builder: (context, box) => Stack(
+          children: [
+            for (var i = 0; i < 3; i++)
+              Positioned(
+                left: box.maxWidth * (r.nextDouble() * 1.1 - 0.3),
+                top: box.maxHeight * (r.nextDouble() * 0.6 - 0.2),
+                child: Container(
+                  width: 140.0 + r.nextInt(120),
+                  height: 140.0 + r.nextInt(120),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(
+                      alpha: 0.06 + r.nextDouble() * 0.06,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Name, open now or not, hours, address with a map link, and the bio.

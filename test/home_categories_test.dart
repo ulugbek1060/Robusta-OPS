@@ -45,7 +45,17 @@ void main() {
     );
     expect(selected(tester, 'All'), isTrue);
 
-    await tester.tap(find.text('Tea', skipOffstage: false).first);
+    // The chip, not a drink card's "Tea" in the rows above the menu. The
+    // chips start below the branch and top-seller rows, so scroll to them.
+    final tea = find
+        .descendant(
+          of: find.byKey(const ValueKey('home-chip-bar'), skipOffstage: false),
+          matching: find.text('Tea', skipOffstage: false),
+        )
+        .first;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(tea);
     await tester.pumpAndSettle();
 
     // The Tea section now starts right under the pinned chips.
@@ -63,6 +73,9 @@ void main() {
     expect(selected(tester, 'Tea'), isFalse);
 
     // Scrolled by hand until Coffee's section passes under the chips: Coffee.
+    // (Past the branch cards first, so the section is built.)
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+    await tester.pumpAndSettle();
     final coffee = tester.getTopLeft(
       find.byKey(const ValueKey('section-Coffee')),
     );

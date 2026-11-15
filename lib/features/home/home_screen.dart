@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/strings.dart';
@@ -16,6 +17,7 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../branches/branch_screen.dart';
 import '../branches/branch_sheet.dart';
+import 'branch_carousel.dart';
 import '../menu/item_detail_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../../core/app_icons.dart';
@@ -62,7 +64,7 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// The menu is one scroll: top picks, then a section per category. The
+/// The menu is one scroll: branches, top sellers, then a section per category. The
 /// category chips stay pinned at the top and follow the scroll (the chip of
 /// the section under them is selected); tapping one scrolls to its section.
 class _HomeScreenState extends ConsumerState<HomeScreen> {
@@ -161,8 +163,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   /// Selects the chip of the last section whose top has passed under the bar.
   void _spy() {
-    _menuStart();
+    final start = _menuStart();
     if (_jumping) return;
+    // Above the menu (branches and top sellers in view, the chips not yet
+    // pinned), no section is under the chips: that is "All". Measured by
+    // offset, since the chip bar may be off screen there.
+    if (start != null && _scroll.offset < start - 1) {
+      if (_active != null) _select(null);
+      return;
+    }
     final line = _barBottom();
     if (line == null) return;
     MenuCategory? next;
@@ -242,6 +251,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(ordersProvider);
     ref.invalidate(cartProvider);
     ref.invalidate(menuProvider);
+    ref.invalidate(topSellersProvider);
     await ref.read(menuProvider.future).catchError((_) => <MenuItem>[]);
   }
 
@@ -257,11 +267,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: CustomScrollView(
           key: _viewKey,
           controller: _scroll,
+          // Builds the menu's sections even while the branch and top-seller
+          // rows push them below the screen, so a chip can measure and jump
+          // to its section straight away.
+          scrollCacheExtent: const ScrollCacheExtent.pixels(1600),
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             const SliverToBoxAdapter(child: FadeSlideIn(child: _Header())),
             const SliverToBoxAdapter(child: _BranchCard()),
             const SliverToBoxAdapter(child: _ActiveOrder()),
+            // Every branch with its photo and drinks; out of the way while searching.
+            if (query.trim().isEmpty) ...[
+              const SliverToBoxAdapter(child: BranchCarousel()),
+              // What sells best, under the branches.
+              const SliverToBoxAdapter(child: TopSellersRow()),
+            ],
             SliverToBoxAdapter(
               child: FadeSlideIn(
                 delay: Motion.stagger(1),
@@ -301,7 +321,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     List<MenuItem> items,
     String query,
   ) {
-    final searching = query.trim().isNotEmpty;
     final matches = [
       for (final i in items)
         if (matchesQuery(i, query)) i,
@@ -346,21 +365,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       ),
       SliverToBoxAdapter(child: SizedBox(key: _topKey, height: 0)),
-      if (!searching && items.isNotEmpty) ...[
-        SliverToBoxAdapter(
-          child: FadeSlideIn(
-            delay: Motion.stagger(3),
-            child: _SectionTitle(context.s.topPicks),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: FadeSlideIn(
-            delay: Motion.stagger(4),
-            offset: const Offset(40, 0),
-            child: _PicksRow(items: items.take(6).toList()),
-          ),
-        ),
-      ],
       if (sections.isEmpty)
         SliverToBoxAdapter(
           child: Padding(
@@ -1014,23 +1018,6 @@ class _CategoryChip extends StatelessWidget {
   );
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AppSpace.page,
-      AppSpace.x4l,
-      AppSpace.page,
-      AppSpace.lg,
-    ),
-    child: Text(text, style: display(AppFont.h3)),
-  );
-}
-
 /// A round, translucent, blurred-glass button — the favourite heart on the
 /// hero and grid cards.
 class _GlassIconButton extends StatelessWidget {
@@ -1286,32 +1273,6 @@ class _AddButton extends StatelessWidget {
           height: AppSize.addButton,
           child: Icon(AppIcons.add, color: Colors.white, size: AppIcon.xl),
         ),
-      ),
-    ),
-  );
-}
-
-/// The "Top picks" row: cards side by side, scrolled sideways.
-class _PicksRow extends StatelessWidget {
-  const _PicksRow({required this.items});
-
-  final List<MenuItem> items;
-
-  static const _cardWidth = 164.0;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: _cardWidth + DrinkCard.infoHeight,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      clipBehavior: Clip.none,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(width: AppSpace.xl),
-      itemBuilder: (_, i) => FadeSlideIn(
-        delay: Motion.stagger(i),
-        offset: const Offset(30, 0),
-        child: DrinkCard(item: items[i], width: _cardWidth, heroPrefix: 'pick'),
       ),
     ),
   );

@@ -59,6 +59,26 @@ class MenuRepository {
     ];
   }
 
+  /// The best sellers of the last 30 days (at [branchId], or chain-wide), at
+  /// its prices. While too little has sold the server tops them up with its
+  /// own random picks of the day, which come with `topSeller: false`.
+  Future<List<TopSeller>> topSellers({String? branchId, int limit = 8}) async {
+    final j = await _api.get(
+      '/menu/top',
+      auth: false,
+      query: {'limit': limit, 'branchId': ?branchId},
+    );
+    return [
+      for (final d in j['docs'] as List? ?? const [])
+        if (d is Map<String, dynamic>)
+          TopSeller(
+            item: MenuItem.fromJson(d),
+            top: d['topSeller'] as bool? ?? false,
+            sold: (d['sold'] as num?)?.toInt() ?? 0,
+          ),
+    ];
+  }
+
   Future<MenuItem> item(String id, {String? branchId}) async =>
       MenuItem.fromJson(
         await _api.get(

@@ -230,3 +230,14 @@ class Branch {
     bio: j['bio'] as String? ?? '',
   );
 }
+
+/// One drink in the "Top sellers" row: [top] when it earned its place by
+/// sales ([sold] units in 30 days), false when the system picked it because
+/// too little has sold yet.
+class TopSeller {
+  const TopSeller({required this.item, required this.top, required this.sold});
+
+  final MenuItem item;
+  final bool top;
+  final int sold;
+}

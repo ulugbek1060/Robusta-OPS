@@ -71,6 +71,13 @@ final menuProvider = FutureProvider<List<MenuItem>>((ref) {
   return ref.watch(menuRepositoryProvider).fullMenu(branchId: branchId);
 });
 
+/// The "Top sellers" row on home: best sellers at the cart's branch (or across
+/// the chain before one is chosen), topped up with the system's picks.
+final topSellersProvider = FutureProvider<List<TopSeller>>((ref) {
+  final branchId = ref.watch(currentBranchProvider.select((b) => b?.id));
+  return ref.watch(menuRepositoryProvider).topSellers(branchId: branchId);
+});
+
 /// What one branch sells, at its prices — its page in the app.
 final branchMenuProvider = FutureProvider.family<List<MenuItem>, String>(
   (ref, branchId) =>

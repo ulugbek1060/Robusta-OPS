@@ -5,6 +5,7 @@ import 'package:robustamobile/core/api/token_storage.dart';
 import 'package:robustamobile/data/models/cart.dart';
 import 'package:robustamobile/data/models/menu.dart';
 import 'package:robustamobile/features/branches/branch_screen.dart';
+import 'package:robustamobile/features/home/branch_carousel.dart';
 import 'package:robustamobile/state/app_state.dart';
 import 'package:robustamobile/state/cart_state.dart';
 
@@ -119,4 +120,28 @@ void main() {
       expect(find.textContaining('is not sold at Riverside'), findsNothing);
     },
   );
+
+  testWidgets('home shows every branch on a photo card, then the top sellers', (
+    tester,
+  ) async {
+    final (api, _) = await boot(tester);
+    expect(find.byType(BranchCarousel), findsOneWidget);
+    expect(find.text('Our coffee shops'), findsOneWidget);
+    expect(find.text('2 branches'), findsOneWidget);
+    // Under the branches: the best sellers, with a badge; the rest are picks.
+    expect(find.text('Top sellers'), findsOneWidget);
+    expect(find.text('#1 Top'), findsOneWidget);
+    expect(find.text('#2 Top'), findsOneWidget);
+    expect(find.text('#3 Top'), findsNothing);
+    expect(api.requests, contains('GET /menu/top'));
+    final card = find.descendant(
+      of: find.byType(BranchCarousel),
+      matching: find.text('Old Town'),
+    );
+    expect(card, findsOneWidget);
+
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.byType(BranchScreen), findsOneWidget);
+  });
 }

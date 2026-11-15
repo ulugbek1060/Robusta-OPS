@@ -386,6 +386,15 @@ class FakeApi implements HttpClientAdapter {
         };
       case 'GET /branches/river' when twoBranches:
         out = river;
+      // The first two drinks have sold; the rest are the system's picks.
+      case 'GET /menu/top':
+        final menu = menuAt(o.queryParameters['branchId'] as String?);
+        out = {
+          'docs': [
+            for (final (i, m) in menu.indexed)
+              {...m, 'topSeller': i < 2, 'sold': i < 2 ? 10 - i : 0},
+          ],
+        };
       case 'GET /menu':
         out = {'docs': menuAt(o.queryParameters['branchId'] as String?)};
       case 'GET /cart':
