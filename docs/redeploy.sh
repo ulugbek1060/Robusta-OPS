@@ -6,7 +6,7 @@ set -euo pipefail
 
 BRANCH='main'                                   # branch to deploy (live-orders-stream for the current one)
 OWNER_PHONE='+998977665853'
-OWNER_PASSWORD='PUT-A-STRONG-OWNER-PASSWORD-HERE'
+OWNER_PASSWORD='Robusta2026!#'
 
 APP=/var/www/robusta
 STAMP=$(date +%F-%H%M)
