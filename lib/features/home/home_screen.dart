@@ -14,6 +14,7 @@ import '../../state/orders_state.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/logo_refresh.dart';
 import '../../widgets/motion.dart';
 import '../branches/branch_screen.dart';
 import '../branches/branch_sheet.dart';
@@ -263,7 +264,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return SafeArea(
       bottom: false,
-      child: RefreshIndicator(
+      child: LogoRefresh(
         onRefresh: _refresh,
         child: CustomScrollView(
           key: _viewKey,

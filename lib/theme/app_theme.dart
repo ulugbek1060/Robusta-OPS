@@ -16,6 +16,9 @@ abstract final class AppColors {
   static const card = Color(0xFFF5F7F0);
   static const forest = Color(0xFF2C3E1B);
   static const green = Color(0xFF4D692F);
+
+  /// The light end of the brand green's gradient (app icon, splash badge).
+  static const greenLight = Color(0xFF6B8B44);
   static const sage = Color(0xFFECF1E2);
   static const terracotta = Color(0xFFE0603F);
   static const ink = Color(0xFF1D2216);

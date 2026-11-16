@@ -7,6 +7,7 @@ import '../../data/models/order.dart';
 import '../../state/orders_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/logo_refresh.dart';
 import '../../widgets/motion.dart';
 import 'order_acceptance.dart';
 import 'order_detail_screen.dart';
@@ -69,7 +70,7 @@ class OrdersScreen extends ConsumerWidget {
                           ),
                         ),
                       )
-                    : RefreshIndicator(
+                    : LogoRefresh(
                         onRefresh: () async {
                           ref.invalidate(ordersProvider);
                           await ref

@@ -13,6 +13,7 @@ import '../../state/branch_state.dart';
 import '../../state/cart_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/logo_refresh.dart';
 import '../../widgets/motion.dart';
 import '../home/home_screen.dart';
 import 'branch_sheet.dart';
@@ -41,7 +42,7 @@ class BranchScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.cream,
-      body: RefreshIndicator(
+      body: LogoRefresh(
         onRefresh: () async {
           ref.invalidate(branchProvider(b.id));
           ref.invalidate(branchMenuProvider(b.id));

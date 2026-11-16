@@ -46,9 +46,6 @@ abstract final class AppFont {
   /// Onboarding titles.
   static const double hero = 33;
 
-  /// The splash wordmark.
-  static const double splash = 40;
-
   /// Oversized numerals in illustrations.
   static const double jumbo = 56;
 }
@@ -127,4 +124,7 @@ abstract final class AppSize {
 
   /// Thumbnails in lists (cart lines, branch tile).
   static const double thumb = 54;
+
+  /// The logo on the splash screen.
+  static const double splashLogo = 176;
 }

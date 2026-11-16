@@ -7,6 +7,7 @@ import '../core/i18n/app_lang.dart';
 import '../data/models/menu.dart';
 import '../theme/app_theme.dart';
 import 'motion.dart';
+import 'logo/robusta_mark.dart';
 import '../core/app_icons.dart';
 
 /// Text shown for a failed call: the server's message, or a rate-limit hint.
@@ -280,35 +281,8 @@ enum BrandLogo {
       );
 }
 
-/// The design's coffee bean: a cream ring around a warm gradient disc.
-class BeanDot extends StatelessWidget {
-  const BeanDot({super.key, this.size = 40, this.tone = AppColors.bean});
-
-  final double size;
-  final Color tone;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    padding: EdgeInsets.all(size * 0.06),
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      shape: BoxShape.circle,
-    ),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          center: const Alignment(-0.4, -0.4),
-          colors: [Color.lerp(tone, Colors.white, 0.35)!, tone],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Menu photo, or the design's tinted tile with a bean when there is none.
+/// Menu photo, or a tinted tile with the Robusta cup mark while it loads or
+/// when there is none.
 class CoffeeThumb extends StatelessWidget {
   const CoffeeThumb({
     super.key,
@@ -330,22 +304,10 @@ class CoffeeThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final green = category == MenuCategory.tea;
-    final tint = green ? const Color(0xFFD7E4C4) : AppColors.tan;
-    final tone = green ? const Color(0xFF9DB57F) : AppColors.bean;
     final url = ApiConfig.resolveImage(imageUrl);
-
-    final fallback = DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [tint.withValues(alpha: 0.55), tint],
-        ),
-      ),
-      child: Center(
-        child: BeanDot(size: (size ?? 120) * 0.42, tone: tone),
-      ),
+    final fallback = _ThumbPlaceholder(
+      tea: category == MenuCategory.tea,
+      size: size,
     );
 
     return SizedBox(
@@ -363,6 +325,52 @@ class CoffeeThumb extends StatelessWidget {
                 errorBuilder: (_, _, _) => fallback,
                 loadingBuilder: (_, child, p) => p == null ? child : fallback,
               ),
+      ),
+    );
+  }
+}
+
+/// A product with no photo (or one still loading): a soft tinted tile with
+/// the Robusta cup mark, in green tones for tea.
+class _ThumbPlaceholder extends StatelessWidget {
+  const _ThumbPlaceholder({required this.tea, this.size});
+
+  final bool tea;
+  final double? size;
+
+  static const _teaTint = Color(0xFFD7E4C4);
+  static const _teaMark = Color(0xFF7E9A5E);
+
+  /// The mark's size as a share of the tile, and its opacity.
+  static const _markScale = 0.46;
+  static const _markOpacity = 0.42;
+
+  /// Used when the tile has no size and its box is unbounded.
+  static const _defaultSide = 120.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = tea ? _teaTint : AppColors.tan;
+    final mark = tea ? _teaMark : AppColors.green;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [tint.withValues(alpha: 0.55), tint],
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (_, box) {
+          final fit = box.biggest.shortestSide;
+          final side = size ?? (fit.isFinite ? fit : _defaultSide);
+          return Center(
+            child: RobustaMark(
+              size: side * _markScale,
+              color: mark.withValues(alpha: _markOpacity),
+            ),
+          );
+        },
       ),
     );
   }

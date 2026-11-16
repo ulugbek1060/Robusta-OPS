@@ -87,8 +87,8 @@ class _AppGateState extends ConsumerState<AppGate> {
     final Widget screen = switch (status) {
       SessionStatus.unknown when !_splashDone || _error == null =>
         _splashDone
-            // The same logo as the native splash, so a reboot reads as one screen.
-            ? Scaffold(body: Center(child: BrandLogo.full(size: 160)))
+            // The splash's last frame, so a reboot reads as one screen.
+            ? const SplashScreen.still()
             : SplashScreen(
                 onFinished: () => setState(() => _splashDone = true),
               ),
