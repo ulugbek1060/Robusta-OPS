@@ -14,7 +14,6 @@ import '../../state/cart_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
-import '../home/branch_carousel.dart';
 import '../home/home_screen.dart';
 import 'branch_sheet.dart';
 
@@ -58,18 +57,14 @@ class BranchScreen extends ConsumerWidget {
                   SizedBox(
                     height: _coverHeight + topPad,
                     width: double.infinity,
-                    // Flies in from the photo card on the home page.
-                    child: Hero(
-                      tag: 'branch-cover-${b.id}',
-                      child: cover == null
-                          ? BranchCoverPattern(seed: b.id.hashCode)
-                          : Image.network(
-                              cover,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  BranchCoverPattern(seed: b.id.hashCode),
-                            ),
-                    ),
+                    child: cover == null
+                        ? BranchCoverPattern(seed: b.id.hashCode)
+                        : Image.network(
+                            cover,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                BranchCoverPattern(seed: b.id.hashCode),
+                          ),
                   ),
                   Positioned(
                     top: topPad + AppSpace.sm,
@@ -80,24 +75,51 @@ class BranchScreen extends ConsumerWidget {
                       size: 42,
                     ),
                   ),
-                  // Open or closed, on frosted glass over the photo.
+                  // Open or closed, on a solid pill over the photo.
                   Positioned(
                     top: topPad + AppSpace.md,
                     right: AppSpace.page,
-                    child: Glass(
+                    child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppSpace.lg,
                         vertical: AppSpace.sm,
                       ),
-                      child: Text(
-                        b.isOpen
-                            ? context.s.openUntilShort(b.closesAt)
-                            : context.s.closedNow,
-                        style: sans(
-                          fontSize: AppFont.small,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.forest.withValues(alpha: 0.12),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: b.isOpen
+                                  ? AppColors.green
+                                  : AppColors.terracotta,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpace.sm),
+                          Text(
+                            b.isOpen
+                                ? context.s.openUntilShort(b.closesAt)
+                                : context.s.closedNow,
+                            style: sans(
+                              fontSize: AppFont.small,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

@@ -429,6 +429,25 @@ class S {
   String get topBadge => _t('Top', 'Top', 'Хит');
   String get yourPickup => _t('Your pickup', 'Sizning filial', 'Ваш филиал');
   String get aboutBranch => _t('About', 'Filial haqida', 'О филиале');
+
+  // ---- Branches map (docs/mobile-map-section.md) ----------------------------
+  String get branchesOnMap =>
+      _t('Branches on the map', 'Filiallar xaritada', 'Кофейни на карте');
+  String get branchesOnMapSubtitle => _t(
+    'Find the nearest coffee shop',
+    'Eng yaqin qahvaxonani toping',
+    'Найдите ближайшую кофейню',
+  );
+  String get directions => _t('Directions', "Yo'nalish", 'Маршрут');
+  String get openBranchPage =>
+      _t('Open branch', 'Filialni ochish', 'Открыть кофейню');
+  String get mapNoBranches => _t(
+    'No branch has a location on the map yet.',
+    "Hali hech bir filialning xaritadagi joylashuvi yo'q.",
+    'Пока ни у одной кофейни нет точки на карте.',
+  );
+  String get showAllBranches =>
+      _t('Show all', "Hammasini ko'rsatish", 'Показать все');
   String get branchMenuTitle =>
       _t('Menu here', 'Bu yerdagi menyu', 'Меню здесь');
   String get orderFromHere =>

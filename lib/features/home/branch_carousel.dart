@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,183 +6,88 @@ import '../../core/app_icons.dart';
 import '../../core/i18n/strings.dart';
 import '../../data/models/menu.dart';
 import '../../state/app_state.dart';
-import '../../state/branch_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/motion.dart';
 import '../branches/branch_screen.dart';
 import 'home_screen.dart';
 
-/// Every branch as a card in a sideways row, the same size and feel as the
-/// drink cards: its background photo, and its name over it. Tapping one opens
-/// the branch's page.
+/// Every branch as a simple card in a sideways row: its background photo and
+/// its name, nothing else, and no animation. Tapping one opens its page.
+/// Hidden while the chain has a single branch — a row of one says nothing.
 class BranchCarousel extends ConsumerWidget {
   const BranchCarousel({super.key});
 
   static const cardWidth = 164.0;
-  static const cardHeight = 200.0;
+  static const photoHeight = 120.0;
+  static const cardHeight = photoHeight + 40;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branches = ref.watch(branchesProvider).value ?? const <Branch>[];
-    if (branches.isEmpty) return const SizedBox.shrink();
-    final current = ref.watch(currentBranchProvider)?.id;
+    if (branches.length < 2) return const SizedBox.shrink();
 
-    return FadeSlideIn(
-      delay: Motion.stagger(2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Title(
-            context.s.ourBranches,
-            trailing: context.s.branchCount(branches.length),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Title(
+          context.s.ourBranches,
+          trailing: context.s.branchCount(branches.length),
+        ),
+        SizedBox(
+          height: cardHeight,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
+            itemCount: branches.length,
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpace.xl),
+            itemBuilder: (_, i) => _BranchCard(branch: branches[i]),
           ),
-          SizedBox(
-            height: cardHeight,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
-              itemCount: branches.length,
-              separatorBuilder: (_, _) => const SizedBox(width: AppSpace.xl),
-              itemBuilder: (_, i) => FadeSlideIn(
-                delay: Motion.stagger(i),
-                offset: const Offset(30, 0),
-                child: _BranchCard(
-                  branch: branches[i],
-                  chosen: branches[i].id == current,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// One branch: photo (or the brand pattern), a soft shade, and its name.
+/// One branch: its photo (or the brand pattern) and its name under it.
 class _BranchCard extends StatelessWidget {
-  const _BranchCard({required this.branch, required this.chosen});
+  const _BranchCard({required this.branch});
 
   final Branch branch;
-
-  /// The branch preparing the cart's order.
-  final bool chosen;
 
   @override
   Widget build(BuildContext context) {
     final cover = ApiConfig.resolveImage(branch.coverUrl);
-    return Pressable(
-      scale: 0.97,
+    final pattern = BranchCoverPattern(seed: branch.id.hashCode);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () => openBranch(context, branch),
-      child: Container(
+      child: SizedBox(
         width: BranchCarousel.cardWidth,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          border: chosen
-              ? Border.all(color: AppColors.green, width: 2.5)
-              : null,
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.forest.withValues(alpha: 0.14),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(chosen ? 23.5 : 26),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Flies into the header of the branch's page.
-              Hero(
-                tag: 'branch-cover-${branch.id}',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: SizedBox(
+                width: BranchCarousel.cardWidth,
+                height: BranchCarousel.photoHeight,
                 child: cover == null
-                    ? BranchCoverPattern(seed: branch.id.hashCode)
+                    ? pattern
                     : Image.network(
                         cover,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            BranchCoverPattern(seed: branch.id.hashCode),
+                        errorBuilder: (_, _, _) => pattern,
                       ),
               ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0.35, 1],
-                    colors: [Color(0x00000000), Color(0xB3000000)],
-                  ),
-                ),
-              ),
-              Positioned(
-                top: AppSpace.md,
-                left: AppSpace.md,
-                child: Glass(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpace.md,
-                    vertical: AppSpace.xs,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: branch.isOpen
-                              ? const Color(0xFFB9E08A)
-                              : AppColors.terracotta,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpace.xs),
-                      Text(
-                        branch.isOpen ? context.s.open : context.s.closed,
-                        style: sans(
-                          fontSize: AppFont.small,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: AppSpace.lg,
-                right: AppSpace.lg,
-                bottom: AppSpace.lg,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    BranchLogo(branch: branch, size: 34, ring: true),
-                    const SizedBox(height: AppSpace.sm),
-                    Text(
-                      branch.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: display(AppFont.titleMd, color: Colors.white),
-                    ),
-                    if (chosen)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          context.s.yourPickup,
-                          style: sans(
-                            fontSize: AppFont.small,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white.withValues(alpha: 0.85),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: AppSpace.md),
+            Text(
+              branch.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: display(AppFont.titleMd, color: AppColors.ink),
+            ),
+          ],
         ),
       ),
     );
@@ -316,44 +219,6 @@ class _Title extends StatelessWidget {
             ),
           ),
       ],
-    ),
-  );
-}
-
-/// Frosted glass: blurs what is behind it, with a faint white wash and edge.
-class Glass extends StatelessWidget {
-  const Glass({
-    super.key,
-    required this.child,
-    this.radius = 999,
-    this.padding,
-  });
-
-  final Widget child;
-  final double radius;
-  final EdgeInsetsGeometry? padding;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(radius),
-    child: BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-      child: Container(
-        padding: padding,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.white.withValues(alpha: 0.24),
-              Colors.white.withValues(alpha: 0.10),
-            ],
-          ),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.32)),
-        ),
-        child: child,
-      ),
     ),
   );
 }

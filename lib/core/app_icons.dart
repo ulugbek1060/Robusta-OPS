@@ -123,6 +123,27 @@ abstract final class AppIcons {
     fontPackage: 'phosphor_flutter',
   );
 
+  /// Branches map: the home header button and the profile row.
+  static const IconData map = IconData(
+    0xe31a,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// "Directions" on the map's branch card.
+  static const IconData directions = IconData(
+    0xeade,
+    fontFamily: 'PhosphorBold',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Map: zoom back out to every branch.
+  static const IconData fitAll = IconData(
+    0xe1d6,
+    fontFamily: 'PhosphorBold',
+    fontPackage: 'phosphor_flutter',
+  );
+
   /// Address.
   static const IconData location = IconData(
     0xe316,

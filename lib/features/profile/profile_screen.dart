@@ -15,6 +15,7 @@ import '../../widgets/settings.dart';
 import 'profile_sheets.dart';
 import '../auth/profile_setup_screen.dart';
 import '../auth/sign_up_nudge.dart';
+import '../branches/branches_map_screen.dart';
 import '../branches/branch_sheet.dart';
 import '../home/home_screen.dart' show initials;
 import '../orders/orders_screen.dart';
@@ -180,6 +181,12 @@ class ProfileScreen extends ConsumerWidget {
                   title: context.s.pickupStore,
                   subtitle: branch?.name ?? context.s.chooseBranch,
                   onTap: () => showBranchSheet(context),
+                ),
+                SettingsRow(
+                  icon: AppIcons.map,
+                  title: context.s.branchesOnMap,
+                  subtitle: context.s.branchesOnMapSubtitle,
+                  onTap: () => openBranchesMap(context),
                 ),
               ],
             ),

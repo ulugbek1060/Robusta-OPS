@@ -17,6 +17,7 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../branches/branch_screen.dart';
 import '../branches/branch_sheet.dart';
+import '../branches/branches_map_screen.dart';
 import 'branch_carousel.dart';
 import '../menu/item_detail_screen.dart';
 import '../orders/order_detail_screen.dart';
@@ -606,13 +607,14 @@ class _Header extends ConsumerWidget {
             size: AppSize.roundButton,
           ),
           const SizedBox(width: AppSpace.md),
-          // A coffee cup in place of the initials; still opens Profile.
+          // The branches map, where the coffee cup used to be
+          // (docs/mobile-map-section.md). Profile is still its own tab.
           Semantics(
             button: true,
-            label: context.s.tabProfile,
+            label: context.s.branchesOnMap,
             child: Pressable(
               scale: 0.9,
-              onTap: () => ref.read(tabIndexProvider.notifier).go(3),
+              onTap: () => openBranchesMap(context),
               child: Container(
                 width: AppSize.roundButton,
                 height: AppSize.roundButton,
@@ -628,7 +630,7 @@ class _Header extends ConsumerWidget {
                   ],
                 ),
                 child: const Icon(
-                  AppIcons.coffee,
+                  AppIcons.map,
                   color: Colors.white,
                   size: AppIcon.lg,
                 ),
