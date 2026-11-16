@@ -374,7 +374,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Center(
               child: Text(
                 context.s.nothingMatches,
-                style: const TextStyle(color: AppColors.muted),
+                style: TextStyle(color: AppColors.muted),
               ),
             ),
           ),
@@ -438,11 +438,11 @@ class _ChipBar extends SliverPersistentHeaderDelegate {
         key: barKey,
         duration: Motion.fast,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           boxShadow: overlaps
               ? [
                   BoxShadow(
-                    color: AppColors.forest.withValues(alpha: 0.07),
+                    color: AppColors.shadow.withValues(alpha: 0.07),
                     blurRadius: 14,
                     offset: const Offset(0, 6),
                   ),
@@ -493,7 +493,7 @@ class _PricesNote extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          const Icon(AppIcons.info, size: AppIcon.sm, color: AppColors.muted),
+          Icon(AppIcons.info, size: AppIcon.sm, color: AppColors.muted),
           const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
@@ -679,7 +679,7 @@ class _BranchCard extends ConsumerWidget {
               Expanded(
                 child: Text(
                   context.s.chooseBranchForOrder,
-                  style: display(AppFont.h3, color: AppColors.cream),
+                  style: display(AppFont.h3, color: AppColors.onGreen),
                 ),
               ),
               const SizedBox(width: AppSpace.lg),
@@ -694,7 +694,9 @@ class _BranchCard extends ConsumerWidget {
             children: [
               Text(
                 context.s.pickupAt,
-                style: overline(color: AppColors.cream.withValues(alpha: 0.7)),
+                style: overline(
+                  color: AppColors.onGreen.withValues(alpha: 0.7),
+                ),
               ),
               const SizedBox(height: AppSpace.xs),
               // Tap the branch to see its page: photo, bio, its own menu.
@@ -708,12 +710,12 @@ class _BranchCard extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         b.name,
-                        style: display(AppFont.h1, color: AppColors.cream),
+                        style: display(AppFont.h1, color: AppColors.onGreen),
                       ),
                     ),
                     Icon(
                       AppIcons.forward,
-                      color: AppColors.cream.withValues(alpha: 0.8),
+                      color: AppColors.onGreen.withValues(alpha: 0.8),
                     ),
                   ],
                 ),
@@ -727,7 +729,7 @@ class _BranchCard extends ConsumerWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: b.isOpen
-                          ? const Color(0xFFC5D9A0)
+                          ? AppColors.greenSoft
                           : AppColors.terracotta,
                     ),
                   ),
@@ -738,7 +740,7 @@ class _BranchCard extends ConsumerWidget {
                           ? context.s.openUntil(b.closesAt)
                           : context.s.closedOpensAt(b.opensAt),
                       style: TextStyle(
-                        color: AppColors.cream.withValues(alpha: 0.85),
+                        color: AppColors.onGreen.withValues(alpha: 0.85),
                         fontSize: AppFont.bodyMd,
                       ),
                     ),
@@ -768,7 +770,7 @@ class _BranchCard extends ConsumerWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(28),
           child: DecoratedBox(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -785,7 +787,7 @@ class _BranchCard extends ConsumerWidget {
                     height: 170,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.cream.withValues(alpha: 0.10),
+                      color: AppColors.onGreen.withValues(alpha: 0.10),
                     ),
                   ),
                 ),
@@ -814,7 +816,7 @@ class _GlassButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
     child: Material(
-      color: AppColors.cream.withValues(alpha: 0.2),
+      color: AppColors.onGreen.withValues(alpha: 0.2),
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -826,8 +828,8 @@ class _GlassButton extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: const TextStyle(
-              color: AppColors.cream,
+            style: TextStyle(
+              color: AppColors.onGreen,
               fontWeight: FontWeight.w700,
               fontSize: AppFont.bodyMd,
             ),
@@ -889,8 +891,8 @@ class _ActiveOrder extends ConsumerWidget {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -921,7 +923,7 @@ class _ActiveOrder extends ConsumerWidget {
                       ),
                       Text(
                         context.s.orderAt(active.id, active.branchName),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppFont.body,
                         ),
@@ -929,7 +931,7 @@ class _ActiveOrder extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Icon(AppIcons.forward, color: AppColors.muted),
+                Icon(AppIcons.forward, color: AppColors.muted),
               ],
             ),
           ),
@@ -990,7 +992,7 @@ class _CategoryChip extends StatelessWidget {
         curve: Motion.curve,
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.x4l),
         decoration: BoxDecoration(
-          color: selected ? AppColors.green : Colors.white,
+          color: selected ? AppColors.green : AppColors.surface,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected ? AppColors.green : AppColors.line,
@@ -1027,14 +1029,14 @@ class _GlassIconButton extends StatelessWidget {
   const _GlassIconButton({
     required this.icon,
     required this.onTap,
-    this.color = AppColors.ink,
+    this.color,
     this.size = 34,
     this.iconSize = 16,
   });
 
   final IconData icon;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
   final double size;
   final double iconSize;
 
@@ -1042,7 +1044,7 @@ class _GlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
     scale: 0.85,
     child: Material(
-      color: Colors.white.withValues(alpha: 0.95),
+      color: AppColors.surface.withValues(alpha: 0.95),
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -1058,7 +1060,7 @@ class _GlassIconButton extends StatelessWidget {
               icon,
               key: ValueKey(icon),
               size: iconSize,
-              color: color,
+              color: color ?? AppColors.ink,
             ),
           ),
         ),

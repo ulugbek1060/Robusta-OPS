@@ -63,7 +63,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: SystemUiOverlayStyle.dark,
+    value: AppColors.isDark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark,
     child: Scaffold(
       backgroundColor: AppColors.cream,
       body: Semantics(

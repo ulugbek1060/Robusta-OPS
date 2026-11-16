@@ -37,10 +37,7 @@ class OrdersScreen extends ConsumerWidget {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
-                      AppIcons.backArrow,
-                      color: AppColors.forest,
-                    ),
+                    icon: Icon(AppIcons.backArrow, color: AppColors.forest),
                   ),
                   Expanded(
                     child: Text(
@@ -115,7 +112,7 @@ class StatusChip extends StatelessWidget {
       OrderStatus.completed => (AppColors.sage, AppColors.forest),
       OrderStatus.cancelled => (
         AppColors.terracotta.withValues(alpha: 0.18),
-        const Color(0xFF8A4A22),
+        AppColors.isDark ? const Color(0xFFF0A487) : const Color(0xFF8A4A22),
       ),
     };
     final label = orderStatusLabel(order, context.lang);
@@ -156,14 +153,14 @@ class _OrderCard extends ConsumerWidget {
         border: Border.all(color: AppColors.line),
         boxShadow: [
           BoxShadow(
-            color: AppColors.forest.withValues(alpha: 0.05),
+            color: AppColors.shadow.withValues(alpha: 0.05),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -197,7 +194,7 @@ class _OrderCard extends ConsumerWidget {
                   summary,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.muted, height: 1.35),
+                  style: TextStyle(color: AppColors.muted, height: 1.35),
                 ),
                 // The list does not poll faster for this; the details screen does.
                 if (order.status == OrderStatus.pending)
@@ -209,7 +206,7 @@ class _OrderCard extends ConsumerWidget {
                         left == Duration.zero
                             ? context.s.stillWaitingForCafe
                             : context.s.leftToAccept(formatCountdown(left)),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.green,
                           fontSize: AppFont.body,
                           fontWeight: FontWeight.w600,
@@ -225,7 +222,7 @@ class _OrderCard extends ConsumerWidget {
                         context.s.when(order.placedAt),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppFont.body,
                         ),

@@ -118,7 +118,7 @@ class BranchMarkerFactory {
         Offset.zero,
       );
 
-    canvas.drawShadow(pin, AppColors.forest.withValues(alpha: 0.5), 3, false);
+    canvas.drawShadow(pin, AppColors.shadow.withValues(alpha: 0.5), 3, false);
     canvas.drawPath(pin, Paint()..color = ringColor);
 
     // The logo (or letter) inside the ring, with a thin white edge.

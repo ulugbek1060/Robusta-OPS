@@ -141,13 +141,13 @@ class WaitingForCafeCard extends ConsumerWidget {
                           .clamp(0.0, 1.0),
                       strokeWidth: 6,
                       strokeCap: StrokeCap.round,
-                      color: AppColors.cream,
-                      backgroundColor: AppColors.cream.withValues(alpha: 0.2),
+                      color: AppColors.onGreen,
+                      backgroundColor: AppColors.onGreen.withValues(alpha: 0.2),
                     ),
                     Center(
                       child: Text(
                         formatCountdown(left),
-                        style: display(AppFont.h3, color: AppColors.cream),
+                        style: display(AppFont.h3, color: AppColors.onGreen),
                       ),
                     ),
                   ],
@@ -160,7 +160,7 @@ class WaitingForCafeCard extends ConsumerWidget {
                   children: [
                     Text(
                       context.s.waitingForAcceptance,
-                      style: display(21, color: AppColors.cream),
+                      style: display(21, color: AppColors.onGreen),
                     ),
                     const SizedBox(height: AppSpace.xs),
                     Text(
@@ -170,7 +170,7 @@ class WaitingForCafeCard extends ConsumerWidget {
                           ? context.s.stillWaiting
                           : context.s.canLeave,
                       style: TextStyle(
-                        color: AppColors.cream.withValues(alpha: 0.8),
+                        color: AppColors.onGreen.withValues(alpha: 0.8),
                         fontSize: AppFont.bodyMd,
                         height: 1.35,
                       ),

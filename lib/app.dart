@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +12,7 @@ import 'state/app_state.dart';
 import 'state/language_state.dart';
 import 'state/push_state.dart';
 import 'state/session.dart';
+import 'state/theme_state.dart';
 import 'theme/app_theme.dart';
 import 'widgets/common.dart';
 
@@ -20,17 +22,40 @@ class RobustaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(languageProvider);
+    final brightness = switch (ref.watch(themeModeProvider)) {
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+      ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+    };
+    // Widgets read AppColors directly, so the palette is set before anything
+    // below builds; PaletteRebuild then repaints even const subtrees.
+    AppColors.current = brightness == Brightness.dark
+        ? AppPalette.dark
+        : AppPalette.light;
+    final theme = buildTheme();
     return MaterialApp(
       title: 'Robusta',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: theme,
+      // No animated cross-fade: AppColors switches in one frame, so the
+      // theme does too.
+      themeAnimationDuration: Duration.zero,
       // Flutter's own texts (date picker, text selection menu) follow the same
       // language; it ships Uzbek and Russian for them.
       locale: Locale(lang.code),
       supportedLocales: [for (final l in AppLang.values) Locale(l.code)],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // Above the navigator, so every route — dialogs and sheets too — sees a switch.
-      builder: (_, child) => LanguageScope(lang: lang, child: child!),
+      builder: (_, child) => PaletteRebuild(
+        brightness: brightness,
+        // Status bar icons for screens without an app bar.
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: LanguageScope(lang: lang, child: child!),
+        ),
+      ),
       home: const AppGate(),
     );
   }

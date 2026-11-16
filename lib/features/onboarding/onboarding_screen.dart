@@ -36,11 +36,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   static const _slideCount = 3;
 
   /// A wash of colour behind each slide, blended while swiping.
-  static const _tints = [
-    Color(0xFFEFF4E6), // leaf
-    Color(0xFFF4EFE6), // crema
-    Color(0xFFE8F0E0), // sage
-  ];
+  static List<Color> get _tints => AppColors.isDark
+      ? const [
+          Color(0xFF1A2114), // leaf
+          Color(0xFF221D16), // crema
+          Color(0xFF1B2416), // sage
+        ]
+      : const [
+          Color(0xFFEFF4E6), // leaf
+          Color(0xFFF4EFE6), // crema
+          Color(0xFFE8F0E0), // sage
+        ];
 
   final _pages = PageController();
   int _index = 0;
@@ -70,7 +76,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final slides = context.s.onboardingSlides;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.cream,
       body: AnimatedBuilder(
         animation: _pages,
         builder: (context, _) {
@@ -87,7 +93,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 right: -120 + page * 70,
                 child: _Blob(
                   size: 380,
-                  color: Colors.white.withValues(alpha: 0.7),
+                  color: AppColors.surface.withValues(alpha: 0.7),
                 ),
               ),
               Positioned(
@@ -317,7 +323,7 @@ class _NextButton extends StatelessWidget {
               turns: last ? -0.125 : 0,
               duration: Motion.medium,
               curve: Curves.easeOutBack,
-              child: const Icon(AppIcons.next, color: AppColors.green),
+              child: Icon(AppIcons.next, color: AppColors.green),
             ),
           ),
         ],
@@ -430,7 +436,7 @@ class _SlideState extends State<_Slide> with SingleTickerProviderStateMixin {
                     constraints: const BoxConstraints(maxWidth: 320),
                     child: Text(
                       widget.body,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppFont.titleMd,
                         height: 1.5,
                         color: AppColors.muted,
@@ -494,7 +500,7 @@ void _paintDisc(Canvas canvas, Size size, double t) {
   if (p <= 0) return;
   final c = size.center(Offset.zero);
   final r = size.shortestSide * 0.42 * p;
-  canvas.drawCircle(c, r, Paint()..color = Colors.white);
+  canvas.drawCircle(c, r, Paint()..color = AppColors.surface);
   canvas.drawCircle(
     c,
     r * 0.86,
@@ -776,7 +782,8 @@ class _OrderAheadPainter extends CustomPainter {
     if (draw > 0) {
       canvas.drawRRect(
         phone,
-        Paint()..color = Colors.white.withValues(alpha: _phase(t, 0.15, 0.3)),
+        Paint()
+          ..color = AppColors.surface.withValues(alpha: _phase(t, 0.15, 0.3)),
       );
       _trace(
         canvas,
@@ -981,7 +988,7 @@ class _LoyaltyPainter extends CustomPainter {
     canvas.drawRRect(
       rr,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [Color(0xFF6B8B44), AppColors.green, Color(0xFF3F5726)],
@@ -1090,7 +1097,7 @@ class _LoyaltyPainter extends CustomPainter {
 
     // Confetti: bits flung out in a ring, then falling and fading.
     final burst = _phase(t, 0.8, 1.0, Curves.easeOut);
-    const colors = [_cherryRed, AppColors.green, _gold, _coffeeLight];
+    final colors = [_cherryRed, AppColors.green, _gold, _coffeeLight];
     for (var i = 0; i < 14; i++) {
       final a = i * 2 * math.pi / 14 + 0.2;
       final dist = s * 0.2 * burst * (0.7 + (i % 3) * 0.2);

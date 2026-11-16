@@ -128,7 +128,7 @@ class SplashLogoPainter extends CustomPainter {
       center + Offset(0, 26 * scale),
       radius * 0.94,
       Paint()
-        ..color = AppColors.forest.withValues(alpha: 0.22 * opacity)
+        ..color = AppColors.shadow.withValues(alpha: 0.22 * opacity)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 34 + 20 * (1 - scale)),
     );
 

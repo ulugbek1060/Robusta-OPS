@@ -281,6 +281,13 @@ abstract final class AppIcons {
     fontPackage: 'phosphor_flutter',
   );
 
+  /// Appearance: light or dark theme.
+  static const IconData theme = IconData(
+    0xe330,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
   /// Order history.
   static const IconData orders = IconData(
     0xe3ec,

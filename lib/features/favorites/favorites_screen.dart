@@ -106,11 +106,11 @@ class _Empty extends StatelessWidget {
               child: Container(
                 width: 110,
                 height: 110,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.sage,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   AppIcons.saved,
                   size: AppIcon.xxl,
                   color: AppColors.green,

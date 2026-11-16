@@ -45,6 +45,26 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
   {"featureType":"transit","elementType":"labels.icon","stylers":[{"visibility":"off"}]}
 ]''';
 
+  /// The same simplifications on a dark, green-tinted map.
+  static const _darkStyle = '''
+[
+  {"elementType":"geometry","stylers":[{"color":"#1b2016"}]},
+  {"elementType":"labels.text.fill","stylers":[{"color":"#9ba391"}]},
+  {"elementType":"labels.text.stroke","stylers":[{"color":"#11140e"}]},
+  {"featureType":"administrative","elementType":"geometry","stylers":[{"color":"#3a4231"}]},
+  {"featureType":"poi","elementType":"geometry","stylers":[{"color":"#20271a"}]},
+  {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#1f2c17"}]},
+  {"featureType":"poi.business","stylers":[{"visibility":"off"}]},
+  {"featureType":"poi","elementType":"labels.icon","stylers":[{"saturation":-80},{"lightness":-30}]},
+  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#2d3426"}]},
+  {"featureType":"road","elementType":"geometry.stroke","stylers":[{"color":"#1a1e16"}]},
+  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#3b4430"}]},
+  {"featureType":"transit","elementType":"geometry","stylers":[{"color":"#232a1d"}]},
+  {"featureType":"transit","elementType":"labels.icon","stylers":[{"visibility":"off"}]},
+  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#0c1310"}]},
+  {"featureType":"water","elementType":"labels.text.fill","stylers":[{"color":"#4e5a48"}]}
+]''';
+
   final _controller = Completer<GoogleMapController>();
   BranchMarkerFactory? _factory;
   Set<Marker> _markers = {};
@@ -178,7 +198,7 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
                 target: located.isEmpty ? _fallback : _pos(located.first),
                 zoom: 12,
               ),
-              style: _style,
+              style: AppColors.isDark ? _darkStyle : _style,
               markers: _markers,
               myLocationButtonEnabled: false,
               zoomControlsEnabled: false,
@@ -222,12 +242,12 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
                       ),
                       alignment: Alignment.centerLeft,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(color: AppColors.line),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.forest.withValues(alpha: 0.08),
+                            color: AppColors.shadow.withValues(alpha: 0.08),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -320,11 +340,11 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpace.x3l),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(24),
       boxShadow: [
         BoxShadow(
-          color: AppColors.forest.withValues(alpha: 0.16),
+          color: AppColors.shadow.withValues(alpha: 0.16),
           blurRadius: 24,
           offset: const Offset(0, 8),
         ),
@@ -420,7 +440,7 @@ class _BranchCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   AppIcons.location,
                   size: AppIcon.sm,
                   color: AppColors.muted,

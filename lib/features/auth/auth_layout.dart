@@ -41,10 +41,7 @@ class AuthLayout extends StatelessWidget {
                   if (showBack)
                     IconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(
-                        AppIcons.backArrow,
-                        color: AppColors.forest,
-                      ),
+                      icon: Icon(AppIcons.backArrow, color: AppColors.forest),
                     ),
                 ],
               ),
@@ -53,7 +50,7 @@ class AuthLayout extends StatelessWidget {
               const SizedBox(height: AppSpace.sm),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: AppFont.title,
                   color: AppColors.muted,
                   height: 1.4,

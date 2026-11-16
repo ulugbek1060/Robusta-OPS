@@ -130,7 +130,7 @@ class _BranchTile extends StatelessWidget {
     return Pressable(
       scale: 0.98,
       child: Material(
-        color: selected ? AppColors.sage : Colors.white,
+        color: selected ? AppColors.sage : AppColors.surface,
         borderRadius: BorderRadius.circular(22),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
@@ -164,13 +164,13 @@ class _BranchTile extends StatelessWidget {
                           padding: const EdgeInsets.only(top: AppSpace.hair),
                           child: Text(
                             branch.address,
-                            style: const TextStyle(color: AppColors.muted),
+                            style: TextStyle(color: AppColors.muted),
                           ),
                         ),
                       const SizedBox(height: AppSpace.xs),
                       Text(
                         '${branch.opensAt} – ${branch.closesAt}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppFont.body,
                         ),

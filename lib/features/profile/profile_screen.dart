@@ -8,6 +8,7 @@ import '../../state/branch_state.dart';
 import '../../state/orders_state.dart';
 import '../../state/push_state.dart';
 import '../../state/session.dart';
+import '../../state/theme_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
@@ -48,7 +49,7 @@ class ProfileScreen extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.all(AppSpace.page),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [Color(0xFF62823D), AppColors.green],
@@ -70,14 +71,14 @@ class ProfileScreen extends ConsumerWidget {
                         radius: 32,
                         backgroundColor: AppColors.sage,
                         child: guest
-                            ? const Icon(
+                            ? Icon(
                                 AppIcons.profile,
                                 color: AppColors.forest,
                                 size: AppIcon.xl,
                               )
                             : Text(
                                 initials(profile?.fullName ?? ''),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.forest,
                                   fontWeight: FontWeight.w800,
                                   fontSize: AppFont.h3,
@@ -95,7 +96,7 @@ class ProfileScreen extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: display(
                                 AppFont.h2,
-                                color: AppColors.cream,
+                                color: AppColors.onGreen,
                               ),
                             ),
                             const SizedBox(height: AppSpace.xxs),
@@ -107,7 +108,9 @@ class ProfileScreen extends ConsumerWidget {
                                       if (since != null) context.s.since(since),
                                     ].join(' · '),
                               style: TextStyle(
-                                color: AppColors.cream.withValues(alpha: 0.75),
+                                color: AppColors.onGreen.withValues(
+                                  alpha: 0.75,
+                                ),
                                 fontSize: AppFont.bodyMd,
                               ),
                             ),
@@ -209,6 +212,15 @@ class ProfileScreen extends ConsumerWidget {
                   subtitle: context.lang.nativeName,
                   onTap: () => showLanguageSheet(context, ref),
                 ),
+                SettingsRow(
+                  icon: AppIcons.theme,
+                  title: context.s.appearance,
+                  subtitle: themeModeLabel(
+                    context,
+                    ref.watch(themeModeProvider),
+                  ),
+                  onTap: () => showThemeSheet(context, ref),
+                ),
               ],
             ),
           ),
@@ -297,10 +309,7 @@ Future<bool?> _confirm(
   context: context,
   builder: (ctx) => AlertDialog(
     title: Text(title),
-    content: Text(
-      body,
-      style: const TextStyle(color: AppColors.muted, height: 1.4),
-    ),
+    content: Text(body, style: TextStyle(color: AppColors.muted, height: 1.4)),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(ctx, false),
@@ -369,7 +378,7 @@ class _Stat extends StatelessWidget {
         vertical: AppSpace.lg,
       ),
       decoration: BoxDecoration(
-        color: AppColors.cream.withValues(alpha: 0.14),
+        color: AppColors.onGreen.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -380,14 +389,14 @@ class _Stat extends StatelessWidget {
             child: Text(
               value,
               key: ValueKey(value),
-              style: display(AppFont.h3, color: AppColors.cream),
+              style: display(AppFont.h3, color: AppColors.onGreen),
             ),
           ),
           const SizedBox(height: AppSpace.hair),
           Text(
             label,
             style: TextStyle(
-              color: AppColors.cream.withValues(alpha: 0.75),
+              color: AppColors.onGreen.withValues(alpha: 0.75),
               fontSize: AppFont.small,
             ),
           ),
@@ -428,11 +437,11 @@ class _SignOutRow extends StatelessWidget {
                 Container(
                   width: AppSize.rowIcon,
                   height: AppSize.rowIcon,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     AppIcons.signOut,
                     size: AppIcon.md,
                     color: AppColors.terracotta,

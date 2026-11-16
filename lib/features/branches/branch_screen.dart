@@ -86,11 +86,11 @@ class BranchScreen extends ConsumerWidget {
                         vertical: AppSpace.sm,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(999),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.forest.withValues(alpha: 0.12),
+                            color: AppColors.shadow.withValues(alpha: 0.12),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -175,7 +175,7 @@ class BranchScreen extends ConsumerWidget {
                         child: Text(
                           context.s.branchMenuEmpty,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: AppColors.muted),
+                          style: TextStyle(color: AppColors.muted),
                         ),
                       ),
                     )
@@ -211,11 +211,11 @@ class BranchCoverPattern extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = math.Random(seed);
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF7A9A4E), AppColors.green, AppColors.forest],
+          colors: [Color(0xFF7A9A4E), AppColors.green, AppPalette.light.forest],
         ),
       ),
       child: LayoutBuilder(
@@ -272,7 +272,7 @@ class _About extends StatelessWidget {
             Expanded(
               child: Text(
                 b.isOpen ? s.openUntil(b.closesAt) : s.closedOpensAt(b.opensAt),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: AppFont.bodyMd,
                 ),
@@ -294,7 +294,7 @@ class _About extends StatelessWidget {
                 : null,
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   AppIcons.location,
                   size: AppIcon.sm,
                   color: AppColors.green,
@@ -307,7 +307,7 @@ class _About extends StatelessWidget {
                   ),
                 ),
                 if (b.lat != null && b.lng != null)
-                  const Icon(AppIcons.forward, color: AppColors.muted),
+                  Icon(AppIcons.forward, color: AppColors.muted),
               ],
             ),
           ),
@@ -343,7 +343,7 @@ class _OrderHere extends ConsumerWidget {
       child = Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(AppIcons.checkCircle, color: AppColors.green),
+          Icon(AppIcons.checkCircle, color: AppColors.green),
           const SizedBox(width: AppSpace.sm),
           Text(
             s.orderingFromHere,
@@ -355,7 +355,7 @@ class _OrderHere extends ConsumerWidget {
       child = Text(
         s.addToPickBranch,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.muted),
+        style: TextStyle(color: AppColors.muted),
       );
     } else {
       child = PillButton(
@@ -412,7 +412,7 @@ class BranchLogo extends StatelessWidget {
         boxShadow: ring
             ? [
                 BoxShadow(
-                  color: AppColors.forest.withValues(alpha: 0.15),
+                  color: AppColors.shadow.withValues(alpha: 0.15),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),

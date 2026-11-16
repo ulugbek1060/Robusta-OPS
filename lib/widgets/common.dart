@@ -118,12 +118,12 @@ class _SnackCard extends StatelessWidget {
           AppSpace.lg,
         ),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColors.line),
           boxShadow: [
             BoxShadow(
-              color: AppColors.forest.withValues(alpha: 0.14),
+              color: AppColors.shadow.withValues(alpha: 0.14),
               blurRadius: 24,
               offset: const Offset(0, 10),
             ),
@@ -210,7 +210,7 @@ class PillButton extends StatelessWidget {
       PillStyle.outline => (
         Colors.transparent,
         AppColors.green,
-        const BorderSide(color: AppColors.green, width: 1.5),
+        BorderSide(color: AppColors.green, width: 1.5),
       ),
     };
     final enabled = onPressed != null && !loading;
@@ -338,7 +338,8 @@ class _ThumbPlaceholder extends StatelessWidget {
   final bool tea;
   final double? size;
 
-  static const _teaTint = Color(0xFFD7E4C4);
+  static Color get _teaTint =>
+      AppColors.isDark ? const Color(0xFF2A3520) : const Color(0xFFD7E4C4);
   static const _teaMark = Color(0xFF7E9A5E);
 
   /// The mark's size as a share of the tile, and its opacity.
@@ -397,7 +398,7 @@ class QtyStepper extends StatelessWidget {
       width: d,
       height: d,
       child: Material(
-        color: Colors.white,
+        color: AppColors.surface,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -439,7 +440,7 @@ class QtyStepper extends StatelessWidget {
                 '$qty',
                 key: ValueKey(qty),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: AppFont.bodyLg,
                   color: AppColors.forest,
@@ -479,7 +480,7 @@ class ErrorRetry extends StatelessWidget {
             Text(
               errorText(error, context.s),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.muted,
                 fontSize: AppFont.bodyLg,
               ),
@@ -507,14 +508,14 @@ class RoundIconButton extends StatelessWidget {
     super.key,
     required this.icon,
     required this.onTap,
-    this.color = AppColors.forest,
+    this.color,
     this.size = 40,
     this.iconSize = 22,
   });
 
   final IconData icon;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
   final double size;
   final double iconSize;
 
@@ -523,8 +524,8 @@ class RoundIconButton extends StatelessWidget {
     scale: 0.9,
     child: Material(
       color: Colors.white,
-      shape: const CircleBorder(side: BorderSide(color: AppColors.line)),
-      shadowColor: AppColors.forest.withValues(alpha: 0.2),
+      shape: CircleBorder(side: BorderSide(color: AppColors.line)),
+      shadowColor: AppColors.shadow.withValues(alpha: 0.2),
       elevation: 1.5,
       child: InkWell(
         customBorder: const CircleBorder(),
@@ -539,7 +540,7 @@ class RoundIconButton extends StatelessWidget {
               icon,
               key: ValueKey(icon),
               size: iconSize,
-              color: color,
+              color: color ?? AppColors.forest,
             ),
           ),
         ),
@@ -566,10 +567,7 @@ class ScreenTitle extends StatelessWidget {
           const SizedBox(height: AppSpace.xxs),
           Text(
             subtitle!,
-            style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: AppFont.bodyLg,
-            ),
+            style: TextStyle(color: AppColors.muted, fontSize: AppFont.bodyLg),
           ),
         ],
       ],

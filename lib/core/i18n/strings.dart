@@ -33,6 +33,11 @@ class S {
   String get open => _t('Open', 'Ochiq', 'Открыто');
   String get closed => _t('Closed', 'Yopiq', 'Закрыто');
   String get language => _t('Language', 'Til', 'Язык');
+  String get appearance => _t('Appearance', "Ko'rinish", 'Оформление');
+  String get themeSystem =>
+      _t('As on the phone', 'Telefondagidek', 'Как на телефоне');
+  String get themeLight => _t('Light', "Yorug'", 'Светлая');
+  String get themeDark => _t('Dark', "Qorong'i", 'Тёмная');
   String get networkError => _t(
     'Could not reach the server. Check your connection.',
     "Serverga ulanib bo'lmadi. Internetni tekshiring.",

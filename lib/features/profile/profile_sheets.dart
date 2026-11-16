@@ -7,6 +7,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/support_info.dart';
 import '../../state/app_state.dart';
 import '../../state/language_state.dart';
+import '../../state/theme_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
@@ -44,7 +45,7 @@ Future<T?> _showSheet<T>(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -95,6 +96,47 @@ Future<void> showLanguageSheet(BuildContext context, WidgetRef ref) async {
   );
   if (picked != null && picked != current) {
     ref.read(languageProvider.notifier).set(picked);
+  }
+}
+
+// ---- Appearance --------------------------------------------------------------
+
+/// The theme mode's name in the current language.
+String themeModeLabel(BuildContext context, ThemeMode mode) => switch (mode) {
+  ThemeMode.system => context.s.themeSystem,
+  ThemeMode.light => context.s.themeLight,
+  ThemeMode.dark => context.s.themeDark,
+};
+
+/// Light, dark, or following the phone; applies at once.
+Future<void> showThemeSheet(BuildContext context, WidgetRef ref) async {
+  final current = ref.read(themeModeProvider);
+  final picked = await _showSheet<ThemeMode>(
+    context,
+    (ctx) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SheetHeader(context.s.appearance),
+        const SizedBox(height: AppSpace.x3l),
+        SettingsGroup(
+          children: [
+            for (final mode in const [
+              ThemeMode.system,
+              ThemeMode.light,
+              ThemeMode.dark,
+            ])
+              SettingsRow(
+                title: themeModeLabel(ctx, mode),
+                trailing: ChoiceMark(selected: mode == current),
+                onTap: () => Navigator.pop(ctx, mode),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+  if (picked != null && picked != current) {
+    ref.read(themeModeProvider.notifier).set(picked);
   }
 }
 

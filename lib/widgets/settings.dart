@@ -20,7 +20,7 @@ class SettingsGroup extends StatelessWidget {
       children: [
         for (var i = 0; i < children.length; i++) ...[
           if (i > 0)
-            const Divider(
+            Divider(
               height: 1,
               thickness: 1,
               indent: 68,
@@ -72,8 +72,8 @@ class SettingsRow extends StatelessWidget {
               Container(
                 width: AppSize.rowIcon,
                 height: AppSize.rowIcon,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: AppIcon.md, color: AppColors.ink),
@@ -112,7 +112,7 @@ class SettingsRow extends StatelessWidget {
             trailing ??
                 (onTap == null
                     ? const SizedBox.shrink()
-                    : const Icon(
+                    : Icon(
                         AppIcons.forward,
                         color: AppColors.muted,
                         size: AppIcon.lg,
@@ -157,7 +157,7 @@ class ChoiceMark extends StatelessWidget {
               child: Container(
                 width: 13,
                 height: 13,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.green,
                   shape: BoxShape.circle,
                 ),
@@ -196,7 +196,7 @@ class SheetHeader extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: () => Navigator.of(context).pop(),
-            child: const SizedBox(
+            child: SizedBox(
               width: 42,
               height: 42,
               child: Icon(AppIcons.close, color: AppColors.ink),

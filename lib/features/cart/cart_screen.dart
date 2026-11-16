@@ -77,7 +77,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         title: Text(s.clearCartTitle),
         content: Text(
           s.clearCartBody,
-          style: const TextStyle(color: AppColors.muted, height: 1.4),
+          style: TextStyle(color: AppColors.muted, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -213,7 +213,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   Future<void> _editNote() => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.surface,
     builder: (ctx) => Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpace.page,
@@ -240,18 +240,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 counterText: '',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
-                  borderSide: const BorderSide(color: AppColors.line),
+                  borderSide: BorderSide(color: AppColors.line),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
-                  borderSide: const BorderSide(color: AppColors.line),
+                  borderSide: BorderSide(color: AppColors.line),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
-                  borderSide: const BorderSide(
-                    color: AppColors.green,
-                    width: 1.5,
-                  ),
+                  borderSide: BorderSide(color: AppColors.green, width: 1.5),
                 ),
               ),
             ),
@@ -569,11 +566,7 @@ class _OrderCard extends ConsumerWidget {
                 ],
               ),
             ),
-            const Icon(
-              AppIcons.forward,
-              color: AppColors.muted,
-              size: AppIcon.lg,
-            ),
+            Icon(AppIcons.forward, color: AppColors.muted, size: AppIcon.lg),
           ],
         ),
       ),
@@ -631,7 +624,7 @@ class _Divider extends StatelessWidget {
   const _Divider();
 
   @override
-  Widget build(BuildContext context) => const Divider(
+  Widget build(BuildContext context) => Divider(
     height: 1,
     thickness: 1,
     indent: 18,
@@ -665,7 +658,7 @@ class _LineRow extends StatelessWidget {
           width: AppSize.thumb,
           height: AppSize.thumb,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: CoffeeThumb(
@@ -761,7 +754,7 @@ class _LineStepper extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpace.xxs),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -873,11 +866,11 @@ class _CheckoutPanel extends ConsumerWidget {
           navSpace,
         ),
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(top: BorderSide(color: AppColors.line)),
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.line)),
           boxShadow: [
             BoxShadow(
-              color: AppColors.forest.withValues(alpha: 0.05),
+              color: AppColors.shadow.withValues(alpha: 0.05),
               blurRadius: 20,
               offset: const Offset(0, -6),
             ),
@@ -1043,7 +1036,7 @@ class _PanelChip extends StatelessWidget {
             duration: Motion.medium,
             curve: Motion.curve,
             child: active
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.only(left: AppSpace.xs),
                     child: Icon(
                       AppIcons.check,
@@ -1083,11 +1076,11 @@ class _EmptyCart extends ConsumerWidget {
               width: 120,
               height: 120,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.sage,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 AppIcons.cart,
                 size: AppIcon.xxl,
                 color: AppColors.green,
@@ -1132,11 +1125,7 @@ class _RemovedNotice extends ConsumerWidget {
     ),
     child: Row(
       children: [
-        const Icon(
-          AppIcons.info,
-          color: AppColors.terracotta,
-          size: AppIcon.md,
-        ),
+        Icon(AppIcons.info, color: AppColors.terracotta, size: AppIcon.md),
         const SizedBox(width: AppSpace.md),
         Expanded(
           child: Text(

@@ -8,33 +8,185 @@ import 'tokens.dart';
 
 export 'tokens.dart';
 
-/// Palette: white is the primary surface, green the accent.
-/// Names are kept from the earlier palette so every screen picks the new
-/// colours up: `cream` is the page (white), `card` a soft green-grey surface.
+/// One set of the app's colours. [AppColors] reads from the active one.
+class AppPalette {
+  const AppPalette({
+    required this.brightness,
+    required this.cream,
+    required this.surface,
+    required this.card,
+    required this.forest,
+    required this.green,
+    required this.greenLight,
+    required this.greenSoft,
+    required this.sage,
+    required this.terracotta,
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.tan,
+    required this.bean,
+    required this.cardTints,
+  });
+
+  final Brightness brightness;
+  final Color cream;
+  final Color surface;
+  final Color card;
+  final Color forest;
+  final Color green;
+  final Color greenLight;
+  final Color greenSoft;
+  final Color sage;
+  final Color terracotta;
+  final Color ink;
+  final Color muted;
+  final Color line;
+  final Color tan;
+  final Color bean;
+  final List<Color> cardTints;
+
+  static const light = AppPalette(
+    brightness: Brightness.light,
+    cream: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    card: Color(0xFFF5F7F0),
+    forest: Color(0xFF2C3E1B),
+    green: Color(0xFF4D692F),
+    greenLight: Color(0xFF6B8B44),
+    greenSoft: Color(0xFFC5D9A0),
+    sage: Color(0xFFECF1E2),
+    terracotta: Color(0xFFE0603F),
+    ink: Color(0xFF1D2216),
+    muted: Color(0xFF737A69),
+    line: Color(0xFFE5EADC),
+    tan: Color(0xFFE9EEDF),
+    bean: Color(0xFFA8825D),
+    cardTints: [
+      Color(0xFFEBF0DF), // soft olive
+      Color(0xFFF3F5EE), // cloud
+      Color(0xFFE3EAD3), // fresh leaf
+      Color(0xFFEEF2E6), // pale sage
+    ],
+  );
+
+  /// Deep green-black pages, raised surfaces a step lighter; text and
+  /// headings turn pale, the accent green brightens a little to keep its
+  /// contrast on the dark page.
+  static const dark = AppPalette(
+    brightness: Brightness.dark,
+    cream: Color(0xFF11140E),
+    surface: Color(0xFF1A1E16),
+    card: Color(0xFF1E231A),
+    forest: Color(0xFFE4ECD6),
+    green: Color(0xFF668A3E),
+    greenLight: Color(0xFF86AA58),
+    greenSoft: Color(0xFFC5D9A0),
+    sage: Color(0xFF27311E),
+    terracotta: Color(0xFFE8714F),
+    ink: Color(0xFFE9EDE3),
+    muted: Color(0xFF9BA391),
+    line: Color(0xFF2D3426),
+    tan: Color(0xFF262C1F),
+    bean: Color(0xFFBF9A74),
+    cardTints: [
+      Color(0xFF1F261A),
+      Color(0xFF1B1F17),
+      Color(0xFF222B1B),
+      Color(0xFF1D231A),
+    ],
+  );
+}
+
+/// Palette: white is the primary surface in light mode, green the accent.
+/// `cream` is the page, `surface` raised panels (sheets, cards, pills),
+/// `card` a soft green-grey surface.
+///
+/// The values follow [current], which [RobustaApp] sets from the chosen
+/// theme mode before the tree builds; [PaletteRebuild] then rebuilds every
+/// widget so even `const` subtrees pick the new colours up.
 abstract final class AppColors {
-  static const cream = Color(0xFFFFFFFF);
-  static const card = Color(0xFFF5F7F0);
-  static const forest = Color(0xFF2C3E1B);
-  static const green = Color(0xFF4D692F);
+  static AppPalette current = AppPalette.light;
+
+  static bool get isDark => current.brightness == Brightness.dark;
+
+  static Color get cream => current.cream;
+  static Color get surface => current.surface;
+  static Color get card => current.card;
+  static Color get forest => current.forest;
+  static Color get green => current.green;
 
   /// The light end of the brand green's gradient (app icon, splash badge).
-  static const greenLight = Color(0xFF6B8B44);
-  static const sage = Color(0xFFECF1E2);
-  static const terracotta = Color(0xFFE0603F);
-  static const ink = Color(0xFF1D2216);
-  static const muted = Color(0xFF737A69);
-  static const line = Color(0xFFE5EADC);
-  static const tan = Color(0xFFE9EEDF);
-  static const bean = Color(0xFFA8825D);
+  static Color get greenLight => current.greenLight;
+
+  /// Pale green for text and accents on a green or dark-green fill.
+  static Color get greenSoft => current.greenSoft;
+  static Color get sage => current.sage;
+  static Color get terracotta => current.terracotta;
+  static Color get ink => current.ink;
+  static Color get muted => current.muted;
+  static Color get line => current.line;
+  static Color get tan => current.tan;
+  static Color get bean => current.bean;
+
+  /// Drop shadows: the deep brand green on white, plain black on dark
+  /// (where `forest` turns pale).
+  static Color get shadow =>
+      isDark ? const Color(0xFF000000) : AppPalette.light.forest;
+
+  /// Text and icons on a green fill: white in both modes.
+  static const onGreen = Color(0xFFFFFFFF);
 
   /// Rotating light-green washes behind a drink photo on the home screen's
   /// hero and grid cards, cycled by position.
-  static const cardTints = [
-    Color(0xFFEBF0DF), // soft olive
-    Color(0xFFF3F5EE), // cloud
-    Color(0xFFE3EAD3), // fresh leaf
-    Color(0xFFEEF2E6), // pale sage
-  ];
+  static List<Color> get cardTints => current.cardTints;
+}
+
+/// A soft pill's colours: [fg] on its pastel [bg] in light mode. On the
+/// dark page a pastel would glare, so the pill becomes a translucent wash
+/// of [fg] with the text brightened.
+(Color, Color) softPair((Color, Color) pair) {
+  final (fg, bg) = pair;
+  if (!AppColors.isDark) return pair;
+  return (
+    Color.lerp(fg, const Color(0xFFFFFFFF), 0.35)!,
+    fg.withValues(alpha: 0.2),
+  );
+}
+
+/// Rebuilds every element below it when [brightness] changes, keeping all
+/// state: widgets read [AppColors] directly, so const subtrees would
+/// otherwise keep the old colours.
+class PaletteRebuild extends StatefulWidget {
+  const PaletteRebuild({
+    super.key,
+    required this.brightness,
+    required this.child,
+  });
+
+  final Brightness brightness;
+  final Widget child;
+
+  @override
+  State<PaletteRebuild> createState() => _PaletteRebuildState();
+}
+
+class _PaletteRebuildState extends State<PaletteRebuild> {
+  @override
+  void didUpdateWidget(PaletteRebuild old) {
+    super.didUpdateWidget(old);
+    if (old.brightness != widget.brightness) {
+      void rebuild(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(rebuild);
+      }
+
+      (context as Element).visitChildren(rebuild);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Onest, the app's one typeface: Latin and Cyrillic drawn as one family,
@@ -53,42 +205,45 @@ TextStyle sans({
 
 /// Onest, extra bold and slightly tightened: headings, prices and the
 /// wordmark.
-TextStyle display(
-  double size, {
-  Color color = AppColors.forest,
-  double? height,
-}) => GoogleFonts.onest(
-  fontSize: size,
-  fontWeight: FontWeight.w800,
-  color: color,
-  height: height ?? 1.15,
-  letterSpacing: -0.02 * size,
-);
+TextStyle display(double size, {Color? color, double? height}) =>
+    GoogleFonts.onest(
+      fontSize: size,
+      fontWeight: FontWeight.w800,
+      color: color ?? AppColors.forest,
+      height: height ?? 1.15,
+      letterSpacing: -0.02 * size,
+    );
 
 /// Small caps label above form fields and sections ("EMAIL", "SIZE").
-TextStyle overline({Color color = AppColors.muted}) => sans(
+TextStyle overline({Color? color}) => sans(
   fontSize: AppFont.small,
   fontWeight: FontWeight.w600,
   letterSpacing: 1.1,
-  color: color,
+  color: color ?? AppColors.muted,
 );
 
 TextTheme _textTheme() => GoogleFonts.onestTextTheme();
 
+/// The theme for [AppColors.current]; set the palette first.
 ThemeData buildTheme() {
+  final dark = AppColors.isDark;
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: AppColors.green,
-        brightness: Brightness.light,
+        seedColor: AppPalette.light.green,
+        brightness: AppColors.current.brightness,
       ).copyWith(
         primary: AppColors.green,
         onPrimary: Colors.white,
         surface: AppColors.cream,
         onSurface: AppColors.ink,
+        onSurfaceVariant: AppColors.muted,
+        surfaceContainerHighest: AppColors.card,
+        outline: AppColors.line,
+        outlineVariant: AppColors.line,
         secondary: AppColors.green,
         onSecondary: Colors.white,
         surfaceTint: Colors.transparent,
-        error: const Color(0xFFC6402A),
+        error: dark ? const Color(0xFFEF7A63) : const Color(0xFFC6402A),
       );
 
   final text = _textTheme().apply(
@@ -105,6 +260,7 @@ ThemeData buildTheme() {
 
   return ThemeData(
     useMaterial3: true,
+    brightness: AppColors.current.brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.cream,
     textTheme: text,
@@ -120,7 +276,9 @@ ThemeData buildTheme() {
       foregroundColor: AppColors.forest,
       centerTitle: false,
       titleTextStyle: display(AppFont.h2),
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
+      systemOverlayStyle: dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
     ),
     // Buttons, chips and the nav bar: the same defaults as robusta-mobile-admin.
     filledButtonTheme: FilledButtonThemeData(
@@ -135,7 +293,7 @@ ThemeData buildTheme() {
         minimumSize: const Size(0, AppSize.buttonSm),
         shape: pill,
         foregroundColor: AppColors.forest,
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: AppColors.line),
         textStyle: sans(fontSize: AppFont.bodyLg, fontWeight: FontWeight.w600),
       ),
     ),
@@ -148,7 +306,7 @@ ThemeData buildTheme() {
     ),
     chipTheme: ChipThemeData(
       shape: pill,
-      side: const BorderSide(color: AppColors.line),
+      side: BorderSide(color: AppColors.line),
       backgroundColor: AppColors.cream,
       selectedColor: AppColors.sage,
       labelStyle: sans(fontSize: AppFont.bodyMd, color: AppColors.ink),
@@ -162,13 +320,11 @@ ThemeData buildTheme() {
         sans(fontSize: AppFont.small, fontWeight: FontWeight.w600),
       ),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: AppColors.green,
-    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: AppColors.green),
     switchTheme: SwitchThemeData(
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
-    dividerTheme: const DividerThemeData(color: AppColors.line),
+    dividerTheme: DividerThemeData(color: AppColors.line),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.card,
@@ -189,7 +345,7 @@ ThemeData buildTheme() {
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.forest,
       contentTextStyle: text.bodyMedium?.copyWith(color: AppColors.cream),
-      actionTextColor: Color(0xFFC5D9A0),
+      actionTextColor: dark ? AppColors.green : AppColors.greenSoft,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.fromLTRB(
         AppSpace.x2l,
@@ -199,17 +355,17 @@ ThemeData buildTheme() {
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.cream,
+      backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       titleTextStyle: display(AppFont.h3),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: AppColors.cream,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       dragHandleColor: AppColors.line,
       showDragHandle: true,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
     ),

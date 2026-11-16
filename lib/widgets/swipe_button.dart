@@ -186,7 +186,7 @@ class _SwipeButtonState extends State<SwipeButton>
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.forest.withValues(alpha: 0.2),
+                                color: AppColors.shadow.withValues(alpha: 0.2),
                                 blurRadius: 8,
                                 offset: const Offset(0, 3),
                               ),
@@ -202,7 +202,7 @@ class _SwipeButtonState extends State<SwipeButton>
                                       strokeWidth: 2.5,
                                     ),
                                   )
-                                : const Icon(
+                                : Icon(
                                     AppIcons.next,
                                     key: ValueKey('arrow'),
                                     color: AppColors.green,

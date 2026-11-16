@@ -40,7 +40,7 @@ class SignUpNudge extends StatelessWidget {
         const SizedBox(height: AppSpace.xs),
         Text(
           body,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.muted,
             fontSize: AppFont.bodyLg,
             height: 1.4,

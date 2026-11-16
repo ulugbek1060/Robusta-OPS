@@ -141,17 +141,17 @@ class _FloatingNav extends ConsumerWidget {
         height: AppSize.navBar,
         padding: const EdgeInsets.all(AppSpace.sm),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: AppColors.line),
           boxShadow: [
             BoxShadow(
-              color: AppColors.forest.withValues(alpha: 0.10),
+              color: AppColors.shadow.withValues(alpha: 0.10),
               blurRadius: 30,
               offset: const Offset(0, 12),
             ),
             BoxShadow(
-              color: AppColors.forest.withValues(alpha: 0.04),
+              color: AppColors.shadow.withValues(alpha: 0.04),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -299,7 +299,9 @@ class _NavItem extends StatelessWidget {
                           color: selected ? Colors.white : AppColors.terracotta,
                           borderRadius: BorderRadius.circular(9),
                           border: Border.all(
-                            color: selected ? AppColors.green : Colors.white,
+                            color: selected
+                                ? AppColors.green
+                                : AppColors.surface,
                             width: 1.5,
                           ),
                         ),

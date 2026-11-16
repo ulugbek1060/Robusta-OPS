@@ -246,7 +246,7 @@ class _BadgePainter extends CustomPainter {
       center + const Offset(0, 2),
       r,
       Paint()
-        ..color = AppColors.forest.withValues(alpha: 0.18)
+        ..color = AppColors.shadow.withValues(alpha: 0.18)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
     canvas.drawCircle(center, r, Paint()..color = AppColors.green);

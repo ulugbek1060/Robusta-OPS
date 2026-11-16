@@ -177,7 +177,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     );
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.cream,
       body: Column(
         children: [
           Expanded(
@@ -472,7 +472,7 @@ class _PhotoHeader extends SliverPersistentHeaderDelegate {
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: fill),
+                  color: AppColors.cream.withValues(alpha: fill),
                   border: Border(
                     bottom: BorderSide(
                       color: AppColors.line.withValues(alpha: edge),
@@ -481,7 +481,7 @@ class _PhotoHeader extends SliverPersistentHeaderDelegate {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.forest.withValues(alpha: 0.05 * edge),
+                      color: AppColors.shadow.withValues(alpha: 0.05 * edge),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -616,7 +616,7 @@ class _BranchRow extends StatelessWidget {
             ],
           ),
         ),
-        const Icon(AppIcons.forward, color: AppColors.muted),
+        Icon(AppIcons.forward, color: AppColors.muted),
       ],
     ),
   );
@@ -633,31 +633,35 @@ class _InfoPills extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    Widget pill(IconData icon, String text, Color fg, Color bg) => Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.xl,
-        vertical: AppSpace.sm,
-      ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: AppIcon.sm, color: fg),
-          const SizedBox(width: AppSpace.xs),
-          Text(
-            text,
-            style: sans(
-              fontSize: AppFont.body,
-              fontWeight: FontWeight.w700,
-              color: fg,
+    Widget pill(IconData icon, String text, Color fgIn, Color bgIn) {
+      final (fg, bg) = softPair((fgIn, bgIn));
+      return Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.xl,
+          vertical: AppSpace.sm,
+        ),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: AppIcon.sm, color: fg),
+            const SizedBox(width: AppSpace.xs),
+            Text(
+              text,
+              style: sans(
+                fontSize: AppFont.body,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
             ),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    }
+
     return Wrap(
       spacing: AppSpace.md,
       runSpacing: AppSpace.md,
@@ -775,7 +779,7 @@ class _InCart extends StatelessWidget {
                         width: 32,
                         height: 32,
                         alignment: Alignment.center,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColors.green,
                           shape: BoxShape.circle,
                         ),
@@ -1034,7 +1038,7 @@ class _OptionChip extends StatelessWidget {
         vertical: AppSpace.md,
       ),
       decoration: BoxDecoration(
-        color: selected ? AppColors.green : Colors.white,
+        color: selected ? AppColors.green : AppColors.surface,
         borderRadius: BorderRadius.circular(999),
         boxShadow: selected
             ? [
@@ -1091,11 +1095,11 @@ class _CardRow extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.trailing,
-    this.iconColor = AppColors.ink,
+    this.iconColor,
   });
 
   final IconData icon;
-  final Color iconColor;
+  final Color? iconColor;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -1115,8 +1119,8 @@ class _CardRow extends StatelessWidget {
             Container(
               width: AppSize.rowIcon + 4,
               height: AppSize.rowIcon + 4,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
                 shape: BoxShape.circle,
               ),
               child: AnimatedSwitcher(
@@ -1127,7 +1131,7 @@ class _CardRow extends StatelessWidget {
                   icon,
                   key: ValueKey(icon),
                   size: AppIcon.md,
-                  color: iconColor,
+                  color: iconColor ?? AppColors.ink,
                 ),
               ),
             ),
@@ -1223,7 +1227,7 @@ class _Ingredients extends StatelessWidget {
             children: [
               for (var i = 0; i < list.length; i++) ...[
                 if (i > 0)
-                  const Divider(
+                  Divider(
                     height: 1,
                     thickness: 1,
                     indent: 64,
@@ -1320,13 +1324,13 @@ class _IngredientRow extends StatelessWidget {
     ])) {
       return (AppColors.terracotta, const Color(0xFFFBE5DE));
     }
-    return (AppColors.forest, Colors.white);
+    return (AppColors.forest, AppColors.surface);
   }
 
   @override
   Widget build(BuildContext context) {
     final name = ingredient.name.trim();
-    final (fg, bg) = _tint(name);
+    final (fg, bg) = softPair(_tint(name));
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.x2l,
@@ -1373,7 +1377,7 @@ class _IngredientRow extends StatelessWidget {
                 vertical: AppSpace.xs,
               ),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
@@ -1425,11 +1429,11 @@ class _AddBar extends StatelessWidget {
         AppSpace.xl + MediaQuery.paddingOf(context).bottom,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(top: BorderSide(color: AppColors.line)),
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.line)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.forest.withValues(alpha: 0.05),
+            color: AppColors.shadow.withValues(alpha: 0.05),
             blurRadius: 18,
             offset: const Offset(0, -6),
           ),

@@ -177,7 +177,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                           padding: const EdgeInsets.only(bottom: AppSpace.xs),
                           child: Text(
                             kicker,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.green,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.1,
@@ -192,7 +192,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       const SizedBox(height: AppSpace.xxs),
                       Text(
                         '${o.branchName} · ${context.s.when(o.placedAt)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppFont.bodyLg,
                         ),
@@ -224,7 +224,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                   children: [
                                     Text(
                                       '${l.qty}×',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.muted,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -248,7 +248,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                   ],
                                 ),
                               ),
-                            const Divider(height: 24, color: AppColors.line),
+                            Divider(height: 24, color: AppColors.line),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -316,7 +316,7 @@ class _Bar extends StatelessWidget {
     alignment: Alignment.centerLeft,
     child: IconButton(
       onPressed: onBack,
-      icon: const Icon(AppIcons.backArrow, color: AppColors.forest),
+      icon: Icon(AppIcons.backArrow, color: AppColors.forest),
     ),
   );
 }
@@ -365,7 +365,7 @@ class _StatusCard extends StatelessWidget {
                   headline,
                   style: display(
                     AppFont.h2,
-                    color: cancelled ? AppColors.forest : AppColors.cream,
+                    color: cancelled ? AppColors.forest : AppColors.onGreen,
                   ),
                 ),
               ),
@@ -378,7 +378,7 @@ class _StatusCard extends StatelessWidget {
             style: TextStyle(
               color: cancelled
                   ? AppColors.muted
-                  : AppColors.cream.withValues(alpha: 0.8),
+                  : AppColors.onGreen.withValues(alpha: 0.8),
               fontSize: AppFont.bodyLg,
             ),
           ),
@@ -400,7 +400,7 @@ class _StatusCard extends StatelessWidget {
                             curve: Motion.curve,
                             height: 6,
                             decoration: BoxDecoration(
-                              color: AppColors.cream.withValues(
+                              color: AppColors.onGreen.withValues(
                                 alpha: i <= current ? 1 : 0.28,
                               ),
                               borderRadius: BorderRadius.circular(6),
@@ -410,7 +410,7 @@ class _StatusCard extends StatelessWidget {
                           Text(
                             stepLabels[i],
                             style: TextStyle(
-                              color: AppColors.cream.withValues(
+                              color: AppColors.onGreen.withValues(
                                 alpha: i <= current ? 1 : 0.55,
                               ),
                               fontSize: AppFont.small,
