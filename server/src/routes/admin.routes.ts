@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { requireBranch } from '../middleware/session.js';
 import { wrap } from '../lib/asyncRoute.js';
 import { createOrder, getOrder, listOrders, updateOrderStatus } from '../controllers/orders.controller.js';
-import { createMenuItem, deleteMenuItem, listMenu, setSizeEnabled, updateMenuItem } from '../controllers/menu.controller.js';
+import { createMenuItem, deleteMenuImage, deleteMenuItem, listMenu, setMenuImage, setSizeEnabled, updateMenuItem } from '../controllers/menu.controller.js';
+import { uploadImage } from '../lib/upload.js';
 import { adjustPoints, getCustomer, listCustomers, updateCustomer } from '../controllers/customers.controller.js';
 import { analyticsSummary } from '../controllers/analytics.controller.js';
 import { getStore, updateStore } from '../controllers/store.controller.js';
@@ -28,6 +29,9 @@ adminRouter.get('/menu', wrap(listMenu));
 adminRouter.post('/menu', wrap(createMenuItem));
 adminRouter.patch('/menu/:id', wrap(updateMenuItem));
 adminRouter.delete('/menu/:id', wrap(deleteMenuItem));
+// The item's photo, as in the owner panel (field `image`).
+adminRouter.post('/menu/:id/image', uploadImage, wrap(setMenuImage));
+adminRouter.delete('/menu/:id/image', wrap(deleteMenuImage));
 // Switch one size (S/M/L) on or off, like the item's own availability.
 adminRouter.patch('/menu/:id/sizes/:sizeId', wrap(setSizeEnabled));
 

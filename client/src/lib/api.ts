@@ -2,7 +2,7 @@ import type { Order, OrderStatus } from '../types/order';
 import type { MenuItem, SizeId } from '../types/menuItem';
 import type { Customer } from '../types/customer';
 import type { Branch } from '../types/branch';
-import { getActiveBranch, request, type PageParams } from './http';
+import { getActiveBranch, request, requestForm, type PageParams } from './http';
 import { qs, type Page } from './paged';
 
 export type { PageParams };
@@ -60,6 +60,13 @@ export const api = {
   createMenuItem: (patch: Partial<MenuItem>) => request<MenuItem>('/admin/menu', { method: 'POST', body: JSON.stringify(patch) }),
   updateMenuItem: (id: string, patch: Partial<MenuItem>) => request<MenuItem>(`/admin/menu/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteMenuItem: (id: string) => request<{ ok: true }>(`/admin/menu/${id}`, { method: 'DELETE' }),
+  /** The item's photo (JPG/PNG/WebP under 2MB), replacing any it had. */
+  uploadMenuImage: (id: string, file: File) => {
+    const body = new FormData();
+    body.append('image', file);
+    return requestForm<MenuItem>(`/admin/menu/${id}/image`, body);
+  },
+  removeMenuImage: (id: string) => request<MenuItem>(`/admin/menu/${id}/image`, { method: 'DELETE' }),
   /** Switches one size (S/M/L) of an item on or off. */
   setSizeEnabled: (id: string, sizeId: SizeId, enabled: boolean) =>
     request<MenuItem>(`/admin/menu/${id}/sizes/${sizeId}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
