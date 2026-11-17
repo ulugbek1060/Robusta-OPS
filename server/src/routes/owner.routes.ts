@@ -33,6 +33,19 @@ import {
   setSizeEnabled,
   updateMenuItem,
 } from '../controllers/menu.controller.js';
+import {
+  addProductImage,
+  archiveProduct,
+  createProduct,
+  deleteProductImage,
+  getProduct,
+  listProducts,
+  listStockMoves,
+  productStock,
+  stockMatrix,
+  updateBranchStock,
+  updateProduct,
+} from '../controllers/products.controller.js';
 
 /** Everything here is owner-only — the guard is applied to the whole router. */
 export const ownerRouter = Router();
@@ -77,3 +90,17 @@ ownerRouter.patch('/menu/:id/sizes/:sizeId', wrap(setSizeEnabled));
 // `uploadImage` answers its own 400s for a rejected or oversized file.
 ownerRouter.post('/menu/:id/image', uploadImage, wrap(setMenuImage));
 ownerRouter.delete('/menu/:id/image', wrap(deleteMenuImage));
+
+// The shop (docs/products.md): packaged goods, where they are sold, and stock.
+// Counting stock at one branch goes through /api/admin with ?branchId, as staff do.
+ownerRouter.get('/products', wrap(listProducts));
+ownerRouter.post('/products', wrap(createProduct));
+ownerRouter.get('/products/:id', wrap(getProduct));
+ownerRouter.patch('/products/:id', wrap(updateProduct));
+ownerRouter.delete('/products/:id', wrap(archiveProduct));
+ownerRouter.post('/products/:id/images', uploadImage, wrap(addProductImage));
+ownerRouter.delete('/products/:id/images', wrap(deleteProductImage));
+ownerRouter.get('/products/:id/stock', wrap(productStock));
+ownerRouter.get('/stock', wrap(stockMatrix));
+ownerRouter.get('/stock/moves', wrap(listStockMoves));
+ownerRouter.patch('/branches/:id/stock/:productId/:variantId', wrap(updateBranchStock));

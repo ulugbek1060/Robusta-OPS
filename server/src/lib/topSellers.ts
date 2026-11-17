@@ -48,6 +48,8 @@ export async function topSellers(opts: { branchId?: string | null; limit: number
   const sales = await Order.aggregate<{ _id: string; units: number }>([
     { $match: { status: { $in: SOLD }, placedAt: { $gte: daysBeforeNow(days) }, ...(branchId ? { branchId } : {}) } },
     { $unwind: '$lines' },
+    // Drinks only: shelf products have their own shop (docs/products.md).
+    { $match: { 'lines.kind': { $ne: 'product' } } },
     { $group: { _id: '$lines.menuItemId', units: { $sum: '$lines.qty' } } },
     { $sort: { units: -1, _id: 1 } },
   ]);

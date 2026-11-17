@@ -7,6 +7,7 @@ import { ApiError, errorMessage } from '../../lib/http';
 import { startPendingAlarm, stopPendingAlarm } from '../../lib/chime';
 import { lineName, type Order } from '../../types/order';
 import { useT } from '../../i18n/I18nContext';
+import type { MsgKey } from '../../i18n/en';
 import PickupTag from '../../components/PickupTag';
 
 /** Cards on one page of the alert grid. */
@@ -72,7 +73,7 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
         {order.lines.map((l, i) => (
           <li key={i}>
             <span>
-              {l.qty} × {lineName(l)}
+              {l.qty} × {lineName(l, (id) => t(`grind.${id}` as MsgKey))}
             </span>
           </li>
         ))}
@@ -202,7 +203,9 @@ export default function PendingOrdersAlert() {
       return 'ok';
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ORDER_EXPIRED') return 'expired';
-      setError(id, errorMessage(err, t('common.somethingWrong')));
+      // Shelf goods the branch does not have: say what is short, and what to do.
+      const hint = err instanceof ApiError && err.code === 'OUT_OF_STOCK' ? ` ${t('pending.outOfStockHint')}` : '';
+      setError(id, errorMessage(err, t('common.somethingWrong')) + hint);
       return 'failed';
     } finally {
       mark(setBusy, id, false);

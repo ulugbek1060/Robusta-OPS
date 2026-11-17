@@ -131,6 +131,34 @@ export default function AdminAnalytics() {
           })}
         </div>
       </div>
+
+      {/* Shelf goods, apart from drinks (docs/products.md). */}
+      {data.shop && data.shop.units > 0 && (
+        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)', marginTop: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
+            <h3 style={{ fontSize: 17, margin: 0 }}>{t('analytics.shop')}</h3>
+            <span className="text-muted" style={{ fontSize: 12 }}>
+              {sum(data.shop.revenue)} · {t('analytics.shopHint', { n: data.shop.units })}
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {data.shop.topProducts.map((item) => (
+              <div key={item.name}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 5 }}>
+                  <span>{item.name}</span>
+                  <span className="text-muted">{sum(item.revenue)}</span>
+                </div>
+                <div style={{ height: 5, borderRadius: 3, background: 'var(--color-neutral-900)' }}>
+                  <div style={{ height: 5, borderRadius: 3, background: 'var(--color-accent)', width: `${Math.round((item.revenue / (data.shop?.topProducts[0]?.revenue || 1)) * 100)}%` }} />
+                </div>
+                <div className="text-muted" style={{ fontSize: 11, marginTop: 4 }}>
+                  {t('analytics.sold', { n: item.units })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -15,12 +15,30 @@ import { oneOf } from '../lib/parse.js';
 import { chooseSize, priceIn, sizeView } from '../lib/sizes.js';
 import { itemsAt } from '../lib/branchMenu.js';
 import { DAY_MS, daysBeforeNow } from '../lib/time.js';
+import { Product } from '../models/Product.js';
+import { chooseGrind, consume, giveBack, grindLine, loadStock, needsOf, onSale, priceAt, release, reserve, stockKey, type Need, type Shortage } from '../lib/stock.js';
+import { actorOf } from './stock.controller.js';
 
 interface CreateOrderLine {
-  menuItemId: string;
+  /** 'product' for a shelf product (docs/products.md); absent = a menu item. */
+  kind?: string;
+  menuItemId?: string;
   qty: number;
   /** 's' | 'm' | 'l'; left out, the item's default size. */
   sizeId?: string;
+  productId?: string;
+  variantId?: string;
+  grind?: string;
+}
+
+/** The 409 for goods the shelf does not have, naming what is short. */
+function outOfStock(res: Response, result: Shortage) {
+  const short = result.ok ? null : result.short;
+  res.status(409).json({
+    error: short ? `Not enough ${short.productName ?? 'stock'}${short.variantLabel ? ` (${short.variantLabel})` : ''}: ${short.free} left.` : 'Not enough stock.',
+    code: 'OUT_OF_STOCK',
+    short,
+  });
 }
 
 /** A `YYYY-MM-DD` query value as a date, or null when absent or unreadable. */
@@ -95,15 +113,18 @@ export async function createOrder(req: Request, res: Response) {
     return;
   }
 
+  const menuLines = body.lines.filter((l) => l?.kind !== 'product');
+  const productLines = body.lines.filter((l) => l?.kind === 'product');
+
   // The chain catalogue as this branch sells it: its own prices, and only
   // what it stocks (lib/branchMenu.ts).
-  const ids = body.lines.map((l) => l.menuItemId);
+  const ids = menuLines.map((l) => l.menuItemId).filter((id): id is string => typeof id === 'string');
   const items = await itemsAt(branchId, await MenuItem.find({ id: { $in: ids } }).lean());
   const byId = new Map(items.map((i) => [i.id, i]));
 
-  const lines = [];
-  for (const line of body.lines) {
-    const item = byId.get(line.menuItemId);
+  const lines: Record<string, unknown>[] = [];
+  for (const line of menuLines) {
+    const item = byId.get(line.menuItemId ?? '');
     const qty = Math.max(1, Math.floor(Number(line.qty) || 1));
     if (!item) continue;
     if (!item.listed) {
@@ -118,18 +139,63 @@ export async function createOrder(req: Request, res: Response) {
     const size = choice.size;
     lines.push({ menuItemId: item.id, name: item.name, qty, price: priceIn(item, size), ...(size ? { size: sizeView(size) } : {}) });
   }
+
+  // Shelf products, sold off this branch's shelf at its price.
+  const needs: Need[] = [];
+  if (productLines.length) {
+    const pids = [...new Set(productLines.map((l) => String(l.productId ?? '')))];
+    const products = new Map((await Product.find({ id: { $in: pids } }, { _id: 0 }).lean()).map((p) => [p.id, p]));
+    const stock = await loadStock(branchId, pids);
+    for (const line of productLines) {
+      const product = products.get(String(line.productId ?? ''));
+      const variant = product?.variants.find((v) => v.id === line.variantId);
+      if (!product || !variant) continue;
+      const row = stock.get(stockKey(product.id, variant.id));
+      if (!onSale(product, variant, row)) {
+        res.status(400).json({ error: `${product.name} is not sold at this branch.`, code: 'NOT_AT_BRANCH' });
+        return;
+      }
+      const grind = chooseGrind(product, line.grind);
+      if (!grind.ok) {
+        res.status(400).json({ error: 'That grind is not offered for this product.', code: 'GRIND_NOT_ALLOWED' });
+        return;
+      }
+      const qty = Math.min(99, Math.max(1, Math.floor(Number(line.qty) || 1)));
+      lines.push({
+        kind: 'product',
+        menuItemId: product.id,
+        productId: product.id,
+        name: product.name,
+        qty,
+        price: priceAt(variant, row),
+        variant: { id: variant.id, label: variant.label, ...(variant.weightG ? { weightG: variant.weightG } : {}) },
+        ...(grind.grind ? { grind: grindLine(grind.grind) } : {}),
+      });
+      needs.push({ productId: product.id, variantId: variant.id, qty, productName: product.name, variantLabel: variant.label });
+    }
+  }
+
   if (lines.length === 0) {
     res.status(400).json({ error: 'None of the selected items could be found.' });
     return;
   }
 
-  const total = roundSum(lines.reduce((a, l) => a + l.price * l.qty, 0));
+  const total = roundSum(lines.reduce((a, l) => a + (l.price as number) * (l.qty as number), 0));
 
   const customer = customerPhone ? await findOrCreateCustomer(branchId, customerName, customerPhone) : null;
 
   // Ticket numbers run across the whole chain, so #1043 is one ticket
   // company-wide rather than one per filial.
   const id = await nextTicketId();
+
+  // A counter sale takes the goods off the shelf there and then.
+  if (needs.length) {
+    const taken = await consume(branchId, needs, { fromHold: false, orderId: id, actor: actorOf(req) });
+    if (!taken.ok) {
+      outOfStock(res, taken);
+      return;
+    }
+  }
 
   const order = await Order.create({
     id,
@@ -142,6 +208,10 @@ export async function createOrder(req: Request, res: Response) {
     status: 'new',
     lines,
     total,
+    ...(needs.length ? { stock: 'consumed' } : {}),
+  }).catch(async (err) => {
+    if (needs.length) await giveBack(branchId, needs, { orderId: id, actor: actorOf(req) });
+    throw err;
   });
 
   publishOrder(order.toObject());
@@ -211,11 +281,33 @@ export async function updateOrderStatus(req: Request, res: Response) {
   }
   if (next === 'cancelled') update.cancelReason = existing.status === 'pending' ? 'declined' : 'staff';
 
+  // Shelf goods (lib/stock.ts): accepting an app ticket holds them, handing it
+  // over takes them off the shelf, cancelling lets go or puts them back.
+  const needs = needsOf(existing.lines);
+  const accepting = existing.status === 'pending' && next === 'new' && needs.length > 0;
+  if (accepting) {
+    const held = await reserve(branchId, needs);
+    if (!held.ok) {
+      outOfStock(res, held);
+      return;
+    }
+    update.stock = 'reserved';
+  }
+  if (next === 'completed' && existing.stock === 'reserved') update.stock = 'consumed';
+  if (next === 'cancelled' && existing.stock) update.$unset = { ...((update.$unset as object) ?? {}), stock: 1 };
+
   // Only applies if nobody else moved the ticket since it was read: another
   // screen of this branch, or the expiry sweep racing an Accept.
   const unchanged: Record<string, unknown> = { id: req.params.id, branchId, status: existing.status };
   if (existing.status === 'pending') unchanged.acceptBy = { $gt: now };
   const order = await Order.findOneAndUpdate(unchanged, update, { new: true, projection: { _id: 0 } }).lean();
+  if (!order && accepting) await release(branchId, needs);
+  if (order && needs.length) {
+    // Only the request that moved the ticket gets here, so each runs once.
+    if (next === 'completed' && existing.stock === 'reserved') await consume(branchId, needs, { fromHold: true, orderId: order.id, actor: actorOf(req) });
+    if (next === 'cancelled' && existing.stock === 'reserved') await release(branchId, needs);
+    if (next === 'cancelled' && existing.stock === 'consumed') await giveBack(branchId, needs, { orderId: order.id, actor: actorOf(req) });
+  }
   if (!order) {
     const current = await Order.findOne({ id: req.params.id, branchId }, { _id: 0 }).lean();
     if (current && (isExpired(current) || current.cancelReason === 'timeout')) {

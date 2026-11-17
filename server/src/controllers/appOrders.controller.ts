@@ -10,7 +10,7 @@ import { andFilters, paginate, readPageQuery } from '../lib/pagination.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { isValidPhone, normalizePhone } from '../lib/phone.js';
 import { createWindowLimiter } from '../lib/rateLimit.js';
-import { cartView } from './appCart.controller.js';
+import { cartView, storedFrom } from './appCart.controller.js';
 import { publishOrder } from '../lib/orderEvents.js';
 import { nextTicketId } from '../lib/ticketIds.js';
 import { withExpiry } from '../lib/orderAcceptance.js';
@@ -43,7 +43,15 @@ function orderView(order: OrderDoc, branchName: string | null) {
     branchName,
     status: o.status,
     lines: o.lines.map((l) => ({
+      kind: l.kind === 'product' ? 'product' : 'menu',
       menuItemId: l.menuItemId,
+      ...(l.kind === 'product'
+        ? {
+            productId: l.productId ?? l.menuItemId,
+            variant: l.variant ? { id: l.variant.id, label: l.variant.label, ...(l.variant.weightG ? { weightG: l.variant.weightG } : {}) } : null,
+            grind: l.grind ? { id: l.grind.id, label: l.grind.label } : null,
+          }
+        : {}),
       name: l.name,
       qty: l.qty,
       sizeId: l.size?.id ?? null,
@@ -179,9 +187,15 @@ export async function placeOrder(req: Request, res: Response) {
   if (view.adjusted.length > 0) {
     await Cart.updateOne(
       { customerId: shopper.id, updatedAt: cart.updatedAt },
-      { $set: { lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, qty: l.qty, ...(l.sizeId ? { sizeId: l.sizeId } : {}) })), updatedAt: new Date() } }
+      { $set: { lines: view.lines.map(storedFrom), updatedAt: new Date() } }
     );
-    res.status(409).json({ error: 'A size you chose is no longer available.', code: 'CART_CHANGED', cart: { ...view, adjusted: [] } });
+    const onlySizes = view.adjusted.every((a) => a.reason === 'size_removed');
+    res.status(409).json({
+      error: onlySizes ? 'A size you chose is no longer available.' : 'The branch has fewer of some products than you chose.',
+      code: 'CART_CHANGED',
+      cart: { ...view, adjusted: [] },
+      adjusted: view.adjusted,
+    });
     return;
   }
 
@@ -225,7 +239,11 @@ export async function placeOrder(req: Request, res: Response) {
       customerName: branchCustomer?.name || ticketName,
       customerPhone: ticketDigits ? `+${ticketDigits}` : '',
       note,
-      lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price, ...(l.size ? { size: l.size } : {}) })),
+      lines: view.lines.map((l) =>
+        l.kind === 'product'
+          ? { kind: 'product', menuItemId: l.menuItemId, productId: l.productId, name: l.name, qty: l.qty, price: l.price, variant: l.variant, ...(l.grind ? { grind: l.grind } : {}) }
+          : { menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price, ...(l.size ? { size: l.size } : {}) }
+      ),
       total: view.total,
       pickupMode: pickup.mode,
       pickupAt: pickup.at,

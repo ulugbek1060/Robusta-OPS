@@ -8,10 +8,17 @@ import { DAY_MS } from '../lib/time.js';
  */
 const cartLineSchema = new Schema(
   {
-    menuItemId: { type: String, required: true },
+    // 'product' for a shelf product (docs/products.md); absent = a menu item.
+    kind: { type: String, enum: ['menu', 'product'] },
+    // Menu lines only.
+    menuItemId: { type: String },
     qty: { type: Number, required: true, min: 1 },
     // 's' | 'm' | 'l' for an item sold in sizes; absent for a one-price item.
     sizeId: { type: String },
+    // Product lines only.
+    productId: { type: String },
+    variantId: { type: String },
+    grind: { type: String },
   },
   { _id: false }
 );

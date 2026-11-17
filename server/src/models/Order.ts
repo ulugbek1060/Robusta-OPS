@@ -21,9 +21,33 @@ const orderLineSizeSchema = new Schema(
   { _id: false }
 );
 
+/** A shelf product's variant and grind, as they read when the ticket was placed. */
+const orderLineVariantSchema = new Schema(
+  {
+    id: { type: String, required: true },
+    label: { type: String, required: true },
+    weightG: { type: Number },
+  },
+  { _id: false }
+);
+
+const orderLineGrindSchema = new Schema(
+  {
+    id: { type: String, required: true },
+    label: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const orderLineSchema = new Schema(
   {
+    // 'product' for a shelf product (docs/products.md); absent on drinks and
+    // on every ticket from before the shop existed.
+    kind: { type: String, enum: ['menu', 'product'] },
+    // The menu item's id — or, on a product line, the product's id again, so
+    // older clients and reports that only know `menuItemId` keep working.
     menuItemId: { type: String, required: true },
+    productId: { type: String },
     name: { type: String, required: true },
     qty: { type: Number, required: true, min: 1 },
     // Price snapshot at the moment the ticket was placed — a later menu price
@@ -31,6 +55,8 @@ const orderLineSchema = new Schema(
     price: { type: Number, required: true },
     // Absent on one-price items and on tickets from before sizes existed.
     size: { type: orderLineSizeSchema, required: false },
+    variant: { type: orderLineVariantSchema, required: false },
+    grind: { type: orderLineGrindSchema, required: false },
   },
   { _id: false }
 );
@@ -67,6 +93,10 @@ const orderSchema = new Schema(
     pickupAt: { type: Date },
     // Set with status 'cancelled', so the customer can be told why.
     cancelReason: { type: String, enum: CANCEL_REASONS },
+    // What the ticket's product lines did to the branch's shelf (lib/stock.ts):
+    // 'reserved' once an app ticket is accepted, 'consumed' once the goods left
+    // the shelf. Absent when it has no product lines or the hold was released.
+    stock: { type: String, enum: ['reserved', 'consumed'] },
   },
   { versionKey: false }
 );

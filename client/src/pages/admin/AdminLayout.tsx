@@ -10,6 +10,7 @@ import {
   ArrowsClockwise,
   ArrowLeft,
   SignOut,
+  Package,
 } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { isActiveBranch } from '../../types/branch';
@@ -17,6 +18,7 @@ import AdminLiveOrders from './AdminLiveOrders';
 import AdminOrderHistory from './AdminOrderHistory';
 import AdminCustomers from './AdminCustomers';
 import AdminMenu from './AdminMenu';
+import AdminShelf from './AdminShelf';
 import AdminAnalytics from './AdminAnalytics';
 import AdminLoyalty from './AdminLoyalty';
 import AdminSettings from './AdminSettings';
@@ -27,13 +29,14 @@ import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { useT } from '../../i18n/I18nContext';
 import type { MsgKey } from '../../i18n/en';
 
-type Tab = 'live' | 'history' | 'customers' | 'menu' | 'analytics' | 'loyalty' | 'settings';
+type Tab = 'live' | 'history' | 'customers' | 'menu' | 'shelf' | 'analytics' | 'loyalty' | 'settings';
 
 const TABS: { key: Tab; Icon: ComponentType<{ style?: React.CSSProperties }> }[] = [
   { key: 'live', Icon: ListChecks },
   { key: 'history', Icon: ClockCounterClockwise },
   { key: 'customers', Icon: Users },
   { key: 'menu', Icon: ForkKnife },
+  { key: 'shelf', Icon: Package },
   { key: 'analytics', Icon: ChartLine },
   { key: 'loyalty', Icon: Gift },
   { key: 'settings', Icon: SlidersHorizontal },
@@ -45,6 +48,7 @@ const PAGE_META: Record<Tab, { kicker: MsgKey; title: MsgKey; subtitle: MsgKey }
   history: { kicker: 'page.history.kicker', title: 'nav.history', subtitle: 'page.history.subtitle' },
   customers: { kicker: 'page.customers.kicker', title: 'nav.customers', subtitle: 'page.customers.subtitle' },
   menu: { kicker: 'page.menu.kicker', title: 'nav.menu', subtitle: 'page.menu.subtitle' },
+  shelf: { kicker: 'page.shelf.kicker', title: 'nav.shelf', subtitle: 'page.shelf.subtitle' },
   analytics: { kicker: 'page.analytics.kicker', title: 'nav.analytics', subtitle: 'page.analytics.subtitle' },
   loyalty: { kicker: 'page.loyalty.kicker', title: 'nav.loyalty', subtitle: 'page.loyalty.subtitle' },
   settings: { kicker: 'page.settings.kicker', title: 'nav.settings', subtitle: 'page.settings.subtitle' },
@@ -126,7 +130,7 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
           </div>
           <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center', flexWrap: 'wrap' }}>
             {/* The menu page has its own search, filters and status tabs. */}
-            {tab !== 'menu' && (
+            {tab !== 'menu' && tab !== 'shelf' && (
               <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.search')} style={{ width: 'auto', minWidth: 160, flex: '1 1 160px' }} />
             )}
             <button className="btn btn-secondary btn-icon" onClick={() => refreshOrders()} title={t('common.refresh')}>
@@ -151,6 +155,7 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
         {tab === 'history' && <AdminOrderHistory />}
         {tab === 'customers' && <AdminCustomers />}
         {tab === 'menu' && <AdminMenu />}
+        {tab === 'shelf' && <AdminShelf />}
         {tab === 'analytics' && <AdminAnalytics />}
         {tab === 'loyalty' && <AdminLoyalty />}
         {tab === 'settings' && <AdminSettings />}

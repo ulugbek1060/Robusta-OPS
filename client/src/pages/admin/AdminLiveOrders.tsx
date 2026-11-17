@@ -7,6 +7,7 @@ import { sum } from '../../lib/format';
 import { enableSound, getSoundState, muteSound, subscribeSound } from '../../lib/chime';
 import type { Order } from '../../types/order';
 import { useT } from '../../i18n/I18nContext';
+import type { MsgKey } from '../../i18n/en';
 import PickupTag, { dueAt } from '../../components/PickupTag';
 
 function TicketCard({ order, action }: { order: Order; action: { label: string; onClick: () => void } }) {
@@ -40,7 +41,7 @@ function TicketCard({ order, action }: { order: Order; action: { label: string; 
         </div>
       )}
       <div className="text-muted" style={{ fontSize: 12, marginBottom: 8 }}>
-        {orderItemsSummary(order)}
+        {orderItemsSummary(order, (id) => t(`grind.${id}` as MsgKey))}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
         <span className="text-muted" style={{ fontSize: 12 }}>

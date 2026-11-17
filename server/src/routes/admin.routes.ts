@@ -8,6 +8,8 @@ import { adjustPoints, getCustomer, listCustomers, updateCustomer } from '../con
 import { analyticsSummary } from '../controllers/analytics.controller.js';
 import { getStore, updateStore } from '../controllers/store.controller.js';
 import { streamBranchOrders } from '../lib/orderEvents.js';
+import { findByBarcode, listShelf, moveShelf } from '../controllers/stock.controller.js';
+import { listStockMoves } from '../controllers/products.controller.js';
 
 /**
  * The inside of one branch. `requireBranch` pins every route below to a single
@@ -44,3 +46,11 @@ adminRouter.get('/analytics/summary', wrap(analyticsSummary));
 
 adminRouter.get('/store', wrap(getStore));
 adminRouter.put('/store', wrap(updateStore));
+
+// The shelf (docs/products.md): what this branch has of the shop's products.
+adminRouter.get('/products', wrap(listShelf));
+adminRouter.get('/products/by-barcode/:code', wrap(findByBarcode));
+adminRouter.post('/stock/receive', wrap(moveShelf('receive')));
+adminRouter.post('/stock/writeoff', wrap(moveShelf('writeoff')));
+adminRouter.post('/stock/adjust', wrap(moveShelf('adjust')));
+adminRouter.get('/stock/moves', wrap(listStockMoves));

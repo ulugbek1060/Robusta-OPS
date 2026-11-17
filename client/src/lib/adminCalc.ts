@@ -6,8 +6,9 @@ export function daysAgo(dateIso: string): number {
   return Math.round(ms / 86_400_000);
 }
 
-export function orderItemsSummary(o: Order): string {
-  return o.lines.map((l) => (l.qty > 1 ? `${lineName(l)} × ${l.qty}` : lineName(l))).join(', ');
+/** [grindLabel] shows a shelf product's grind in the interface language. */
+export function orderItemsSummary(o: Order, grindLabel?: (id: string) => string): string {
+  return o.lines.map((l) => (l.qty > 1 ? `${lineName(l, grindLabel)} × ${l.qty}` : lineName(l, grindLabel))).join(', ');
 }
 
 export function isToday(iso: string): boolean {

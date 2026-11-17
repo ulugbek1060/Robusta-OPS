@@ -4,6 +4,7 @@ import type { Customer } from '../types/customer';
 import type { Branch } from '../types/branch';
 import { getActiveBranch, request, requestForm, type PageParams } from './http';
 import { qs, type Page } from './paged';
+import type { ShelfProduct, StockMove, StockRow } from '../types/product';
 
 export type { PageParams };
 
@@ -15,6 +16,8 @@ export interface AnalyticsSummary {
   unitsSold: number;
   perChannel: Record<Order['channel'], { orders: number; revenue: number }>;
   topItems: { name: string; units: number; revenue: number }[];
+  /** Shelf products, apart from drinks (docs/products.md). */
+  shop?: { revenue: number; units: number; topProducts: { name: string; units: number; revenue: number }[] };
   buckets: { date: string; revenue: number }[];
 }
 
@@ -24,8 +27,10 @@ export interface NewOrderPayload {
   customerName: string;
   customerPhone: string;
   note?: string;
-  lines: { menuItemId: string; qty: number; sizeId?: string }[];
+  lines: ({ menuItemId: string; qty: number; sizeId?: string } | { kind: 'product'; productId: string; variantId: string; qty: number; grind?: string })[];
 }
+
+export type ShelfMove = 'receive' | 'writeoff' | 'adjust';
 
 export type CustomerPatch = Partial<Pick<Customer, 'name' | 'phone' | 'email'>>;
 
@@ -82,4 +87,18 @@ export const api = {
 
   getStore: () => request<Branch>('/admin/store'),
   updateStore: (patch: Partial<Branch>) => request<Branch>('/admin/store', { method: 'PUT', body: JSON.stringify(patch) }),
+
+  /* — the shelf (docs/products.md) — */
+  shelf: (params: { q?: string; category?: string; low?: boolean } = {}) =>
+    request<{ docs: ShelfProduct[]; lowStock: number }>(`/admin/products${qs({ ...params })}`),
+  byBarcode: (code: string) => request<{ product: ShelfProduct; variantId: string }>(`/admin/products/by-barcode/${encodeURIComponent(code)}`),
+  /** Goods arrived (`receive`), thrown away (`writeoff`, needs a note) or counted (`adjust` to an exact number). */
+  moveStock: (kind: ShelfMove, body: { productId: string; variantId: string; qty: number; note?: string }) =>
+    request<StockRow>(`/admin/stock/${kind}`, { method: 'POST', body: JSON.stringify(body) }),
+  stockMoves: (params: PageParams & { productId?: string; reason?: string; from?: string; to?: string } = {}) =>
+    request<Page<StockMove>>(`/admin/stock/moves${qs({ ...params })}`),
+  stockMovesCsvUrl: (params: { productId?: string; reason?: string } = {}) => {
+    const branch = getActiveBranch();
+    return `/api/admin/stock/moves${qs({ ...params, format: 'csv', branchId: branch ?? undefined })}`;
+  },
 };

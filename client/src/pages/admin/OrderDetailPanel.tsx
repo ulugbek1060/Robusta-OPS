@@ -24,6 +24,7 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
   const { setOrderStatus } = useAdmin();
   const { flash } = useUi();
   const { t } = useT();
+  const grindLabel = (id: string) => t(`grind.${id}` as MsgKey);
   const [busy, setBusy] = useState(false);
 
   const act = async (status: OrderStatus) => {
@@ -97,7 +98,18 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
         {order.lines.map((l, i) => (
           <div key={`${l.menuItemId}-${l.size?.id ?? ''}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
             <span>
-              {l.qty > 1 ? `${lineName(l)} × ${l.qty}` : lineName(l)}
+              {l.qty > 1 ? `${lineName(l, grindLabel)} × ${l.qty}` : lineName(l, grindLabel)}
+              {l.kind === 'product' && (
+                <span style={{ display: 'block', marginTop: 2 }}>
+                  <span className="tag tag-outline">{t('order.fromShelf')}</span>
+                  {/* Loud on purpose: a missed grind means a wrong bag handed over. */}
+                  {l.grind && l.grind.id !== 'whole' && (
+                    <span className="tag tag-accent" style={{ marginLeft: 4, textTransform: 'uppercase', fontWeight: 600 }}>
+                      {t('order.grindIt', { grind: grindLabel(l.grind.id) })}
+                    </span>
+                  )}
+                </span>
+              )}
             </span>
             <span className="text-muted">{sum(l.price * l.qty)}</span>
           </div>

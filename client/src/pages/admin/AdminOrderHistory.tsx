@@ -11,6 +11,7 @@ import OrderDetailPanel from './OrderDetailPanel';
 import Pagination from './Pagination';
 import { usePagedList } from './usePagedList';
 import { useT } from '../../i18n/I18nContext';
+import type { MsgKey } from '../../i18n/en';
 
 const STATUSES: OrderStatus[] = ['pending', 'new', 'ready', 'completed', 'cancelled'];
 
@@ -141,7 +142,7 @@ export default function AdminOrderHistory() {
                     <td>
                       <span className="tag tag-neutral">{t(`channel.${o.channel}`)}</span>
                     </td>
-                    <td style={{ fontSize: 13, maxWidth: 220 }}>{orderItemsSummary(o)}</td>
+                    <td style={{ fontSize: 13, maxWidth: 220 }}>{orderItemsSummary(o, (id) => t(`grind.${id}` as MsgKey))}</td>
                     <td style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{sum(o.total)}</td>
                     <td>
                       <span className={`tag ${STATUS_TAG_CLASS[o.status]}`}>

@@ -984,3 +984,33 @@ textarea.input {
   color: var(--color-accent-400);
   box-shadow: var(--shadow-sm);
 }
+
+/* — the shop (docs/products.md) — */
+.sh-variant-row {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 1.1fr 1fr 1.4fr auto auto;
+  gap: 6px;
+  align-items: center;
+}
+.sh-shelf-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(150px, 1.2fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-divider);
+}
+@media (max-width: 660px) {
+  .sh-variant-row {
+    grid-template-columns: 1fr 1fr 1fr;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--color-divider);
+  }
+  .sh-shelf-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .sh-shelf-row > :last-child {
+    justify-content: flex-start;
+  }
+}

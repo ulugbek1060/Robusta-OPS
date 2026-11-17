@@ -6,6 +6,7 @@ import { deleteMe, getMe, getSession, updateProfile } from '../controllers/appPr
 import { getBranch, getMenuItem, listBranches, listMenu, listTopSellers } from '../controllers/appCatalog.controller.js';
 import { clearCart, getCart, putCart, setCartBranch } from '../controllers/appCart.controller.js';
 import { getMyOrder, listMyOrders, placeOrder } from '../controllers/appOrders.controller.js';
+import { getShopProduct, listShopProducts, shopCategories, shopProductBranches } from '../controllers/appShop.controller.js';
 import { registerPushToken, unregisterPushToken } from '../controllers/appPush.controller.js';
 
 /**
@@ -37,6 +38,12 @@ appRouter.get('/menu', wrap(listMenu));
 // Before '/menu/:id', or 'top' would be read as an item id.
 appRouter.get('/menu/top', wrap(listTopSellers));
 appRouter.get('/menu/:id', wrap(getMenuItem));
+
+// The shop: packaged coffee from the shelf (docs/products.md). Open like the menu.
+appRouter.get('/shop/categories', wrap(shopCategories));
+appRouter.get('/shop/products', wrap(listShopProducts));
+appRouter.get('/shop/products/:id', wrap(getShopProduct));
+appRouter.get('/shop/products/:id/branches', wrap(shopProductBranches));
 
 appRouter.get('/cart', shopping, wrap(getCart));
 appRouter.put('/cart', shopping, wrap(putCart));

@@ -37,7 +37,11 @@ export async function afterRejected(order: Pick<OrderDoc, 'id' | 'branchId' | 's
       {
         $setOnInsert: {
           branchId: order.branchId,
-          lines: order.lines.map((l) => ({ menuItemId: l.menuItemId, qty: l.qty, ...(l.size?.id ? { sizeId: l.size.id } : {}) })),
+          lines: order.lines.map((l) =>
+            l.kind === 'product'
+              ? { kind: 'product', productId: l.productId ?? l.menuItemId, variantId: l.variant?.id, qty: l.qty, ...(l.grind?.id ? { grind: l.grind.id } : {}) }
+              : { menuItemId: l.menuItemId, qty: l.qty, ...(l.size?.id ? { sizeId: l.size.id } : {}) }
+          ),
           updatedAt: new Date(),
           ...(order.appCustomerId ? {} : { expiresAt: new Date(Date.now() + GUEST_CART_TTL_MS) }),
         },

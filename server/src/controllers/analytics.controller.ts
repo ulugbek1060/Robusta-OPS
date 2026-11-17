@@ -22,7 +22,9 @@ export async function analyticsSummary(req: Request, res: Response) {
 
   let revenue = 0;
   let unitsSold = 0;
-  const perItem: Record<string, { name: string; units: number; revenue: number }> = {};
+  const perItem: Record<string, { name: string; units: number; revenue: number; kind: 'menu' | 'product' }> = {};
+  // Shelf products apart from drinks (docs/products.md).
+  const shop = { revenue: 0, units: 0 };
   const perChannel: Record<string, { orders: number; revenue: number }> = { app: { orders: 0, revenue: 0 }, kiosk: { orders: 0, revenue: 0 }, counter: { orders: 0, revenue: 0 } };
 
   for (const o of completed) {
@@ -32,13 +34,24 @@ export async function analyticsSummary(req: Request, res: Response) {
     perChannel[o.channel].revenue += o.total;
     for (const l of o.lines) {
       unitsSold += l.qty;
-      const s = perItem[l.menuItemId] || (perItem[l.menuItemId] = { name: l.name, units: 0, revenue: 0 });
+      const kind = l.kind === 'product' ? 'product' : 'menu';
+      const key = `${kind}:${l.menuItemId}`;
+      const s = perItem[key] || (perItem[key] = { name: l.name, units: 0, revenue: 0, kind });
       s.units += l.qty;
       s.revenue += l.price * l.qty;
+      if (kind === 'product') {
+        shop.units += l.qty;
+        shop.revenue += l.price * l.qty;
+      }
     }
   }
 
   const topItems = Object.values(perItem)
+    .filter((i) => i.kind === 'menu')
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 8);
+  const topProducts = Object.values(perItem)
+    .filter((i) => i.kind === 'product')
     .sort((a, b) => b.revenue - a.revenue)
     .slice(0, 8);
 
@@ -62,6 +75,7 @@ export async function analyticsSummary(req: Request, res: Response) {
     unitsSold,
     perChannel,
     topItems,
+    shop: { ...shop, topProducts },
     buckets,
   });
 }

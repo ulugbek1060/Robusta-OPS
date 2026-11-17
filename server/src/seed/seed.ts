@@ -11,6 +11,7 @@ import { Customer } from '../models/Customer.js';
 import { Order } from '../models/Order.js';
 import { ORDER_ID_BASE, pointsForTotal } from '../config/orders.js';
 import { normalizePhone } from '../lib/phone.js';
+import { seedProducts } from './products.js';
 
 /** One filial for now; add entries here to seed more. */
 const branchesData = [
@@ -232,6 +233,9 @@ async function seed() {
   // One menu for the whole chain.
   await MenuItem.insertMany(menuData.map((m) => ({ ...m, available: true })));
   console.log(`[seed] created ${menuData.length} chain-wide menu items`);
+
+  // The shop's shelf goods, stocked at every branch.
+  await seedProducts(branchesData.map((b) => b.id));
 
   let customerCount = 0;
   let orderCount = 0;

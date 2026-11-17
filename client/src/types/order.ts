@@ -4,7 +4,13 @@ export type CancelReason = 'declined' | 'timeout' | 'staff';
 export type Channel = 'app' | 'kiosk' | 'counter';
 
 export interface OrderLine {
+  /** 'product' for a shelf product (docs/products.md). */
+  kind?: 'menu' | 'product';
+  /** On a product line, the product id again. */
   menuItemId: string;
+  productId?: string;
+  variant?: { id: string; label: string; weightG?: number };
+  grind?: { id: string; label: string };
   name: string;
   qty: number;
   price: number;
@@ -12,8 +18,15 @@ export interface OrderLine {
   size?: { id: string; label: string; volumeMl?: number };
 }
 
-/** "Latte (M)", or just the name when the line has no size. */
-export function lineName(l: Pick<OrderLine, 'name' | 'size'>): string {
+/**
+ * "Latte (M)", "Brazil Santos (250 g · For espresso)", or just the name. Pass
+ * [grindLabel] to show the grind in the interface language.
+ */
+export function lineName(l: Pick<OrderLine, 'name' | 'size' | 'variant' | 'grind'>, grindLabel?: (id: string) => string): string {
+  if (l.variant) {
+    const grind = l.grind && l.grind.id !== 'whole' ? (grindLabel ? grindLabel(l.grind.id) : l.grind.label) : '';
+    return `${l.name} (${[l.variant.label, grind].filter(Boolean).join(' · ')})`;
+  }
   return l.size ? `${l.name} (${l.size.label})` : l.name;
 }
 
@@ -38,4 +51,6 @@ export interface Order {
   pickupMode?: 'asap' | 'scheduled';
   /** When it should be ready (docs/pickup-time.md). */
   pickupAt?: string;
+  /** Shelf goods: 'reserved' once accepted, 'consumed' once handed over. */
+  stock?: 'reserved' | 'consumed';
 }

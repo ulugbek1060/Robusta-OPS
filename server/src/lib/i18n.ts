@@ -201,6 +201,39 @@ const MESSAGES: Record<string, Translations> = {
   'A size you chose is no longer available.': { ru: 'Выбранный размер больше недоступен.', uz: "Siz tanlagan o'lcham endi mavjud emas." },
   'Your cart just changed. Review it and try again.': { ru: 'Корзина только что изменилась. Проверьте её и попробуйте снова.', uz: "Savatingiz hozirgina o'zgardi. Tekshirib, qayta urinib ko'ring." },
 
+  // shop: products and stock (docs/products.md)
+  'Product not found': { ru: 'Товар не найден', uz: 'Mahsulot topilmadi' },
+  'Product name is required.': { ru: 'Укажите название товара.', uz: "Mahsulot nomini ko'rsating." },
+  'Add at least one variant with a label and a price.': { ru: 'Добавьте хотя бы один вариант с названием и ценой.', uz: "Nomi va narxi bor kamida bitta variant qo'shing." },
+  'Every variant needs a label and a price greater than zero.': { ru: 'У каждого варианта должны быть название и цена больше нуля.', uz: "Har bir variantda nom va noldan katta narx bo'lishi kerak." },
+  'Weight must be between 1 and 100000 g.': { ru: 'Вес должен быть от 1 до 100000 г.', uz: "Og'irlik 1 dan 100000 g gacha bo'lishi kerak." },
+  'Each barcode can be used only once.': { ru: 'Каждый штрихкод можно указать только один раз.', uz: 'Har bir shtrix-kod faqat bir marta ishlatiladi.' },
+  'Another product already uses that barcode.': { ru: 'Этот штрихкод уже есть у другого товара.', uz: 'Bu shtrix-kod boshqa mahsulotga biriktirilgan.' },
+  'Arabica share and SCA score must be between 0 and 100.': { ru: 'Доля арабики и балл SCA — от 0 до 100.', uz: "Arabika ulushi va SCA balli 0 dan 100 gacha bo'lishi kerak." },
+  'Taste notes must be a list.': { ru: 'Вкусовые ноты должны быть списком.', uz: "Ta'm notalari ro'yxat bo'lishi kerak." },
+  'Grind options must be a list.': { ru: 'Варианты помола должны быть списком.', uz: "Maydalash turlari ro'yxat bo'lishi kerak." },
+  'A branch still has that variant in stock. Switch it off instead of removing it.': {
+    ru: 'Этот вариант ещё есть на складе филиала. Выключите его вместо удаления.',
+    uz: "Bu variant hali filial qoldig'ida bor. O'chirish o'rniga uni nofaol qiling.",
+  },
+  'imageUrls can only reorder the photos already uploaded.': { ru: 'imageUrls может только менять порядок загруженных фото.', uz: "imageUrls faqat yuklangan rasmlar tartibini o'zgartira oladi." },
+  'Accepted orders are still waiting for this product.': { ru: 'Этот товар ещё ждут принятые заказы.', uz: 'Bu mahsulotni hali qabul qilingan buyurtmalar kutmoqda.' },
+  'listed must be true or false.': { ru: 'listed должен быть true или false.', uz: "listed true yoki false bo'lishi kerak." },
+  'No product has that barcode.': { ru: 'Товара с таким штрихкодом нет.', uz: "Bunday shtrix-kodli mahsulot yo'q." },
+  'Say why it is written off.': { ru: 'Укажите причину списания.', uz: 'Hisobdan chiqarish sababini yozing.' },
+  'There are not that many on the shelf that are not held for orders.': {
+    ru: 'Столько свободного товара (не отложенного под заказы) нет.',
+    uz: "Buyurtmalarga band qilinmagan bunchalik mahsulot yo'q.",
+  },
+  'That count is lower than what is held for accepted orders.': {
+    ru: 'Это количество меньше, чем отложено под принятые заказы.',
+    uz: 'Bu son qabul qilingan buyurtmalarga band qilinganidan kam.',
+  },
+  'Not enough stock.': { ru: 'Недостаточно товара.', uz: 'Mahsulot yetarli emas.' },
+  'Every product line needs a productId and a variantId.': { ru: 'В каждой строке товара нужны productId и variantId.', uz: "Har bir mahsulot qatorida productId va variantId bo'lishi kerak." },
+  'That grind is not offered for this product.': { ru: 'Такой помол для этого товара недоступен.', uz: "Bu mahsulot uchun bunday maydalash turi yo'q." },
+  'The branch has fewer of some products than you chose.': { ru: 'В филиале меньше некоторых товаров, чем вы выбрали.', uz: "Filialda ba'zi mahsulotlar siz tanlagandan kam." },
+
   // mobile app: push
   'Send deviceId, token and platform ("android" or "ios").': {
     ru: 'Передайте deviceId, token и platform ("android" или "ios").',
@@ -236,6 +269,16 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => Translations][] = [
       uz: `Chekni «${STATUS_WORDS[m[1]]?.uz ?? m[1]}» holatidan «${STATUS_WORDS[m[2]]?.uz ?? m[2]}» holatiga qaytarib bo'lmaydi.`,
     }),
   ],
+  [/^At most (\d+) of one product\.$/, (m) => ({ ru: `Не больше ${m[1]} шт. одного товара.`, uz: `Bitta mahsulotdan ko'pi bilan ${m[1]} ta.` })],
+  [/^At most (\d+) variants\.$/, (m) => ({ ru: `Не больше ${m[1]} вариантов.`, uz: `Ko'pi bilan ${m[1]} ta variant.` })],
+  [/^At most (\d+) taste notes\.$/, (m) => ({ ru: `Не больше ${m[1]} вкусовых нот.`, uz: `Ko'pi bilan ${m[1]} ta ta'm notasi.` })],
+  [/^At most (\d+) photos per product\.$/, (m) => ({ ru: `Не больше ${m[1]} фото у товара.`, uz: `Bitta mahsulotga ko'pi bilan ${m[1]} ta rasm.` })],
+  [/^Unknown product: (.+)\.$/, (m) => ({ ru: `Неизвестный товар: ${m[1]}.`, uz: `Noma'lum mahsulot: ${m[1]}.` })],
+  [/^Category must be one of (.+)\.$/, (m) => ({ ru: `Категория: одно из ${m[1]}.`, uz: `Kategoriya: ${m[1]} dan biri.` })],
+  [/^Process must be one of (.+), or blank\.$/, (m) => ({ ru: `Обработка: одно из ${m[1]} или пусто.`, uz: `Ishlov usuli: ${m[1]} dan biri yoki bo'sh.` })],
+  [/^Quantity must be a whole number from (\d+) to (\d+)\.$/, (m) => ({ ru: `Количество — целое число от ${m[1]} до ${m[2]}.`, uz: `Miqdor ${m[1]} dan ${m[2]} gacha butun son bo'lishi kerak.` })],
+  [/^Not enough (.+): (\d+) left\.$/, (m) => ({ ru: `Недостаточно: ${m[1]}. Осталось ${m[2]}.`, uz: `Yetarli emas: ${m[1]}. ${m[2]} ta qoldi.` })],
+  [/^(.+) is not sold at this branch\.$/, (m) => ({ ru: `${m[1]} не продаётся в этом филиале.`, uz: `${m[1]} bu filialda sotilmaydi.` })],
   [/^Roast must be one of (.+), or blank\.$/, (m) => ({ ru: `Обжарка: одно из ${m[1]} или пусто.`, uz: `Qovurilishi: ${m[1]} dan biri yoki bo'sh.` })],
   [
     /^Ingredients must be a list of at most (\d+) rows, each with a name\.$/,
