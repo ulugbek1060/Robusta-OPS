@@ -12,6 +12,7 @@ import '../../state/board.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/grind_note.dart';
 import '../../widgets/pickup_tag.dart';
 
 /// Under this many seconds left, a card turns red.
@@ -91,7 +92,13 @@ class _PendingOverlayState extends ConsumerState<PendingOverlay> {
       return 'ok';
     } on ApiException catch (e) {
       if (e.code == ApiCode.orderExpired) return 'expired';
-      if (mounted) setState(() => _errors[id] = e.message);
+      if (mounted) {
+        setState(
+          () => _errors[id] = e.code == ApiCode.outOfStock
+              ? '${e.message} ${S.of(context).outOfStockHint}'
+              : e.message,
+        );
+      }
       return 'failed';
     } catch (_) {
       if (mounted) setState(() => _errors[id] = S.of(context).somethingWrong);
@@ -335,9 +342,15 @@ class _PendingCard extends StatelessWidget {
           for (final l in o.lines)
             Padding(
               padding: const EdgeInsets.only(bottom: 2),
-              child: Text(
-                '${l.qty} × ${l.displayName}',
-                style: sans(fontSize: AppFont.bodyMd),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${l.qty} × ${l.displayName}',
+                    style: sans(fontSize: AppFont.bodyMd),
+                  ),
+                  if (l.isProduct) GrindNote(line: l),
+                ],
               ),
             ),
           if (o.note.isNotEmpty) ...[

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
+import '../shop/shelf_screen.dart';
 
 import '../../core/i18n/strings.dart';
 import '../../state/branch_data.dart';
@@ -119,6 +120,12 @@ class MoreScreen extends ConsumerWidget {
                 ],
               ),
             ),
+          ),
+          // The shop's shelf goods (docs/products.md).
+          row(
+            AppIcons.package,
+            s.shelf,
+            onTap: () => open(const ShelfScreen()),
           ),
           row(
             AppIcons.chartLine,

@@ -63,7 +63,8 @@ class AdminRepository {
       );
 
   /// [lines] maps `menuItemId` — or `menuItemId~sizeId` for an item sold in
-  /// sizes — to a quantity.
+  /// sizes, or `p:productId~variantId[~grind]` for a shelf product — to a
+  /// quantity.
   Future<Order> createOrder({
     required Channel channel,
     required String customerName,
@@ -81,11 +82,22 @@ class AdminRepository {
         'lines': [
           for (final e in lines.entries)
             if (e.value > 0)
-              {
-                'menuItemId': e.key.split('~').first,
-                'qty': e.value,
-                if (e.key.contains('~')) 'sizeId': e.key.split('~').last,
-              },
+              // A shelf product: `p:productId~variantId[~grind]` (docs/products.md).
+              if (e.key.startsWith('p:'))
+                {
+                  'kind': 'product',
+                  'productId': e.key.substring(2).split('~')[0],
+                  'variantId': e.key.substring(2).split('~')[1],
+                  'qty': e.value,
+                  if (e.key.substring(2).split('~').length > 2)
+                    'grind': e.key.substring(2).split('~')[2],
+                }
+              else
+                {
+                  'menuItemId': e.key.split('~').first,
+                  'qty': e.value,
+                  if (e.key.contains('~')) 'sizeId': e.key.split('~').last,
+                },
         ],
       },
     ),
@@ -193,5 +205,33 @@ class AdminRepository {
         'isOpen': isOpen,
       },
     ),
+  );
+
+  // ---- Shelf (docs/products.md) ----
+
+  /// The shop's products as this branch has them.
+  Future<List<ShelfProduct>> shelf() async {
+    final j = await _api.get('/admin/products');
+    return [
+      for (final d in j['docs'] as List? ?? const [])
+        if (d is Json) ShelfProduct.fromJson(d),
+    ];
+  }
+
+  /// Goods arrived, were written off (needs [note]) or were counted (an exact [qty]).
+  Future<void> moveStock(
+    ShelfMove kind, {
+    required String productId,
+    required String variantId,
+    required int qty,
+    String note = '',
+  }) => _api.post(
+    '/admin/stock/${kind.wire}',
+    body: {
+      'productId': productId,
+      'variantId': variantId,
+      'qty': qty,
+      if (note.isNotEmpty) 'note': note,
+    },
   );
 }

@@ -218,4 +218,11 @@ abstract final class AppIcons {
     fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
+
+  /// The shop's shelf goods (Phosphor package), docs/products.md.
+  static const IconData package = IconData(
+    0xe390,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
 }

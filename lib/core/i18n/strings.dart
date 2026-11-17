@@ -584,6 +584,79 @@ class S {
     if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 1;
     return 2;
   }
+
+  // ---- Shop (docs/products.md) ----
+
+  String get shelf => _t('Shelf', 'Qoldiq', 'Склад');
+  String get shelfHint => _t(
+    'Products and prices are set by the owner. Here you count what is on the shelf.',
+    'Mahsulot va narxlarni egasi belgilaydi. Bu yerda javonni hisoblaysiz.',
+    'Товары и цены задаёт владелец. Здесь вы ведёте учёт полки.',
+  );
+  String get shelfEmpty => _t(
+    'Nothing to count yet.',
+    "Hali hisoblanadigan narsa yo'q.",
+    'Пока нечего учитывать.',
+  );
+  String get lowOnly =>
+      _t('Low stock only', 'Faqat kam qolganlar', 'Только заканчивающиеся');
+  String freeN(int n) => _t('$n free', "$n ta bo'sh", 'свободно: $n');
+  String onShelfHeld(int qty, int held) => held > 0
+      ? _t(
+          'On shelf $qty · held $held',
+          'Javonda $qty · band $held',
+          'На полке $qty · резерв $held',
+        )
+      : _t('On shelf $qty', 'Javonda $qty', 'На полке $qty');
+  String shelfMove(ShelfMove m) => switch (m) {
+    ShelfMove.receive => _t('Receive', 'Kirim', 'Приход'),
+    ShelfMove.writeoff => _t('Write off', 'Hisobdan chiqarish', 'Списать'),
+    ShelfMove.adjust => _t('Count', 'Inventarizatsiya', 'Инвентаризация'),
+  };
+  String get quantity => _t('Quantity', 'Soni', 'Количество');
+  String get countedQty =>
+      _t('Counted on the shelf', 'Javonda sanaldi', 'Посчитано на полке');
+  String get writeoffReason => _t(
+    'Reason: torn bag, expired…',
+    "Sabab: paket yirtilgan, muddati o'tgan…",
+    'Причина: порван пакет, истёк срок…',
+  );
+  String get noteRequired => _t(
+    'Say why it is written off.',
+    'Hisobdan chiqarish sababini yozing.',
+    'Укажите причину списания.',
+  );
+  String get wholeNumber => _t(
+    'Enter a whole number.',
+    'Butun son kiriting.',
+    'Введите целое число.',
+  );
+  String get shelfSaved =>
+      _t('Shelf updated', 'Qoldiq yangilandi', 'Остаток обновлён');
+  String get menuTab => _t('Menu', 'Menyu', 'Меню');
+  String get shopTab => _t('Shop', "Do'kon", 'Магазин');
+  String leftN(int n) => _t('$n left', '$n ta qoldi', 'осталось $n');
+  String get fromShelf => _t('From the shelf', 'Javondan', 'С полки');
+  String grindIt(String grind) =>
+      _t('GRIND: $grind', 'MAYDALASH: $grind', 'ПОМОЛ: $grind');
+  String grindName(String id) => switch (id) {
+    'whole' => _t('Whole beans', 'Donacha', 'В зёрнах'),
+    'espresso' => _t('For espresso', 'Espresso uchun', 'Под эспрессо'),
+    'moka' => _t('For moka pot', 'Geyzer uchun', 'Для гейзерной кофеварки'),
+    'filter' => _t('For filter', 'Filtr uchun', 'Под фильтр'),
+    'french_press' => _t(
+      'For French press',
+      'French press uchun',
+      'Для френч-пресса',
+    ),
+    'turka' => _t('For turka', 'Turka uchun', 'Для турки'),
+    _ => id,
+  };
+  String get outOfStockHint => _t(
+    'Decline it, or receive the goods on the Shelf screen first.',
+    'Rad eting yoki avval Qoldiq ekranida kirim qiling.',
+    'Отклоните или сначала оформите приход на экране «Склад».',
+  );
 }
 
 /// Prices are whole sum: `25 000 so'm`, `25 000 сум`.

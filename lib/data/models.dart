@@ -51,11 +51,23 @@ class OrderLine {
     required this.qty,
     required this.price,
     this.sizeLabel,
+    this.isProduct = false,
+    this.variantLabel,
+    this.grindId,
   });
 
   final String menuItemId;
   final String name;
   final int qty;
+
+  /// A shelf product (docs/products.md): taken off the shelf, not made. Its
+  /// pack ("250 g") and the grind the customer asked for.
+  final bool isProduct;
+  final String? variantLabel;
+  final String? grindId;
+
+  /// Ground before it is handed over (anything but whole beans).
+  bool get needsGrinding => grindId != null && grindId != 'whole';
 
   /// The price when the ticket was placed.
   final num price;
@@ -63,8 +75,11 @@ class OrderLine {
   /// "S", "M" or "L" when the item was sold in a size.
   final String? sizeLabel;
 
-  /// "Latte (M)", or just the name for a one-price item.
-  String get displayName => sizeLabel == null ? name : '$name ($sizeLabel)';
+  /// "Latte (M)", "Brazil Santos (250 g)", or just the name.
+  String get displayName {
+    final detail = sizeLabel ?? variantLabel;
+    return detail == null ? name : '$name ($detail)';
+  }
 
   factory OrderLine.fromJson(Json j) => OrderLine(
     menuItemId: _str(j['menuItemId']),
@@ -72,6 +87,9 @@ class OrderLine {
     qty: (_num(j['qty']) ?? 1).toInt(),
     price: _num(j['price']) ?? 0,
     sizeLabel: (j['size'] as Json?)?['label'] as String?,
+    isProduct: j['kind'] == 'product',
+    variantLabel: (j['variant'] as Json?)?['label'] as String?,
+    grindId: (j['grind'] as Json?)?['id'] as String?,
   );
 }
 
@@ -538,4 +556,89 @@ class AnalyticsSummary {
       ],
     );
   }
+}
+
+// ---- Shop (docs/products.md) ----
+
+/// One pack of a shelf product as this branch has it.
+class ShelfVariant {
+  const ShelfVariant({
+    required this.id,
+    required this.label,
+    required this.price,
+    required this.enabled,
+    required this.qty,
+    required this.reserved,
+    required this.free,
+    required this.low,
+    this.barcode = '',
+  });
+
+  final String id;
+  final String label;
+  final num price;
+  final bool enabled;
+
+  /// On the shelf; [reserved] of them are held for accepted app orders.
+  final int qty;
+  final int reserved;
+  final int free;
+  final bool low;
+  final String barcode;
+
+  factory ShelfVariant.fromJson(Json j) => ShelfVariant(
+    id: _str(j['id']),
+    label: _str(j['label']),
+    price: _num(j['price']) ?? 0,
+    enabled: j['enabled'] != false,
+    qty: (_num(j['qty']) ?? 0).toInt(),
+    reserved: (_num(j['reserved']) ?? 0).toInt(),
+    free: (_num(j['free']) ?? 0).toInt(),
+    low: j['low'] == true,
+    barcode: _str(j['barcode']),
+  );
+}
+
+class ShelfProduct {
+  const ShelfProduct({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.active,
+    required this.grindOptions,
+    required this.variants,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final bool active;
+  final List<String> grindOptions;
+  final List<ShelfVariant> variants;
+
+  factory ShelfProduct.fromJson(Json j) => ShelfProduct(
+    id: _str(j['id']),
+    name: _str(j['name']),
+    category: _str(j['category']),
+    active: j['active'] != false,
+    grindOptions: [
+      for (final g in j['grindOptions'] as List? ?? const [])
+        if (g is String) g,
+    ],
+    variants: [
+      for (final v in j['variants'] as List? ?? const [])
+        if (v is Json) ShelfVariant.fromJson(v),
+    ],
+  );
+}
+
+/// How staff change a shelf count.
+enum ShelfMove {
+  receive('receive'),
+  writeoff('writeoff'),
+  adjust('adjust');
+
+  const ShelfMove(this.wire);
+
+  final String wire;
 }

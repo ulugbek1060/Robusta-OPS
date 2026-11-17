@@ -3,6 +3,10 @@ abstract final class ApiCode {
   /// A pending app order's two minutes ran out before anyone answered it.
   static const orderExpired = 'ORDER_EXPIRED';
 
+  /// Accepting an app order: the shelf has fewer of a product than it asks
+  /// for (docs/products.md). The message names what is short.
+  static const outOfStock = 'OUT_OF_STOCK';
+
   /// Another screen moved the ticket first; the body carries it as it is now.
   static const orderChanged = 'ORDER_CHANGED';
 

@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../state/board.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/grind_note.dart';
 import '../../widgets/pickup_tag.dart';
 
 /// A ticket's detail and its next step. Reads the live board, so the sheet
@@ -133,11 +134,17 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        l.qty > 1
-                            ? '${l.displayName} × ${l.qty}'
-                            : l.displayName,
-                        style: sans(fontSize: AppFont.bodyLg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.qty > 1
+                                ? '${l.displayName} × ${l.qty}'
+                                : l.displayName,
+                            style: sans(fontSize: AppFont.bodyLg),
+                          ),
+                          if (l.isProduct) GrindNote(line: l),
+                        ],
                       ),
                     ),
                     Text(
