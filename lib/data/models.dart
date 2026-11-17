@@ -572,6 +572,7 @@ class ShelfVariant {
     required this.free,
     required this.low,
     this.barcode = '',
+    this.avgCost,
   });
 
   final String id;
@@ -586,6 +587,9 @@ class ShelfVariant {
   final bool low;
   final String barcode;
 
+  /// Average cost of one unit; sent to managers only (docs/shop-cost-and-reports.md).
+  final num? avgCost;
+
   factory ShelfVariant.fromJson(Json j) => ShelfVariant(
     id: _str(j['id']),
     label: _str(j['label']),
@@ -596,6 +600,7 @@ class ShelfVariant {
     free: (_num(j['free']) ?? 0).toInt(),
     low: j['low'] == true,
     barcode: _str(j['barcode']),
+    avgCost: _num(j['avgCost']),
   );
 }
 
@@ -641,4 +646,12 @@ enum ShelfMove {
   const ShelfMove(this.wire);
 
   final String wire;
+}
+
+/// The shelf, and whether this person may see what goods cost.
+class Shelf {
+  const Shelf({required this.products, required this.canSeeCosts});
+
+  final List<ShelfProduct> products;
+  final bool canSeeCosts;
 }

@@ -23,12 +23,18 @@ class _ShelfScreenState extends ConsumerState<ShelfScreen> {
   String _query = '';
   bool _lowOnly = false;
 
-  Future<void> _move(ShelfProduct p, ShelfVariant v, ShelfMove kind) async {
+  Future<void> _move(
+    ShelfProduct p,
+    ShelfVariant v,
+    ShelfMove kind,
+    bool costs,
+  ) async {
     final s = S.of(context);
     final done = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _MoveSheet(product: p, variant: v, kind: kind),
+      builder: (_) =>
+          _MoveSheet(product: p, variant: v, kind: kind, costs: costs),
     );
     if (done == true && mounted) {
       ref.invalidate(shelfProvider);
@@ -49,7 +55,9 @@ class _ShelfScreenState extends ConsumerState<ShelfScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) =>
             ErrorRetry(error: e, onRetry: () => ref.invalidate(shelfProvider)),
-        data: (all) {
+        data: (shelf) {
+          final all = shelf.products;
+          final costs = shelf.canSeeCosts;
           final shown = all
               .where((p) => q.isEmpty || p.name.toLowerCase().contains(q))
               .where((p) => !_lowOnly || p.variants.any((v) => v.free < 3))
@@ -71,6 +79,28 @@ class _ShelfScreenState extends ConsumerState<ShelfScreen> {
                     color: context.colors.muted,
                   ),
                 ),
+                // Managers: what the shelf is worth (docs/shop-cost-and-reports.md).
+                if (costs) ...[
+                  const SizedBox(height: AppSpace.xs),
+                  Text(
+                    s.stockValue(
+                      money(
+                        all.fold<num>(
+                          0,
+                          (a, p) => p.variants.fold<num>(
+                            a,
+                            (b, v) => b + (v.avgCost ?? 0) * v.qty,
+                          ),
+                        ),
+                        lang,
+                      ),
+                    ),
+                    style: sans(
+                      fontSize: AppFont.body,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpace.lg),
                 SearchField(
                   hint: s.search,
@@ -113,7 +143,15 @@ class _ShelfScreenState extends ConsumerState<ShelfScreen> {
                                         ),
                                       ),
                                       Text(
-                                        s.onShelfHeld(v.qty, v.reserved),
+                                        [
+                                          s.onShelfHeld(v.qty, v.reserved),
+                                          if (costs)
+                                            v.avgCost != null
+                                                ? s.costShort(
+                                                    money(v.avgCost!, lang),
+                                                  )
+                                                : s.costUnknown,
+                                        ].join(' · '),
                                         style: sans(
                                           fontSize: AppFont.body,
                                           color: context.colors.muted,
@@ -132,11 +170,13 @@ class _ShelfScreenState extends ConsumerState<ShelfScreen> {
                                 for (final m in ShelfMove.values)
                                   m == ShelfMove.receive
                                       ? FilledButton.tonal(
-                                          onPressed: () => _move(p, v, m),
+                                          onPressed: () =>
+                                              _move(p, v, m, costs),
                                           child: Text(s.shelfMove(m)),
                                         )
                                       : OutlinedButton(
-                                          onPressed: () => _move(p, v, m),
+                                          onPressed: () =>
+                                              _move(p, v, m, costs),
                                           child: Text(s.shelfMove(m)),
                                         ),
                               ],
@@ -194,11 +234,15 @@ class _MoveSheet extends ConsumerStatefulWidget {
     required this.product,
     required this.variant,
     required this.kind,
+    required this.costs,
   });
 
   final ShelfProduct product;
   final ShelfVariant variant;
   final ShelfMove kind;
+
+  /// May see what goods cost: pre-fills the price and shows the new average.
+  final bool costs;
 
   @override
   ConsumerState<_MoveSheet> createState() => _MoveSheetState();
@@ -209,6 +253,13 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
     text: widget.kind == ShelfMove.adjust ? '${widget.variant.qty}' : '',
   );
   final _note = TextEditingController();
+  late final _cost = TextEditingController(
+    text: widget.costs && widget.variant.avgCost != null
+        ? '${widget.variant.avgCost!.round()}'
+        : '',
+  );
+  final _supplier = TextEditingController();
+  final _invoice = TextEditingController();
   String? _error;
   bool _busy = false;
 
@@ -216,6 +267,9 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
   void dispose() {
     _qty.dispose();
     _note.dispose();
+    _cost.dispose();
+    _supplier.dispose();
+    _invoice.dispose();
     super.dispose();
   }
 
@@ -225,6 +279,16 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
     final min = widget.kind == ShelfMove.adjust ? 0 : 1;
     if (n == null || n < min) {
       setState(() => _error = s.wholeNumber);
+      return;
+    }
+    final receive = widget.kind == ShelfMove.receive;
+    final cost = _cost.text.trim().isEmpty
+        ? null
+        : int.tryParse(_cost.text.trim());
+    if (receive &&
+        _cost.text.trim().isNotEmpty &&
+        (cost == null || cost <= 0)) {
+      setState(() => _error = s.costInvalid);
       return;
     }
     if (widget.kind == ShelfMove.writeoff && _note.text.trim().isEmpty) {
@@ -244,6 +308,9 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
             variantId: widget.variant.id,
             qty: n,
             note: _note.text.trim(),
+            unitCost: receive ? cost : null,
+            supplier: receive ? _supplier.text.trim() : '',
+            invoiceNo: receive ? _invoice.text.trim() : '',
           );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -251,6 +318,15 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// "10 × 76 000 = 760 000", once both are typed in.
+  String? _receiptLine(S s) {
+    final qty = int.tryParse(_qty.text.trim()) ?? 0;
+    final cost = int.tryParse(_cost.text.trim()) ?? 0;
+    if (qty <= 0 || cost <= 0) return null;
+    final lang = LanguageScope.of(context);
+    return s.receiptTotal(qty, money(cost, lang), money(qty * cost, lang));
   }
 
   @override
@@ -282,6 +358,8 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
           TextField(
             controller: _qty,
             autofocus: true,
+            // The receipt's total under the price follows the quantity too.
+            onChanged: (_) => setState(() {}),
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
@@ -290,6 +368,38 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
                   : s.quantity,
             ),
           ),
+          if (widget.kind == ShelfMove.receive) ...[
+            const SizedBox(height: AppSpace.lg),
+            TextField(
+              controller: _cost,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: s.unitCost,
+                hintText: s.optional,
+                helperText: _receiptLine(s),
+              ),
+            ),
+            const SizedBox(height: AppSpace.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _supplier,
+                    decoration: InputDecoration(labelText: s.supplier),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.lg),
+                Expanded(
+                  child: TextField(
+                    controller: _invoice,
+                    decoration: InputDecoration(labelText: s.invoiceNo),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSpace.lg),
           TextField(
             controller: _note,

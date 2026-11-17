@@ -188,7 +188,8 @@ class _CounterOrderScreenState extends ConsumerState<CounterOrderScreen> {
     final allPicks = _picks(all);
     // Shelf goods this branch has right now.
     final shelf = [
-      for (final p in ref.watch(shelfProvider).value ?? const <ShelfProduct>[])
+      for (final p
+          in ref.watch(shelfProvider).value?.products ?? const <ShelfProduct>[])
         if (p.active)
           for (final v in p.variants)
             if (v.enabled && v.free > 0) (product: p, variant: v),

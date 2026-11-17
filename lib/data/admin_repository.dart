@@ -210,12 +210,15 @@ class AdminRepository {
   // ---- Shelf (docs/products.md) ----
 
   /// The shop's products as this branch has them.
-  Future<List<ShelfProduct>> shelf() async {
+  Future<Shelf> shelf() async {
     final j = await _api.get('/admin/products');
-    return [
-      for (final d in j['docs'] as List? ?? const [])
-        if (d is Json) ShelfProduct.fromJson(d),
-    ];
+    return Shelf(
+      products: [
+        for (final d in j['docs'] as List? ?? const [])
+          if (d is Json) ShelfProduct.fromJson(d),
+      ],
+      canSeeCosts: j['canSeeCosts'] == true,
+    );
   }
 
   /// Goods arrived, were written off (needs [note]) or were counted (an exact [qty]).
@@ -225,6 +228,9 @@ class AdminRepository {
     required String variantId,
     required int qty,
     String note = '',
+    int? unitCost,
+    String supplier = '',
+    String invoiceNo = '',
   }) => _api.post(
     '/admin/stock/${kind.wire}',
     body: {
@@ -232,6 +238,10 @@ class AdminRepository {
       'variantId': variantId,
       'qty': qty,
       if (note.isNotEmpty) 'note': note,
+      // A receipt's price of one unit (docs/shop-cost-and-reports.md).
+      'unitCost': ?unitCost,
+      if (supplier.isNotEmpty) 'supplier': supplier,
+      if (invoiceNo.isNotEmpty) 'invoiceNo': invoiceNo,
     },
   );
 }

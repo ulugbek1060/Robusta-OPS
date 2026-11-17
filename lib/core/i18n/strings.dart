@@ -652,6 +652,27 @@ class S {
     'turka' => _t('For turka', 'Turka uchun', 'Для турки'),
     _ => id,
   };
+  String get unitCost =>
+      _t('Price of one unit', 'Bir dona narxi', 'Цена за единицу');
+  String get supplier => _t('Supplier', 'Yetkazib beruvchi', 'Поставщик');
+  String get invoiceNo =>
+      _t('Note number', 'Yuk xati raqami', 'Номер накладной');
+  String costShort(String cost) =>
+      _t('cost $cost', 'tannarx $cost', 'себест. $cost');
+  String get costUnknown =>
+      _t('cost unknown', "tannarx noma'lum", 'себестоимость неизвестна');
+  String get costInvalid => _t(
+    'The price of one unit must be above zero, or left empty.',
+    "Bir dona narxi noldan katta yoki bo'sh bo'lishi kerak.",
+    'Цена за единицу должна быть больше нуля или пустой.',
+  );
+  String receiptTotal(int qty, String cost, String total) =>
+      '$qty × $cost = $total';
+  String stockValue(String v) => _t(
+    'Stock on the shelf is worth $v at cost.',
+    "Javondagi tovar tannarx bo'yicha: $v.",
+    'Товар на полке по себестоимости: $v.',
+  );
   String get outOfStockHint => _t(
     'Decline it, or receive the goods on the Shelf screen first.',
     'Rad eting yoki avval Qoldiq ekranida kirim qiling.',
