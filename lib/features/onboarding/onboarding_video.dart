@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
-/// The onboarding's moving backdrop: a soft, silent loop of coffee beans and
-/// drifting light (assets/video/onboarding.mp4, 16 s, made to loop without a
-/// seam). It fills the screen behind the slides and fades in once it plays.
+/// The onboarding's moving backdrop: a realistic, silent loop of freshly
+/// roasted beans turning in a roaster's cooling tray in warm café light
+/// (assets/video/onboarding.mp4, 10 s, 576×1024 portrait). It fills the
+/// screen behind the slides and fades in once it plays.
 ///
 /// Nothing shows while it loads, when the phone asks for reduced motion, or
 /// when the video cannot play at all (an old device, tests), so the static
