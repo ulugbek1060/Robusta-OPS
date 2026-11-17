@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../state/board.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pickup_tag.dart';
 
 /// A ticket's detail and its next step. Reads the live board, so the sheet
 /// follows the ticket if another screen moves it; [fallback] covers a ticket
@@ -117,6 +118,12 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
                 color: context.colors.muted,
               ),
             ),
+            if (o.pickupAt != null) ...[
+              const SizedBox(height: AppSpace.x4l),
+              Text(s.pickupLabel.toUpperCase(), style: overline(context)),
+              const SizedBox(height: AppSpace.xxs),
+              PickupTag(order: o),
+            ],
             const SizedBox(height: AppSpace.x4l),
             Text(s.items.toUpperCase(), style: overline(context)),
             const SizedBox(height: AppSpace.sm),

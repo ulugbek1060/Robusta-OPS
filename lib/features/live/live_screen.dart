@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
@@ -9,6 +11,7 @@ import '../../state/branch_data.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pickup_tag.dart';
 import '../counter/counter_order_screen.dart';
 import '../orders/order_sheet.dart';
 
@@ -23,6 +26,24 @@ class LiveScreen extends ConsumerStatefulWidget {
 class _LiveScreenState extends ConsumerState<LiveScreen> {
   /// 0: New, 1: Ready.
   int _lane = 0;
+
+  /// Redraws the board so "min ago" and "min left" follow the clock.
+  late final Timer _clock = Timer.periodic(
+    const Duration(seconds: 30),
+    (_) => mounted ? setState(() {}) : null,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _clock;
+  }
+
+  @override
+  void dispose() {
+    _clock.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -325,6 +346,10 @@ class _TicketCardState extends ConsumerState<TicketCard> {
             o.customerName,
             style: sans(fontSize: AppFont.title, fontWeight: FontWeight.w600),
           ),
+          if (o.pickupAt != null && !ready) ...[
+            const SizedBox(height: AppSpace.xxs),
+            PickupTag(order: o),
+          ],
           const SizedBox(height: AppSpace.hair),
           Text(
             o.itemsSummary,

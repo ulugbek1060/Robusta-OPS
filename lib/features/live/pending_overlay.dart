@@ -12,6 +12,7 @@ import '../../state/board.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/pickup_tag.dart';
 
 /// Under this many seconds left, a card turns red.
 const _urgentSec = 30;
@@ -325,6 +326,11 @@ class _PendingCard extends StatelessWidget {
               o.customerPhone,
               style: sans(fontSize: AppFont.body, color: context.colors.muted),
             ),
+          // Before accepting: is it wanted now, or for later?
+          if (o.pickupAt != null) ...[
+            const SizedBox(height: AppSpace.xs),
+            PickupTag(order: o),
+          ],
           const SizedBox(height: AppSpace.sm),
           for (final l in o.lines)
             Padding(

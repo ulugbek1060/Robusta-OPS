@@ -91,6 +91,8 @@ class Order {
     this.completedAt,
     this.acceptBy,
     this.cancelReason,
+    this.pickupAt,
+    this.pickupScheduled = false,
   });
 
   final String id;
@@ -112,6 +114,16 @@ class Order {
   /// `declined`, `timeout` or `staff`.
   final String? cancelReason;
 
+  /// App tickets: when the customer collects it — the time it should be
+  /// ready (docs/pickup-time.md). Null on counter tickets.
+  final DateTime? pickupAt;
+
+  /// True when the customer chose a time; false for "now".
+  final bool pickupScheduled;
+
+  /// When this ticket is due: its pickup time, or when it was placed.
+  DateTime get dueAt => pickupAt ?? placedAt;
+
   factory Order.fromJson(Json j) => Order(
     id: '${j['id']}',
     channel: Channel.parse(j['channel']),
@@ -130,6 +142,8 @@ class Order {
     completedAt: _date(j['completedAt']),
     acceptBy: _date(j['acceptBy']),
     cancelReason: j['cancelReason'] as String?,
+    pickupAt: _date(j['pickupAt']),
+    pickupScheduled: j['pickupMode'] == 'scheduled',
   );
 
   /// How an `ORDER_EXPIRED` answer leaves the ticket.
@@ -147,6 +161,8 @@ class Order {
     readyAt: readyAt,
     completedAt: completedAt,
     cancelReason: 'timeout',
+    pickupAt: pickupAt,
+    pickupScheduled: pickupScheduled,
   );
 
   /// "Latte × 2, Croissant".

@@ -5,6 +5,19 @@ import 'package:flutter/widgets.dart';
 /// Flutter, so they no longer compile; the package is kept for its fonts.
 /// Same approach as robusta-mobile/lib/core/app_icons.dart.
 abstract final class AppIcons {
+  /// A ticket to make straight away (Phosphor lightning, fill).
+  static const IconData lightningFill = IconData(
+    0xe2de,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// A ticket for a chosen pickup time (Phosphor clock, fill).
+  static const IconData clockFill = IconData(
+    0xe19a,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
   static const IconData checkBold = IconData(
     0xe182,
     fontFamily: 'PhosphorBold',

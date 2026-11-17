@@ -4,8 +4,9 @@ import '../data/models.dart';
 import 'providers.dart';
 import 'session.dart';
 
-/// The chain-wide menu (the owner manages it). Staff only switch an item's
-/// availability; the counter-order picker reads it too.
+/// This branch's menu: the chain items and the branch's own. Staff switch an
+/// item or a size on or off for this branch only (the server keeps it per
+/// branch); the counter-order picker reads it too.
 class MenuController extends AsyncNotifier<List<MenuItem>> {
   @override
   Future<List<MenuItem>> build() {

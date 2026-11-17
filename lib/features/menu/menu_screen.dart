@@ -187,8 +187,10 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                             child: Wrap(
                               spacing: AppSpace.xs,
                               children: [
+                                // As sold at this branch: a size switched off
+                                // here is off for this branch only.
                                 for (final id in sizeIds)
-                                  if (m.size(id) case final size?)
+                                  if (m.soldHere.size(id) case final size?)
                                     FilterChip(
                                       label: Text(size.label),
                                       tooltip: s.sizes,

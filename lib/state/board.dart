@@ -42,9 +42,14 @@ class BoardState {
     live: live ?? this.live,
   );
 
+  /// New tickets in the order they are due (a scheduled one waits its turn);
+  /// the rest in the order they came.
   List<Order> withStatus(OrderStatus s) =>
-      orders.where((o) => o.status == s).toList()
-        ..sort((a, b) => a.placedAt.compareTo(b.placedAt));
+      orders.where((o) => o.status == s).toList()..sort(
+        (a, b) => s == OrderStatus.newOrder
+            ? a.dueAt.compareTo(b.dueAt)
+            : a.placedAt.compareTo(b.placedAt),
+      );
 }
 
 /// The branch's ticket queue: the web panel's AdminContext, for a phone.

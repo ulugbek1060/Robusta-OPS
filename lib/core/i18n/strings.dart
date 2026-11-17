@@ -107,6 +107,19 @@ class S {
     'Этот филиал неактивен: клиенты не видят его в приложении и не могут заказать. Попросите владельца активировать его.',
   );
   String pts(int n) => _t('$n pts', '$n ball', '$n б.');
+  // ---- Pickup time (docs/pickup-time.md) ----
+  String pickupNow(String t) => _t(
+    'Now · ready by $t',
+    'Hozir · $t gacha tayyor',
+    'Сейчас · готово к $t',
+  );
+  String pickupAt(String t) =>
+      _t('Pickup $t', 'Olib ketish $t', 'Получение $t');
+  String pickupLeft(int n) =>
+      _t('$n min left', '$n daq qoldi', 'осталось $n мин');
+  String pickupLate(int n) =>
+      _t('$n min late', '$n daq kechikdi', 'опоздание $n мин');
+  String get pickupLabel => _t('Pickup', 'Olib ketish', 'Получение');
   String minAgo(int n) => _t('$n min ago', '$n daq oldin', '$n мин назад');
   String loadMore(int shown, int total) =>
       _t('$shown of $total', '$total dan $shown', '$shown из $total');
