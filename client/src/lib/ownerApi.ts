@@ -5,7 +5,7 @@ import type { BranchMenuPatch, BranchMenuRow, ItemAtBranch, TopSeller } from '..
 import type { Ingredient, MenuItem, MenuSize, SizeId } from '../types/menuItem';
 import type { Worker, WorkerRole } from '../types/worker';
 import type { OwnerSession } from '../types/session';
-import type { Product, ProductPayload, StockMatrix, StockMove, StockRow } from '../types/product';
+import type { Product, ProductPayload, ReportQuery, ShopStats } from '../types/product';
 
 export interface OwnerOverviewRow {
   branch: Branch;
@@ -121,18 +121,14 @@ export const ownerApi = {
   updateProduct: (id: string, patch: Partial<ProductPayload> & { imageUrls?: string[]; archived?: boolean }) =>
     request<Product>(`/owner/products/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   archiveProduct: (id: string) => request<{ ok: true }>(`/owner/products/${id}`, { method: 'DELETE' }),
+  /** Back from the archive, as it was before (on sale or hidden). */
+  restoreProduct: (id: string) => request<Product>(`/owner/products/${id}/restore`, { method: 'POST' }),
   addProductImage: (id: string, file: File) => {
     const body = new FormData();
     body.append('image', file);
     return requestForm<Product>(`/owner/products/${id}/images`, body);
   },
   removeProductImage: (id: string, url: string) => request<Product>(`/owner/products/${id}/images${qs({ url })}`, { method: 'DELETE' }),
-  stockMatrix: () => request<StockMatrix>('/owner/stock'),
-  /** The owner's say at one branch: sell it there or not, and its own price (null = chain price). */
-  updateBranchStock: (branchId: string, productId: string, variantId: string, patch: { listed?: boolean; price?: number | null }) =>
-    request<StockRow>(`/owner/branches/${branchId}/stock/${productId}/${variantId}`, { method: 'PATCH', body: JSON.stringify(patch) }),
-  stockMoves: (params: PageParams & { branchId?: string; productId?: string; reason?: string; from?: string; to?: string } = {}) =>
-    request<Page<StockMove>>(`/owner/stock/moves${qs({ ...params })}`),
-  stockMovesCsvUrl: (params: { branchId?: string; productId?: string; reason?: string; from?: string; to?: string } = {}) =>
-    `/api/owner/stock/moves${qs({ ...params, format: 'csv' })}`,
+  /** Shop statistics by date (docs/shop-cost-and-reports.md). */
+  shopStats: (q: ReportQuery = {}) => request<ShopStats>(`/owner/shop/stats${qs({ ...q })}`),
 };

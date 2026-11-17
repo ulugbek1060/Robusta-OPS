@@ -4,7 +4,7 @@ import type { Customer } from '../types/customer';
 import type { Branch } from '../types/branch';
 import { getActiveBranch, request, requestForm, type PageParams } from './http';
 import { qs, type Page } from './paged';
-import type { ShelfProduct, StockMove, StockRow } from '../types/product';
+import type { ReportQuery, ShelfProduct, ShopStats, StockMove, StockRow, TurnoverReport } from '../types/product';
 
 export type { PageParams };
 
@@ -90,14 +90,23 @@ export const api = {
 
   /* — the shelf (docs/products.md) — */
   shelf: (params: { q?: string; category?: string; low?: boolean } = {}) =>
-    request<{ docs: ShelfProduct[]; lowStock: number }>(`/admin/products${qs({ ...params })}`),
+    request<{ docs: ShelfProduct[]; lowStock: number; canSeeCosts?: boolean }>(`/admin/products${qs({ ...params })}`),
   byBarcode: (code: string) => request<{ product: ShelfProduct; variantId: string }>(`/admin/products/by-barcode/${encodeURIComponent(code)}`),
   /** Goods arrived (`receive`), thrown away (`writeoff`, needs a note) or counted (`adjust` to an exact number). */
-  moveStock: (kind: ShelfMove, body: { productId: string; variantId: string; qty: number; note?: string }) =>
-    request<StockRow>(`/admin/stock/${kind}`, { method: 'POST', body: JSON.stringify(body) }),
+  moveStock: (
+    kind: ShelfMove,
+    body: { productId: string; variantId: string; qty: number; note?: string; unitCost?: number | null; supplier?: string; invoiceNo?: string }
+  ) => request<StockRow>(`/admin/stock/${kind}`, { method: 'POST', body: JSON.stringify(body) }),
+  /** Owner only: set a variant's average cost at this branch. */
+  setCost: (body: { productId: string; variantId: string; unitCost: number; note?: string }) =>
+    request<StockRow>('/admin/stock/cost', { method: 'POST', body: JSON.stringify(body) }),
   stockMoves: (params: PageParams & { productId?: string; reason?: string; from?: string; to?: string } = {}) =>
-    request<Page<StockMove>>(`/admin/stock/moves${qs({ ...params })}`),
-  stockMovesCsvUrl: (params: { productId?: string; reason?: string } = {}) => {
+    request<Page<StockMove> & { canSeeCosts?: boolean }>(`/admin/stock/moves${qs({ ...params })}`),
+  /** Managers and the owner (docs/shop-cost-and-reports.md). */
+  turnover: (q: ReportQuery = {}) => request<TurnoverReport>(`/admin/shop/turnover${qs({ ...q })}`),
+  turnoverCsvUrl: (q: ReportQuery = {}) => `/api/admin/shop/turnover${qs({ ...q, format: 'csv', branchId: getActiveBranch() ?? undefined })}`,
+  shopStats: (q: ReportQuery = {}) => request<ShopStats>(`/admin/shop/stats${qs({ ...q })}`),
+  stockMovesCsvUrl: (params: { productId?: string; reason?: string; from?: string; to?: string } = {}) => {
     const branch = getActiveBranch();
     return `/api/admin/stock/moves${qs({ ...params, format: 'csv', branchId: branch ?? undefined })}`;
   },

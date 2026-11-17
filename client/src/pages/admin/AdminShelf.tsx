@@ -7,6 +7,7 @@ import { useUi } from '../../state/UiContext';
 import { useT } from '../../i18n/I18nContext';
 import { PRODUCT_CATEGORIES, type ShelfProduct, type ShelfVariant } from '../../types/product';
 import StockMoves, { type MovesQuery } from '../../components/shop/StockMoves';
+import { StatsView, TurnoverView } from '../../components/shop/ShopReports';
 
 type Target = { product: ShelfProduct; variant: ShelfVariant; kind: ShelfMove };
 
@@ -18,7 +19,9 @@ type Target = { product: ShelfProduct; variant: ShelfVariant; kind: ShelfMove };
 export default function AdminShelf() {
   const { t } = useT();
   const { flash } = useUi();
-  const [tab, setTab] = useState<'shelf' | 'history'>('shelf');
+  const [tab, setTab] = useState<'shelf' | 'turnover' | 'stats' | 'history'>('shelf');
+  /** Owner and managers: costs, stock value and the reports (docs/shop-cost-and-reports.md). */
+  const [costs, setCosts] = useState(false);
   const [docs, setDocs] = useState<ShelfProduct[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -31,7 +34,10 @@ export default function AdminShelf() {
   const load = useCallback(() => {
     api
       .shelf()
-      .then((r) => setDocs(r.docs))
+      .then((r) => {
+        setDocs(r.docs);
+        setCosts(!!r.canSeeCosts);
+      })
       .catch((err) => setError(errorMessage(err, t('common.somethingWrong'))));
   }, [t]);
   useEffect(load, [load]);
@@ -58,7 +64,7 @@ export default function AdminShelf() {
     }
   };
 
-  const loadMoves = useCallback((mq: MovesQuery) => api.stockMoves({ page: mq.page, limit: mq.limit, reason: mq.reason }), []);
+  const loadMoves = useCallback((mq: MovesQuery) => api.stockMoves({ page: mq.page, limit: mq.limit, reason: mq.reason, from: mq.from, to: mq.to }), []);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -68,14 +74,16 @@ export default function AdminShelf() {
       </div>
 
       <div style={{ display: 'flex', gap: 4 }} role="tablist">
-        {(['shelf', 'history'] as const).map((k) => (
+        {(costs ? (['shelf', 'turnover', 'stats', 'history'] as const) : (['shelf', 'history'] as const)).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`tag ${tab === k ? 'tag-teal' : 'tag-neutral'}`} style={{ border: 0, cursor: 'pointer', fontSize: 13, padding: '6px 12px' }} onClick={() => setTab(k)}>
-            {k === 'shelf' ? t('nav.shelf') : t('shelf.history')}
+            {k === 'shelf' ? t('nav.shelf') : k === 'history' ? t('shelf.history') : t(`shop.tab.${k}`)}
           </button>
         ))}
       </div>
 
-      {tab === 'history' && <StockMoves load={loadMoves} csvUrl={(p) => api.stockMovesCsvUrl({ reason: p.reason })} reloadKey={reloadKey} />}
+      {tab === 'history' && <StockMoves load={loadMoves} csvUrl={(p) => api.stockMovesCsvUrl({ reason: p.reason, from: p.from, to: p.to })} reloadKey={reloadKey} />}
+      {tab === 'turnover' && costs && <TurnoverView load={api.turnover} csvUrl={api.turnoverCsvUrl} />}
+      {tab === 'stats' && costs && <StatsView load={api.shopStats} />}
 
       {tab === 'shelf' && (
         <>
@@ -97,6 +105,11 @@ export default function AdminShelf() {
               <input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t('shelf.scanPlaceholder')} aria-label={t('shelf.scan')} />
             </form>
           </div>
+          {costs && docs && (
+            <div className="text-muted" style={{ fontSize: 13 }}>
+              {t('shelf.value', { value: sum(docs.reduce((a, p) => a + p.variants.reduce((b, v) => b + (v.stockValue ?? 0), 0), 0)) })}
+            </div>
+          )}
 
           {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
           {!docs && !error && <div className="text-muted" style={{ padding: '40px 0', textAlign: 'center' }}>{t('common.loading')}</div>}
@@ -134,6 +147,7 @@ export default function AdminShelf() {
                       <span className="text-muted" style={{ fontSize: 12 }}>
                         {t('shelf.onShelf')}: {v.qty}
                         {v.reserved > 0 && <span title={t('shelf.heldHint')}> · {t('shelf.held')}: {v.reserved}</span>}
+                        {costs && <span title={t('stock.avgCost')}> · {v.avgCost != null ? t('stock.costShort', { cost: sum(v.avgCost) }) : t('stock.costUnknown')}</span>}
                       </span>
                     </div>
                     <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
@@ -153,6 +167,7 @@ export default function AdminShelf() {
 
       {target && (
         <MoveDialog
+          costs={costs}
           target={target}
           onClose={() => setTarget(null)}
           onDone={() => {
@@ -165,12 +180,17 @@ export default function AdminShelf() {
   );
 }
 
-function MoveDialog({ target, onClose, onDone }: { target: Target; onClose: () => void; onDone: () => void }) {
+function MoveDialog({ target, costs, onClose, onDone }: { target: Target; costs: boolean; onClose: () => void; onDone: () => void }) {
   const { t } = useT();
   const { flash } = useUi();
   const { product, variant, kind } = target;
   const [qty, setQty] = useState(kind === 'adjust' ? String(variant.qty) : '');
   const [note, setNote] = useState('');
+  // A receipt's price of one unit. Pre-filled from the current average for
+  // those who may see it; a barista types it from the delivery note.
+  const [cost, setCost] = useState(costs && variant.avgCost ? String(variant.avgCost) : '');
+  const [supplier, setSupplier] = useState('');
+  const [invoiceNo, setInvoiceNo] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -188,7 +208,19 @@ function MoveDialog({ target, onClose, onDone }: { target: Target; onClose: () =
     setSaving(true);
     setError('');
     try {
-      await api.moveStock(kind, { productId: product.id, variantId: variant.id, qty: n, note: note.trim() || undefined });
+      const unitCost = kind === 'receive' && cost.trim() ? Number(cost) : null;
+      if (unitCost !== null && !(unitCost > 0)) {
+        setError(t('shelf.costInvalid'));
+        setSaving(false);
+        return;
+      }
+      await api.moveStock(kind, {
+        productId: product.id,
+        variantId: variant.id,
+        qty: n,
+        note: note.trim() || undefined,
+        ...(kind === 'receive' ? { unitCost, supplier: supplier.trim(), invoiceNo: invoiceNo.trim() } : {}),
+      });
       const name = `${product.name} · ${variant.label}`;
       flash(t(`shelf.done.${kind}`, { n, name }));
       onDone();
@@ -222,6 +254,32 @@ function MoveDialog({ target, onClose, onDone }: { target: Target; onClose: () =
             <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>{t('shelf.adjustHint', { n: variant.reserved })}</div>
           )}
         </div>
+        {kind === 'receive' && (
+          <>
+            <div className="field">
+              <label>{t('shelf.unitCost')}</label>
+              <input className="input" type="number" min="0" step="500" value={cost} onChange={(e) => setCost(e.target.value)} placeholder={t('counter.optional')} />
+              {cost.trim() !== '' && Number(qty) > 0 && Number(cost) > 0 && (
+                <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+                  {t('shelf.receiptTotal', { qty, cost: sum(Number(cost)), total: sum(Number(qty) * Number(cost)) })}
+                  {costs && variant.avgCost != null && variant.qty > 0 && (
+                    <> · {t('shelf.newAvg', { avg: sum(Math.round((variant.qty * variant.avgCost + Number(qty) * Number(cost)) / (variant.qty + Number(qty)))) })}</>
+                  )}
+                </div>
+              )}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="field">
+                <label>{t('batch.supplier')}</label>
+                <input className="input" value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder={t('counter.optional')} />
+              </div>
+              <div className="field">
+                <label>{t('batch.invoiceNo')}</label>
+                <input className="input" value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} placeholder={t('counter.optional')} />
+              </div>
+            </div>
+          </>
+        )}
         <div className="field">
           <label>{kind === 'writeoff' ? t('shelf.reason') : t('shelf.note')}</label>
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'writeoff' ? t('shelf.writeoffPlaceholder') : t('counter.optional')} />

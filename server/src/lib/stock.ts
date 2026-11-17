@@ -26,6 +26,8 @@ export interface StockRow {
   reserved: number;
   price: number | null;
   listed: boolean;
+  /** Average cost of one unit; null = not known (docs/shop-cost-and-reports.md). */
+  avgCost?: number | null;
 }
 
 export interface ShelfVariant {
@@ -104,6 +106,8 @@ export interface Need {
   qty: number;
   productName?: string;
   variantLabel?: string;
+  /** Sales: what the customer pays for one unit. */
+  unitPrice?: number;
 }
 
 export interface Actor {
@@ -124,10 +128,10 @@ function combine(needs: Need[]): Need[] {
 }
 
 /** The product lines of a ticket, as shelf needs. */
-export function needsOf(lines: { kind?: string | null; productId?: string | null; name: string; qty: number; variant?: { id: string; label: string } | null }[]): Need[] {
+export function needsOf(lines: { kind?: string | null; productId?: string | null; name: string; qty: number; price: number; variant?: { id: string; label: string } | null }[]): Need[] {
   return lines
     .filter((l) => l.kind === 'product' && l.productId && l.variant?.id)
-    .map((l) => ({ productId: l.productId!, variantId: l.variant!.id, qty: l.qty, productName: l.name, variantLabel: l.variant!.label }));
+    .map((l) => ({ productId: l.productId!, variantId: l.variant!.id, qty: l.qty, productName: l.name, variantLabel: l.variant!.label, unitPrice: l.price }));
 }
 
 const hasFree = (n: number) => ({ $expr: { $gte: [{ $subtract: ['$qty', '$reserved'] }, n] } });
@@ -168,7 +172,55 @@ export async function release(branchId: string, needs: Need[]): Promise<void> {
   }
 }
 
-async function record(branchId: string, need: Need, delta: number, qtyAfter: number, reason: StockReason, actor: Actor, extra: { orderId?: string; note?: string } = {}) {
+interface MoveExtra {
+  orderId?: string;
+  note?: string;
+  unitCost?: number | null;
+  unitPrice?: number;
+  channel?: string;
+  supplier?: string;
+  invoiceNo?: string;
+}
+
+/**
+ * The average cost after [n] units arrive at [unitCost] each, as a pipeline
+ * expression over the row before the change. Unknown price: unchanged. No
+ * known average, or nothing on the shelf: the new price is the average.
+ */
+function averagedCost(n: number, unitCost: number | null | undefined) {
+  if (unitCost === null || unitCost === undefined) return { $ifNull: ['$avgCost', null] };
+  const qty = { $max: [0, { $ifNull: ['$qty', 0] }] };
+  return {
+    $cond: [
+      { $or: [{ $eq: [{ $ifNull: ['$avgCost', null] }, null] }, { $lte: [qty, 0] }] },
+      unitCost,
+      { $round: [{ $divide: [{ $add: [{ $multiply: [qty, '$avgCost'] }, n * unitCost] }, { $add: [qty, n] }] }, 0] },
+    ],
+  };
+}
+
+/** Units arrive (a receipt, or a sale given back): count and average cost in one write. */
+async function addUnits(branchId: string, need: Need, unitCost: number | null | undefined) {
+  return BranchStock.findOneAndUpdate(
+    { branchId, productId: need.productId, variantId: need.variantId },
+    [
+      {
+        $set: {
+          avgCost: averagedCost(need.qty, unitCost),
+          qty: { $add: [{ $ifNull: ['$qty', 0] }, need.qty] },
+          reserved: { $ifNull: ['$reserved', 0] },
+          listed: { $ifNull: ['$listed', true] },
+          price: { $ifNull: ['$price', null] },
+          updatedAt: '$$NOW',
+        },
+      },
+    ],
+    { new: true, upsert: true, projection: { _id: 0 } }
+  ).lean<StockRow>();
+}
+
+async function record(branchId: string, need: Need, delta: number, qtyAfter: number, reason: StockReason, actor: Actor, extra: MoveExtra = {}) {
+  const unitCost = typeof extra.unitCost === 'number' ? extra.unitCost : null;
   await StockMove.create({
     id: randomUUID(),
     branchId,
@@ -182,6 +234,8 @@ async function record(branchId: string, need: Need, delta: number, qtyAfter: num
     by: actor.by,
     byName: actor.byName,
     ...extra,
+    unitCost,
+    costTotal: unitCost === null ? null : unitCost * delta,
   });
 }
 
@@ -190,8 +244,8 @@ async function record(branchId: string, need: Need, delta: number, qtyAfter: num
  * from its own hold; a counter ticket (`fromHold: false`) takes them from what
  * is free, all or nothing.
  */
-export async function consume(branchId: string, needs: Need[], opts: { fromHold: boolean; orderId: string; actor: Actor }): Promise<Shortage> {
-  const done: { need: Need; qtyAfter: number }[] = [];
+export async function consume(branchId: string, needs: Need[], opts: { fromHold: boolean; orderId: string; actor: Actor; channel?: string }): Promise<Shortage> {
+  const done: { need: Need; qtyAfter: number; unitCost: number | null }[] = [];
   for (const need of combine(needs)) {
     let row: StockRow | null;
     if (opts.fromHold) {
@@ -220,21 +274,35 @@ export async function consume(branchId: string, needs: Need[], opts: { fromHold:
         return shortageOf(branchId, need);
       }
     }
-    done.push({ need, qtyAfter: row?.qty ?? 0 });
+    done.push({ need, qtyAfter: row?.qty ?? 0, unitCost: row?.avgCost ?? null });
   }
-  for (const d of done) await record(branchId, d.need, -d.need.qty, d.qtyAfter, 'sale', opts.actor, { orderId: opts.orderId });
+  // The sale keeps what it earned and what it cost, for the reports.
+  for (const d of done) {
+    await record(branchId, d.need, -d.need.qty, d.qtyAfter, 'sale', opts.actor, {
+      orderId: opts.orderId,
+      unitCost: d.unitCost,
+      unitPrice: d.need.unitPrice,
+      channel: opts.channel,
+    });
+  }
   return { ok: true };
 }
 
-/** Goods that left the shelf come back (a completed counter ticket cancelled by staff). */
-export async function giveBack(branchId: string, needs: Need[], opts: { orderId: string; actor: Actor }): Promise<void> {
+/**
+ * Goods that left the shelf come back (a completed counter ticket cancelled by
+ * staff), at the cost they were sold at, so the average is undone too.
+ */
+export async function giveBack(branchId: string, needs: Need[], opts: { orderId: string; actor: Actor; channel?: string }): Promise<void> {
+  const sold = await StockMove.find({ branchId, orderId: opts.orderId, reason: 'sale' }, { _id: 0, productId: 1, variantId: 1, unitCost: 1 }).lean();
   for (const need of combine(needs)) {
-    const row = await BranchStock.findOneAndUpdate(
-      { branchId, productId: need.productId, variantId: need.variantId },
-      { $inc: { qty: need.qty }, $set: { updatedAt: new Date() }, $setOnInsert: { reserved: 0, listed: true, price: null } },
-      { new: true, upsert: true, projection: { _id: 0 } }
-    ).lean<StockRow>();
-    await record(branchId, need, need.qty, row?.qty ?? need.qty, 'return', opts.actor, { orderId: opts.orderId });
+    const unitCost = sold.find((m) => m.productId === need.productId && m.variantId === need.variantId)?.unitCost ?? null;
+    const row = await addUnits(branchId, need, unitCost);
+    await record(branchId, need, need.qty, row?.qty ?? need.qty, 'return', opts.actor, {
+      orderId: opts.orderId,
+      unitCost,
+      unitPrice: need.unitPrice,
+      channel: opts.channel,
+    });
   }
 }
 
@@ -251,19 +319,18 @@ export async function changeShelf(
   need: Need,
   reason: 'receive' | 'writeoff' | 'adjust',
   actor: Actor,
-  note: string
+  note: string,
+  receipt: { unitCost?: number | null; supplier?: string; invoiceNo?: string } = {}
 ): Promise<ShelfChange> {
   const where = { branchId, productId: need.productId, variantId: need.variantId };
   let row: StockRow | null = null;
   let delta = 0;
 
+  let unitCost: number | null = null;
   if (reason === 'receive') {
-    row = await BranchStock.findOneAndUpdate(
-      where,
-      { $inc: { qty: need.qty }, $set: { updatedAt: new Date() }, $setOnInsert: { reserved: 0, listed: true, price: null } },
-      { new: true, upsert: true, projection: { _id: 0 } }
-    ).lean<StockRow>();
+    row = await addUnits(branchId, need, receipt.unitCost);
     delta = need.qty;
+    unitCost = receipt.unitCost ?? null;
   } else if (reason === 'writeoff') {
     row = await BranchStock.findOneAndUpdate({ ...where, ...hasFree(need.qty) }, { $inc: { qty: -need.qty }, $set: { updatedAt: new Date() } }, { new: true, projection: { _id: 0 } }).lean<StockRow>();
     if (!row) {
@@ -271,6 +338,7 @@ export async function changeShelf(
       return { ok: false, status: 409, error: 'There are not that many on the shelf that are not held for orders.', code: 'NOT_ENOUGH_STOCK', free: freeOf(cur) };
     }
     delta = -need.qty;
+    unitCost = row.avgCost ?? null;
   } else {
     // A count can only be accepted if it still covers what is held for orders.
     const before = await BranchStock.findOneAndUpdate(
@@ -290,10 +358,32 @@ export async function changeShelf(
     }
     delta = need.qty - (before?.qty ?? 0);
     row = await BranchStock.findOne(where, { _id: 0 }).lean<StockRow>();
+    unitCost = row?.avgCost ?? null;
   }
 
-  if (delta !== 0) await record(branchId, need, delta, row?.qty ?? 0, reason, actor, { note });
+  if (delta !== 0) {
+    await record(branchId, need, delta, row?.qty ?? 0, reason, actor, {
+      note,
+      unitCost,
+      ...(reason === 'receive' ? { supplier: receipt.supplier ?? '', invoiceNo: receipt.invoiceNo ?? '' } : {}),
+    });
+  }
   return { ok: true, row: row! };
+}
+
+/**
+ * The owner corrects a variant's average cost at a branch (a wrong receipt
+ * price, or the first cost of stock taken before costs were kept). The old
+ * moves stay as they were; this one records the new cost.
+ */
+export async function fixCost(branchId: string, need: Need, unitCost: number, actor: Actor, note: string): Promise<StockRow> {
+  const row = await BranchStock.findOneAndUpdate(
+    { branchId, productId: need.productId, variantId: need.variantId },
+    { $set: { avgCost: unitCost, updatedAt: new Date() }, $setOnInsert: { qty: 0, reserved: 0, listed: true, price: null } },
+    { new: true, upsert: true, projection: { _id: 0 } }
+  ).lean<StockRow>();
+  await record(branchId, need, 0, row!.qty, 'cost_fix', actor, { note, unitCost });
+  return row!;
 }
 
 /** Product name and variant label for a need, so the history reads on its own. */

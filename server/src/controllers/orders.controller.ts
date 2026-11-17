@@ -171,7 +171,7 @@ export async function createOrder(req: Request, res: Response) {
         variant: { id: variant.id, label: variant.label, ...(variant.weightG ? { weightG: variant.weightG } : {}) },
         ...(grind.grind ? { grind: grindLine(grind.grind) } : {}),
       });
-      needs.push({ productId: product.id, variantId: variant.id, qty, productName: product.name, variantLabel: variant.label });
+      needs.push({ productId: product.id, variantId: variant.id, qty, productName: product.name, variantLabel: variant.label, unitPrice: priceAt(variant, row) });
     }
   }
 
@@ -190,7 +190,7 @@ export async function createOrder(req: Request, res: Response) {
 
   // A counter sale takes the goods off the shelf there and then.
   if (needs.length) {
-    const taken = await consume(branchId, needs, { fromHold: false, orderId: id, actor: actorOf(req) });
+    const taken = await consume(branchId, needs, { fromHold: false, orderId: id, actor: actorOf(req), channel });
     if (!taken.ok) {
       outOfStock(res, taken);
       return;
@@ -210,7 +210,7 @@ export async function createOrder(req: Request, res: Response) {
     total,
     ...(needs.length ? { stock: 'consumed' } : {}),
   }).catch(async (err) => {
-    if (needs.length) await giveBack(branchId, needs, { orderId: id, actor: actorOf(req) });
+    if (needs.length) await giveBack(branchId, needs, { orderId: id, actor: actorOf(req), channel });
     throw err;
   });
 
@@ -304,9 +304,9 @@ export async function updateOrderStatus(req: Request, res: Response) {
   if (!order && accepting) await release(branchId, needs);
   if (order && needs.length) {
     // Only the request that moved the ticket gets here, so each runs once.
-    if (next === 'completed' && existing.stock === 'reserved') await consume(branchId, needs, { fromHold: true, orderId: order.id, actor: actorOf(req) });
+    if (next === 'completed' && existing.stock === 'reserved') await consume(branchId, needs, { fromHold: true, orderId: order.id, actor: actorOf(req), channel: existing.channel });
     if (next === 'cancelled' && existing.stock === 'reserved') await release(branchId, needs);
-    if (next === 'cancelled' && existing.stock === 'consumed') await giveBack(branchId, needs, { orderId: order.id, actor: actorOf(req) });
+    if (next === 'cancelled' && existing.stock === 'consumed') await giveBack(branchId, needs, { orderId: order.id, actor: actorOf(req), channel: existing.channel });
   }
   if (!order) {
     const current = await Order.findOne({ id: req.params.id, branchId }, { _id: 0 }).lean();

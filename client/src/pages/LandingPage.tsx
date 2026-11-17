@@ -9,8 +9,8 @@ import { PhoneMockup } from '../components/PhoneMockup';
 import { useT } from '../i18n/I18nContext';
 
 /**
- * The public front page at `/`: what the Robusta app does, shown on two app
- * screenshots, and — further down — the way into the staff app. A worker enters the
+ * The public front page at `/`: what the Robusta app does, shown on three app
+ * screenshots (home, menu, profile), and — further down — the way into the staff app. A worker enters the
  * phone number and password the owner issued them and lands in their own
  * filial; the branch comes from their record on the server, so there is
  * nothing here to choose.
@@ -44,6 +44,12 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
     { icon: MapPin, title: t('landing.f4Title'), text: t('landing.f4Text') },
   ];
 
+  const screens = [
+    { src: '/screens/app-home.jpg', alt: t('landing.shotHome'), icon: Storefront, kicker: t('landing.s1Kicker'), title: t('landing.s1Title'), text: t('landing.s1Text') },
+    { src: '/screens/app-menu.jpg', alt: t('landing.shotMenu'), icon: Coffee, kicker: t('landing.s2Kicker'), title: t('landing.s2Title'), text: t('landing.s2Text') },
+    { src: '/screens/app-profile.jpg', alt: t('landing.shotProfile'), icon: Gift, kicker: t('landing.s3Kicker'), title: t('landing.s3Title'), text: t('landing.s3Text') },
+  ];
+
   return (
     <div className="lp">
       <header className="lp-nav">
@@ -71,9 +77,32 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
           </div>
         </div>
         <div className="lp-phones">
-          <PhoneMockup src="/screens/app-home.jpg" alt={t('landing.shotHome')} className="phone-back" />
-          <PhoneMockup src="/screens/app-cart.jpg" alt={t('landing.shotCart')} className="phone-front" />
+          <PhoneMockup src="/screens/app-menu.jpg" alt={t('landing.shotMenu')} className="phone-left" />
+          <PhoneMockup src="/screens/app-profile.jpg" alt={t('landing.shotProfile')} className="phone-right" />
+          <PhoneMockup src="/screens/app-home.jpg" alt={t('landing.shotHome')} className="phone-center" />
         </div>
+      </section>
+
+      <section className="lp-show">
+        <div className="lp-show-head">
+          <h2>{t('landing.showTitle')}</h2>
+          <p className="text-muted">{t('landing.showLead')}</p>
+        </div>
+        {screens.map(({ src, alt, kicker, title, text, icon: Icon }, i) => (
+          <div key={src} className={`lp-show-row${i % 2 ? ' is-flipped' : ''}`}>
+            <div className="lp-show-shot">
+              <PhoneMockup src={src} alt={alt} />
+            </div>
+            <div className="lp-show-copy">
+              <span className="lp-show-step">
+                <Icon weight="fill" />
+                {String(i + 1).padStart(2, '0')} · {kicker}
+              </span>
+              <h3>{title}</h3>
+              <p className="text-muted">{text}</p>
+            </div>
+          </div>
+        ))}
       </section>
 
       <section className="lp-features">

@@ -23,15 +23,23 @@ interface VariantRow {
   label: string;
   weightG: string;
   price: string;
+  cost: string;
   sku: string;
   barcode: string;
   enabled: boolean;
 }
 
-const blankVariant = (): VariantRow => ({ label: '', weightG: '', price: '', sku: '', barcode: '', enabled: true });
+const blankVariant = (): VariantRow => ({ label: '', weightG: '', price: '', cost: '', sku: '', barcode: '', enabled: true });
+
+/** Markup on cost, "+62%", while both are typed in. */
+function markup(price: string, cost: string): string {
+  const p = Number(price);
+  const c = Number(cost);
+  return p > 0 && c > 0 ? `${p >= c ? '+' : ''}${Math.round(((p - c) / c) * 100)}%` : '';
+}
 
 function rowOf(v: ProductVariant): VariantRow {
-  return { id: v.id, label: v.label, weightG: v.weightG ? String(v.weightG) : '', price: String(v.price), sku: v.sku, barcode: v.barcode, enabled: v.enabled };
+  return { id: v.id, label: v.label, weightG: v.weightG ? String(v.weightG) : '', price: String(v.price), cost: v.defaultCost ? String(v.defaultCost) : '', sku: v.sku, barcode: v.barcode, enabled: v.enabled };
 }
 
 const numOrNull = (s: string) => (s.trim() === '' ? null : Number(s));
@@ -139,6 +147,7 @@ export default function ProductEditorDialog({ product, onClose, onSaved }: { pro
         label: v.label.trim(),
         weightG: v.weightG.trim() ? Number(v.weightG) : undefined,
         price: Number(v.price),
+        defaultCost: v.cost.trim() ? Number(v.cost) : null,
         sku: v.sku.trim(),
         barcode: v.barcode.trim(),
         enabled: v.enabled,
@@ -183,7 +192,7 @@ export default function ProductEditorDialog({ product, onClose, onSaved }: { pro
 
   return (
     <div className="dialog-backdrop" onClick={onClose}>
-      <form className="dialog" onClick={(e) => e.stopPropagation()} onSubmit={submit} style={{ width: 'min(640px, 100%)' }}>
+      <form className="dialog" onClick={(e) => e.stopPropagation()} onSubmit={submit} style={{ width: 'min(720px, 100%)' }}>
         <div style={{ display: 'flex', alignItems: 'baseline' }}>
           <h3 style={{ fontSize: 18, margin: 0 }}>{product ? t('common.editNamed', { name: product.name }) : t('shop.newProduct')}</h3>
           <button className="btn btn-ghost btn-icon" type="button" onClick={onClose} style={{ marginLeft: 'auto' }}>
@@ -318,6 +327,24 @@ export default function ProductEditorDialog({ product, onClose, onSaved }: { pro
               <input className="input" value={v.label} onChange={(e) => setVariant(i, { label: e.target.value })} placeholder={t('pform.variantLabel')} aria-label={t('pform.variantLabel')} />
               <input className="input" type="number" min="1" value={v.weightG} onChange={(e) => setVariant(i, { weightG: e.target.value })} placeholder={t('pform.weight')} aria-label={t('pform.weight')} />
               <input className="input" type="number" min="0" step="500" value={v.price} onChange={(e) => setVariant(i, { price: e.target.value })} placeholder={t('field.price')} aria-label={t('field.price')} />
+              <span style={{ position: 'relative' }}>
+                <input
+                  className="input"
+                  type="number"
+                  min="0"
+                  step="500"
+                  value={v.cost}
+                  onChange={(e) => setVariant(i, { cost: e.target.value })}
+                  placeholder={t('pform.cost')}
+                  aria-label={t('pform.cost')}
+                  title={t('pform.costHint')}
+                />
+                {markup(v.price, v.cost) && (
+                  <span className="text-muted" style={{ position: 'absolute', right: 6, bottom: -14, fontSize: 10 }}>
+                    {markup(v.price, v.cost)}
+                  </span>
+                )}
+              </span>
               <input className="input" value={v.sku} onChange={(e) => setVariant(i, { sku: e.target.value })} placeholder={t('pform.sku')} aria-label={t('pform.sku')} />
               <input className="input" value={v.barcode} onChange={(e) => setVariant(i, { barcode: e.target.value })} placeholder={t('pform.barcode')} aria-label={t('pform.barcode')} />
               <label className="radio" title={t('pform.variantOn')}>

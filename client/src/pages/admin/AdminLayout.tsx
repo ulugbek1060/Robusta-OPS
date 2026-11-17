@@ -5,7 +5,6 @@ import {
   Users,
   ForkKnife,
   ChartLine,
-  Gift,
   SlidersHorizontal,
   ArrowsClockwise,
   ArrowLeft,
@@ -20,7 +19,6 @@ import AdminCustomers from './AdminCustomers';
 import AdminMenu from './AdminMenu';
 import AdminShelf from './AdminShelf';
 import AdminAnalytics from './AdminAnalytics';
-import AdminLoyalty from './AdminLoyalty';
 import AdminSettings from './AdminSettings';
 import CounterOrderDialog from './CounterOrderDialog';
 import PendingOrdersAlert from './PendingOrdersAlert';
@@ -29,7 +27,7 @@ import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { useT } from '../../i18n/I18nContext';
 import type { MsgKey } from '../../i18n/en';
 
-type Tab = 'live' | 'history' | 'customers' | 'menu' | 'shelf' | 'analytics' | 'loyalty' | 'settings';
+type Tab = 'live' | 'history' | 'customers' | 'menu' | 'shelf' | 'analytics' | 'settings';
 
 const TABS: { key: Tab; Icon: ComponentType<{ style?: React.CSSProperties }> }[] = [
   { key: 'live', Icon: ListChecks },
@@ -38,7 +36,6 @@ const TABS: { key: Tab; Icon: ComponentType<{ style?: React.CSSProperties }> }[]
   { key: 'menu', Icon: ForkKnife },
   { key: 'shelf', Icon: Package },
   { key: 'analytics', Icon: ChartLine },
-  { key: 'loyalty', Icon: Gift },
   { key: 'settings', Icon: SlidersHorizontal },
 ];
 
@@ -50,7 +47,6 @@ const PAGE_META: Record<Tab, { kicker: MsgKey; title: MsgKey; subtitle: MsgKey }
   menu: { kicker: 'page.menu.kicker', title: 'nav.menu', subtitle: 'page.menu.subtitle' },
   shelf: { kicker: 'page.shelf.kicker', title: 'nav.shelf', subtitle: 'page.shelf.subtitle' },
   analytics: { kicker: 'page.analytics.kicker', title: 'nav.analytics', subtitle: 'page.analytics.subtitle' },
-  loyalty: { kicker: 'page.loyalty.kicker', title: 'nav.loyalty', subtitle: 'page.loyalty.subtitle' },
   settings: { kicker: 'page.settings.kicker', title: 'nav.settings', subtitle: 'page.settings.subtitle' },
 };
 
@@ -157,7 +153,6 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
         {tab === 'menu' && <AdminMenu />}
         {tab === 'shelf' && <AdminShelf />}
         {tab === 'analytics' && <AdminAnalytics />}
-        {tab === 'loyalty' && <AdminLoyalty />}
         {tab === 'settings' && <AdminSettings />}
       </main>
 

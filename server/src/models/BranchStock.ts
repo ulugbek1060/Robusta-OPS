@@ -16,6 +16,10 @@ const branchStockSchema = new Schema(
     reserved: { type: Number, required: true, default: 0, min: 0 },
     // The branch's own price; null = the chain price. Set by the owner only.
     price: { type: Number, min: 0, default: null },
+    // What one unit cost on average (weighted by every receipt), in sum; null
+    // until a receipt with a price (docs/shop-cost-and-reports.md). Owner and
+    // managers only — never sent to baristas or the app.
+    avgCost: { type: Number, min: 0, default: null },
     // false: the owner does not sell this variant at the branch.
     listed: { type: Boolean, default: true },
     updatedAt: { type: Date, default: () => new Date() },

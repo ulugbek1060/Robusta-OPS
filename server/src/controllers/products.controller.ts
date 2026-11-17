@@ -11,6 +11,7 @@ import { setUnset } from '../lib/update.js';
 import { UPLOAD_ROUTE, removeUploadedFile } from '../lib/upload.js';
 import { freeOf, orderedGrinds, stockKey, type StockRow } from '../lib/stock.js';
 import { DAY_MS } from '../lib/time.js';
+import { canSeeCosts, readCost, withoutCosts } from '../lib/costs.js';
 
 /**
  * The owner's shop catalogue (docs/products.md): packaged goods, their
@@ -27,6 +28,7 @@ interface VariantIn {
   label: string;
   weightG?: number;
   price: number;
+  defaultCost: number | null;
   sku: string;
   barcode: string;
   enabled: boolean;
@@ -59,6 +61,8 @@ function parseVariants(v: unknown, current: { id: string }[]): { ok: true; value
     if (!label || !Number.isFinite(price) || price <= 0) return { ok: false, error: 'Every variant needs a label and a price greater than zero.' };
     const weight = optionalNumber(row.weightG, 1, 100_000);
     if (!weight.ok) return { ok: false, error: 'Weight must be between 1 and 100000 g.' };
+    const cost = readCost(row.defaultCost);
+    if (cost === undefined) return { ok: false, error: 'The price of one unit must be a whole sum above zero, or left empty.' };
 
     let id = typeof row.id === 'string' && known.has(row.id) && !used.has(row.id) ? row.id : '';
     if (!id) {
@@ -73,6 +77,7 @@ function parseVariants(v: unknown, current: { id: string }[]): { ok: true; value
       label,
       ...(weight.value ? { weightG: Math.round(weight.value) } : {}),
       price: Math.round(price),
+      defaultCost: cost,
       sku: trimmedText(row.sku),
       barcode: trimmedText(row.barcode).replace(/\s+/g, ''),
       enabled: row.enabled !== false,
@@ -272,7 +277,8 @@ export async function updateProduct(req: Request, res: Response) {
 
 /**
  * Archives the product: it leaves the app and the panels, and old tickets keep
- * their snapshot. Goods still on a shelf block it.
+ * their snapshot. Goods held for accepted orders block it. `active` is left
+ * as it was, so restoring brings the product back exactly as before.
  */
 export async function archiveProduct(req: Request, res: Response) {
   const held = await BranchStock.findOne({ productId: req.params.id, reserved: { $gt: 0 } }).lean();
@@ -280,12 +286,26 @@ export async function archiveProduct(req: Request, res: Response) {
     res.status(409).json({ error: 'Accepted orders are still waiting for this product.', code: 'PRODUCT_HELD' });
     return;
   }
-  const product = await Product.findOneAndUpdate({ id: req.params.id }, { $set: { archived: true, active: false } }, { new: true, projection: { _id: 0 } }).lean();
+  const product = await Product.findOneAndUpdate({ id: req.params.id }, { $set: { archived: true } }, { new: true, projection: { _id: 0 } }).lean();
   if (!product) {
     notFound(res);
     return;
   }
   res.json({ ok: true });
+}
+
+/**
+ * `POST /products/:id/restore` — back from the archive, on sale again if it
+ * was on sale before. Its shelf counts were kept while it was archived.
+ */
+export async function restoreProduct(req: Request, res: Response) {
+  const product = await Product.findOneAndUpdate({ id: req.params.id, archived: true }, { $set: { archived: false } }, { new: true, projection: { _id: 0 } }).lean();
+  if (!product) {
+    if (await Product.exists({ id: req.params.id })) res.status(409).json({ error: 'This product is not archived.', code: 'NOT_ARCHIVED' });
+    else notFound(res);
+    return;
+  }
+  res.json((await withTotals([product]))[0]);
 }
 
 /* — photos — */
@@ -432,13 +452,20 @@ export async function listStockMoves(req: Request, res: Response) {
   if (req.query.format === 'csv') {
     const moves = await StockMove.find(filter, { _id: 0 }).sort({ at: -1, _id: -1 }).limit(10_000).lean();
     const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const head = ['at', 'branchId', 'productId', 'product', 'variant', 'reason', 'delta', 'qtyAfter', 'orderId', 'by', 'note'];
-    const body = moves.map((m) => [m.at.toISOString(), m.branchId, m.productId, m.productName, m.variantLabel, m.reason, m.delta, m.qtyAfter, m.orderId, m.byName, m.note].map(cell).join(','));
+    const costs = await canSeeCosts(req);
+    const head = ['at', 'branchId', 'productId', 'product', 'variant', 'reason', 'delta', 'qtyAfter', 'unitPrice', ...(costs ? ['unitCost', 'costTotal'] : []), 'supplier', 'invoiceNo', 'orderId', 'by', 'note'];
+    const body = moves.map((m) =>
+      [m.at.toISOString(), m.branchId, m.productId, m.productName, m.variantLabel, m.reason, m.delta, m.qtyAfter, m.unitPrice, ...(costs ? [m.unitCost, m.costTotal] : []), m.supplier, m.invoiceNo, m.orderId, m.byName, m.note]
+        .map(cell)
+        .join(',')
+    );
     res.set('Content-Type', 'text/csv; charset=utf-8');
     res.set('Content-Disposition', 'attachment; filename="stock-moves.csv"');
     res.send(`﻿${[head.join(','), ...body].join('\n')}`);
     return;
   }
 
-  res.json(await paginate(StockMove, filter, readPageQuery(req), { sort: { at: -1, _id: -1 } }));
+  const page = await paginate<Record<string, unknown>>(StockMove, filter, readPageQuery(req), { sort: { at: -1, _id: -1 } });
+  const costs = await canSeeCosts(req);
+  res.json({ ...page, docs: costs ? page.docs : page.docs.map((m) => withoutCosts(m)), canSeeCosts: costs });
 }

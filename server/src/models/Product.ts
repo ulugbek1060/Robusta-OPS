@@ -21,6 +21,9 @@ const variantSchema = new Schema(
     weightG: { type: Number, min: 0 },
     // The full chain price of this variant, in sum.
     price: { type: Number, required: true, min: 0 },
+    // A guess at what one unit costs, to pre-fill the receive form; the real
+    // cost comes from each receipt (BranchStock.avgCost). Owner only.
+    defaultCost: { type: Number, min: 0, default: null },
     sku: { type: String, default: '' },
     barcode: { type: String, default: '' },
     enabled: { type: Boolean, default: true },

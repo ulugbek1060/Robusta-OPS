@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireOwner } from '../middleware/session.js';
 import { wrap } from '../lib/asyncRoute.js';
+import { getStats, getTurnover } from '../controllers/shopReports.controller.js';
 import { uploadImage } from '../lib/upload.js';
 import {
   archiveBranch,
@@ -42,6 +43,7 @@ import {
   listProducts,
   listStockMoves,
   productStock,
+  restoreProduct,
   stockMatrix,
   updateBranchStock,
   updateProduct,
@@ -98,9 +100,14 @@ ownerRouter.post('/products', wrap(createProduct));
 ownerRouter.get('/products/:id', wrap(getProduct));
 ownerRouter.patch('/products/:id', wrap(updateProduct));
 ownerRouter.delete('/products/:id', wrap(archiveProduct));
+ownerRouter.post('/products/:id/restore', wrap(restoreProduct));
 ownerRouter.post('/products/:id/images', uploadImage, wrap(addProductImage));
 ownerRouter.delete('/products/:id/images', wrap(deleteProductImage));
 ownerRouter.get('/products/:id/stock', wrap(productStock));
 ownerRouter.get('/stock', wrap(stockMatrix));
 ownerRouter.get('/stock/moves', wrap(listStockMoves));
 ownerRouter.patch('/branches/:id/stock/:productId/:variantId', wrap(updateBranchStock));
+
+// Turnover and statistics by date (docs/shop-cost-and-reports.md).
+ownerRouter.get('/shop/turnover', wrap(getTurnover));
+ownerRouter.get('/shop/stats', wrap(getStats));

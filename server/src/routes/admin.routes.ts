@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireBranch } from '../middleware/session.js';
 import { wrap } from '../lib/asyncRoute.js';
+import { getStats, getTurnover } from '../controllers/shopReports.controller.js';
 import { createOrder, getOrder, listOrders, updateOrderStatus } from '../controllers/orders.controller.js';
 import { createMenuItem, deleteMenuImage, deleteMenuItem, listMenu, setMenuImage, setSizeEnabled, updateMenuItem } from '../controllers/menu.controller.js';
 import { uploadImage } from '../lib/upload.js';
@@ -8,7 +9,7 @@ import { adjustPoints, getCustomer, listCustomers, updateCustomer } from '../con
 import { analyticsSummary } from '../controllers/analytics.controller.js';
 import { getStore, updateStore } from '../controllers/store.controller.js';
 import { streamBranchOrders } from '../lib/orderEvents.js';
-import { findByBarcode, listShelf, moveShelf } from '../controllers/stock.controller.js';
+import { findByBarcode, listShelf, moveShelf, receiveBatch, setCost } from '../controllers/stock.controller.js';
 import { listStockMoves } from '../controllers/products.controller.js';
 
 /**
@@ -53,4 +54,11 @@ adminRouter.get('/products/by-barcode/:code', wrap(findByBarcode));
 adminRouter.post('/stock/receive', wrap(moveShelf('receive')));
 adminRouter.post('/stock/writeoff', wrap(moveShelf('writeoff')));
 adminRouter.post('/stock/adjust', wrap(moveShelf('adjust')));
+adminRouter.post('/stock/receive-batch', wrap(receiveBatch));
+// Owner only: correct a variant's average cost here.
+adminRouter.post('/stock/cost', wrap(setCost));
 adminRouter.get('/stock/moves', wrap(listStockMoves));
+
+// Turnover and statistics by date (docs/shop-cost-and-reports.md).
+adminRouter.get('/shop/turnover', wrap(getTurnover));
+adminRouter.get('/shop/stats', wrap(getStats));

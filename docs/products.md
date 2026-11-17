@@ -3,6 +3,7 @@
 **Sana:** 2026-11-17 · **Holat:** 1–3-bosqichlar qilindi (katalog, qoldiq, sotuv). 4–5-bosqichlar qisman, pastda.
 **Qamrov:** server, owner paneli, branch paneli, xodimlar ilovasi (`robusta-mobile-admin`), mijoz ilovasi
 (`robusta-mobile`)
+**Davomi:** [`shop-cost-and-reports.md`](shop-cost-and-reports.md) (tannarx, aylanma, statistika)
 **Bog'liq:** [`branch-menu.md`](branch-menu.md), [`pickup-time.md`](pickup-time.md),
 [`RISKS.md` 6.1, 7.1](../../RISKS.md)
 
@@ -278,6 +279,9 @@ Hammasi `lib/i18n.ts` orqali tarjima qilinadi.
   `appShop.controller.ts` (ilova). Savat (`appCart`), ilova buyurtmasi (`appOrders`), kassa va holat
   o'zgarishi (`orders.controller.ts`), rad etilgan buyurtmani savatga qaytarish (`lib/orderAcceptance.ts`)
   product qatorlarini biladi.
+- Arxiv: `DELETE /api/owner/products/:id` faqat `archived: true` qo'yadi (`active` o'zgarmaydi, qoldiq
+  saqlanadi). `POST /api/owner/products/:id/restore` arxivdan chiqaradi: mahsulot arxivlanishdan oldingi
+  holatiga qaytadi (sotuvda yoki yashirin). Arxivda bo'lmasa `409 NOT_ARCHIVED`.
 - `GET /api/admin/analytics/summary` endi `shop: { revenue, units, topProducts }` qaytaradi; "Top sellers"
   faqat ichimliklarni hisoblaydi.
 - Xatolar uz/ru/en tarjima qilingan (`lib/i18n.ts`). Seed'ga 5 ta demo mahsulot qo'shildi (`seed/products.ts`).
@@ -287,7 +291,7 @@ Hammasi `lib/i18n.ts` orqali tarjima qilinadi.
 **Web panel** (`robusta-web/client/src`)
 
 - Owner → **Do'kon**: mahsulotlar (kartochkalar, forma: rasmlar, kofe tafsilotlari, maydalash turlari,
-  variantlar, IKPU), **Qoldiq** jadvali (mahsulot × filial, katakni bosib filial narxi va "sotilmaydi"),
+  variantlar, IKPU), **Arxiv** tabi (kartochkada "Arxivdan chiqarish" tugmasi), **Qoldiq** jadvali (mahsulot × filial, katakni bosib filial narxi va "sotilmaydi"),
   **Tarix** (filtr, CSV).
 - Filial → **Qoldiq**: kirim / hisobdan chiqarish / inventarizatsiya, shtrix-kod maydoni (skaner Enter
   bosadi → kirim oynasi), tarix. Kassa formasida **Do'kon** tabi. Buyurtma kartochkasida variant va
