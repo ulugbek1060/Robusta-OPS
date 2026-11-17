@@ -914,6 +914,90 @@ class S {
     'Другой номер',
   );
 
+  // ---- Shop (docs/products.md) ----------------------------------------------
+
+  String get shop => _t('Shop', "Do'kon", 'Магазин');
+  String get shopTitle => _t(
+    'Coffee to take home',
+    'Uyga kofe',
+    'Кофе домой',
+  );
+  String get shopSubtitle => _t(
+    'Beans, ground coffee and drip bags from the shelf',
+    'Donacha, maydalangan kofe va drip-paketlar javondan',
+    'Зерно, молотый кофе и дрип-пакеты с полки',
+  );
+  String get seeAll => _t('See all', 'Hammasi', 'Все');
+  String get allCategories => _t('All', 'Hammasi', 'Все');
+  String get shopEmpty => _t(
+    'Nothing in the shop yet.',
+    "Do'konda hozircha hech narsa yo'q.",
+    'В магазине пока ничего нет.',
+  );
+  String fromPrice(String price) => _t('from $price', '$price dan', 'от $price');
+  String get soldOutHere =>
+      _t('Out of stock here', 'Bu filialda tugagan', 'Нет в этом филиале');
+  String get lowStock => _t('Only a few left', 'Kam qoldi', 'Осталось мало');
+  String get pickBranchForStock => _t(
+    'Choose a branch in the cart to see what it has.',
+    "Filialda borligini ko'rish uchun savatda filialni tanlang.",
+    'Выберите филиал в корзине, чтобы увидеть наличие.',
+  );
+  String get pack => _t('Pack', 'Qadoq', 'Упаковка');
+  String get grind => _t('Grind', 'Maydalash', 'Помол');
+  String get tasteNotes => _t('Taste notes', "Ta'm notalari", 'Вкусовые ноты');
+  String get process => _t('Process', 'Ishlov usuli', 'Обработка');
+  String get arabica => _t('Arabica', 'Arabika', 'Арабика');
+  String get scaScore => _t('SCA score', 'SCA balli', 'Оценка SCA');
+  String roastLevel(String wire) => switch (wire) {
+    'Light' => _t('Light', 'Och', 'Светлая'),
+    'Medium' => _t('Medium', "O'rtacha", 'Средняя'),
+    'Dark' => _t('Dark', "To'q", 'Тёмная'),
+    _ => wire,
+  };
+  String processName(String wire) => switch (wire) {
+    'washed' => _t('Washed', 'Yuvilgan', 'Мытая'),
+    'natural' => _t('Natural', 'Tabiiy', 'Натуральная'),
+    'honey' => _t('Honey', 'Honey', 'Хани'),
+    'anaerobic' => _t('Anaerobic', 'Anaerob', 'Анаэробная'),
+    _ => wire,
+  };
+  String grindName(String id) => switch (id) {
+    'whole' => _t('Whole beans', 'Donacha', 'В зёрнах'),
+    'espresso' => _t('For espresso', 'Espresso uchun', 'Под эспрессо'),
+    'moka' => _t('For moka pot', 'Geyzer uchun', 'Для гейзерной кофеварки'),
+    'filter' => _t('For filter', 'Filtr uchun', 'Под фильтр'),
+    'french_press' =>
+      _t('For French press', 'French press uchun', 'Для френч-пресса'),
+    'turka' => _t('For turka', 'Turka uchun', 'Для турки'),
+    _ => id,
+  };
+  String get whereInStock =>
+      _t('Which branch has it?', 'Qaysi filialda bor?', 'Где есть в наличии?');
+  String get noBranchHasIt => _t(
+    'No branch has it right now.',
+    "Hozir hech bir filialda yo'q.",
+    'Сейчас нет ни в одном филиале.',
+  );
+  String get pickThisBranch =>
+      _t('Order from here', 'Shu yerdan olish', 'Заказать отсюда');
+  String get fromShelf => _t('From the shelf', 'Javondan', 'С полки');
+  String outOfStock(String name) => _t(
+    '$name is out of stock at this branch, so it is not in the total.',
+    "$name bu filialda tugagan, shuning uchun summaga kirmaydi.",
+    '$name нет в наличии в этом филиале, поэтому не входит в сумму.',
+  );
+  String get qtyLimited => _t(
+    'The branch has fewer than you chose, so the quantity was lowered.',
+    'Filialda siz tanlagandan kam bor, shuning uchun soni kamaytirildi.',
+    'В филиале меньше, чем вы выбрали, поэтому количество уменьшено.',
+  );
+  String maxPerProduct(int n) => _t(
+    'At most $n of one product per order.',
+    "Bitta buyurtmada bir mahsulotdan ko'pi bilan $n ta.",
+    'Не больше $n шт. одного товара в заказе.',
+  );
+
   // ---- Notifications (local fallback) ---------------------------------------
 
   String get orderUpdated => _t(

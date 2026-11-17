@@ -240,7 +240,11 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                     const SizedBox(width: AppSpace.lg),
                                     Expanded(
                                       child: Text(
-                                        l.displayName,
+                                        // A shelf product's grind, in the app's words.
+                                        l.grindId != null &&
+                                                l.grindId != 'whole'
+                                            ? '${l.displayName} · ${context.s.grindName(l.grindId!)}'
+                                            : l.displayName,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                           fontSize: AppFont.bodyLg,

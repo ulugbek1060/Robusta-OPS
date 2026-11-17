@@ -497,6 +497,14 @@ class _OrderCard extends ConsumerWidget {
     Map<String, LineChoice> choices,
     S s,
   ) {
+    // A shelf product: its pack and grind (docs/products.md).
+    if (line.isProduct) {
+      return [
+        ?line.variantLabel,
+        if (line.grindId != null && line.grindId != 'whole')
+          s.grindName(line.grindId!),
+      ].join(' · ');
+    }
     if (line.serverHasChoices) {
       return [
         ?line.sizeLabel,
@@ -756,7 +764,9 @@ class _LineRow extends StatelessWidget {
         _LineStepper(
           qty: line.qty,
           onMinus: () => onQty(line.qty - 1),
-          onPlus: line.qty < 99 ? () => onQty(line.qty + 1) : null,
+          onPlus: line.qty < (line.isProduct ? maxProductQty : 99)
+              ? () => onQty(line.qty + 1)
+              : null,
         ),
       ],
     ),
@@ -1154,15 +1164,14 @@ class _RemovedNotice extends ConsumerWidget {
         Icon(AppIcons.info, color: AppColors.terracotta, size: AppIcon.md),
         const SizedBox(width: AppSpace.md),
         Expanded(
-          child: Text(
-            line.reason == RemovedReason.notAtBranch
-                ? context.s.notAtBranch(
-                    line.name,
-                    ref.watch(currentBranchProvider)?.name ?? '',
-                  )
-                : context.s.unavailable(line.name),
-            style: const TextStyle(fontSize: AppFont.bodyMd),
-          ),
+          child: Text(switch (line.reason) {
+            RemovedReason.notAtBranch => context.s.notAtBranch(
+              line.name,
+              ref.watch(currentBranchProvider)?.name ?? '',
+            ),
+            RemovedReason.outOfStock => context.s.outOfStock(line.name),
+            _ => context.s.unavailable(line.name),
+          }, style: const TextStyle(fontSize: AppFont.bodyMd)),
         ),
         // Such a line holds the order back, so it can be taken out here.
         TextButton(

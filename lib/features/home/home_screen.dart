@@ -8,6 +8,8 @@ import '../../core/i18n/app_lang.dart';
 import '../../data/models/cart.dart';
 import '../../data/models/menu.dart';
 import '../../data/models/order.dart';
+import '../shop/shop_row.dart';
+import '../../state/shop_state.dart';
 import '../../state/app_state.dart';
 import '../../state/branch_state.dart';
 import '../../state/cart_state.dart';
@@ -258,6 +260,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(cartProvider);
     ref.invalidate(menuProvider);
     ref.invalidate(topSellersProvider);
+    ref.invalidate(shopProductsProvider);
     await ref.read(menuProvider.future).catchError((_) => <MenuItem>[]);
   }
 
@@ -287,6 +290,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SliverToBoxAdapter(child: BranchCarousel()),
               // What sells best, under the branches.
               const SliverToBoxAdapter(child: TopSellersRow()),
+              // Coffee to take home, from the shelf (docs/products.md).
+              const SliverToBoxAdapter(child: ShopRow()),
             ],
             SliverToBoxAdapter(
               child: FadeSlideIn(

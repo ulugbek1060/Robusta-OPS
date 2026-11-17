@@ -5,6 +5,7 @@ import '../data/models/cart.dart';
 import '../data/models/line_choice.dart';
 import '../data/models/menu.dart';
 import '../data/models/order.dart';
+import '../data/models/product.dart';
 import 'app_state.dart';
 import 'providers.dart';
 import 'session.dart';
@@ -45,7 +46,7 @@ class CartController extends AsyncNotifier<Cart> {
   /// The cart's lines by line key — one per drink and size.
   Map<String, CartDraft> _lines() => {
     for (final l in state.value?.lines ?? const <CartLine>[])
-      l.key: CartDraft(menuItemId: l.menuItemId, sizeId: l.sizeId, qty: l.qty),
+      l.key: l.toDraft(),
   };
 
   /// Moves lines whose size [menu] no longer sells to the default size,
@@ -58,6 +59,10 @@ class CartController extends AsyncNotifier<Cart> {
     final choices = ref.read(lineChoicesProvider.notifier);
     final next = <String, CartDraft>{};
     for (final d in lines.values) {
+      if (d.isProduct) {
+        next[d.key] = d;
+        continue;
+      }
       final item = byId[d.menuItemId];
       var line = d;
       if (item != null &&
@@ -148,6 +153,28 @@ class CartController extends AsyncNotifier<Cart> {
         await _put(lines);
       });
 
+  /// Adds [qty] of a shelf product (docs/products.md) in pack [variant],
+  /// ground as [grind] when the product offers a choice. Each pack and grind
+  /// is its own line. The branch's shelf may have fewer: the server then
+  /// returns the line cut down, and says so in the cart.
+  Future<void> addProduct(
+    ShopProduct product,
+    ShopVariant variant, {
+    GrindOption? grind,
+    int qty = 1,
+  }) => _run(() async {
+    final draft = CartDraft.product(
+      productId: product.id,
+      variantId: variant.id,
+      grind: grind?.id,
+      qty: qty,
+    );
+    final lines = _lines();
+    final prev = lines[draft.key]?.qty ?? 0;
+    lines[draft.key] = draft.withQty((prev + qty).clamp(1, maxProductQty));
+    await _put(lines);
+  });
+
   /// Sets the quantity of the line [key] (see [CartLine.key]); 0 removes it.
   Future<void> setQty(String key, int qty) => _run(() async {
     final lines = _lines();
@@ -156,7 +183,9 @@ class CartController extends AsyncNotifier<Cart> {
     if (qty <= 0) {
       lines.remove(key);
     } else {
-      lines[key] = line.withQty(qty.clamp(1, 99));
+      lines[key] = line.withQty(
+        qty.clamp(1, line.isProduct ? maxProductQty : 99),
+      );
     }
     await _put(lines);
   });
@@ -178,7 +207,11 @@ class CartController extends AsyncNotifier<Cart> {
           .where((l) => before[l.key] != null && before[l.key] != l.price)
           .length,
       notSold: cart.removed
-          .where((r) => r.reason == RemovedReason.notAtBranch)
+          .where(
+            (r) =>
+                r.reason == RemovedReason.notAtBranch ||
+                r.reason == RemovedReason.outOfStock,
+          )
           .length,
     );
   });

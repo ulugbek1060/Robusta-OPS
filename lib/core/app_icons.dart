@@ -540,4 +540,18 @@ abstract final class AppIcons {
     fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
+
+  // ---- Shop (docs/products.md) ---------------------------------------------
+
+  /// Packaged goods from the shelf: beans, ground coffee, drip bags.
+  static const IconData shop = IconData(
+    0xe390,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const IconData shopActive = IconData(
+    0xe390,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
 }
