@@ -6,7 +6,8 @@ import 'session.dart';
 
 /// This branch's menu: the chain items and the branch's own. Staff switch an
 /// item or a size on or off for this branch only (the server keeps it per
-/// branch); the counter-order picker reads it too.
+/// branch), and add, edit and delete the branch's own items; the
+/// counter-order picker reads it too.
 class MenuController extends AsyncNotifier<List<MenuItem>> {
   @override
   Future<List<MenuItem>> build() {
@@ -28,6 +29,33 @@ class MenuController extends AsyncNotifier<List<MenuItem>> {
   ) async => _replace(
     await ref.read(repoProvider).setSizeEnabled(item.id, sizeId, enabled),
   );
+
+  Future<MenuItem> create(MenuItemDraft draft) async {
+    final item = await ref.read(repoProvider).createMenuItem(draft);
+    final list = state.value;
+    if (list != null) state = AsyncData([...list, item]);
+    return item;
+  }
+
+  Future<MenuItem> edit(MenuItem item, MenuItemDraft draft) async =>
+      _replace(await ref.read(repoProvider).updateMenuItem(item.id, draft));
+
+  Future<MenuItem> setPhoto(MenuItem item, String filePath) async =>
+      _replace(await ref.read(repoProvider).uploadMenuImage(item.id, filePath));
+
+  Future<MenuItem> removePhoto(MenuItem item) async =>
+      _replace(await ref.read(repoProvider).removeMenuImage(item.id));
+
+  Future<void> delete(MenuItem item) async {
+    await ref.read(repoProvider).deleteMenuItem(item.id);
+    final list = state.value;
+    if (list != null) {
+      state = AsyncData([
+        for (final m in list)
+          if (m.id != item.id) m,
+      ]);
+    }
+  }
 
   MenuItem _replace(MenuItem updated) {
     final list = state.value;

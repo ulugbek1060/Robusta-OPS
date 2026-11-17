@@ -8,6 +8,9 @@
 // Use a seeded scratch database (npm run seed with a different MONGODB_URI),
 // never production.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:robusta_mobile_admin/core/api/api_client.dart';
 import 'package:robusta_mobile_admin/core/api/api_exception.dart';
@@ -133,6 +136,147 @@ void main() {
       await expectLater(repo.allOrders(), throwsA(isA<ApiException>()));
       expect(unauthorized, 1);
       expect(await store.read(), isNull);
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(seconds: 60)),
+  );
+
+  test(
+    "the branch's own menu items, the shelf's history and the reports",
+    () async {
+      final repo = AdminRepository(
+        ApiClient(session: MemorySessionStore(), language: () => 'en'),
+      );
+      await repo.login(_phone, _password);
+
+      // ---- A menu item of the branch's own: add, edit, photo, delete ----
+      final draft = MenuItemDraft(
+        name: 'Live test latte',
+        category: 'Coffee',
+        price: null,
+        sizes: const [
+          MenuSize(id: 's', enabled: true, price: 18000, volumeMl: 250),
+          MenuSize(id: 'm', enabled: true, price: 22000),
+          MenuSize(id: 'l', enabled: false, price: 26000),
+        ],
+        description: 'From live_api_test',
+        roast: 'Medium',
+        origin: 'Brazil',
+        caffeineMg: 120,
+        calories: null,
+        prepMinutes: 4,
+        ingredients: const [Ingredient('Espresso', '2 shots')],
+        available: true,
+      );
+      final made = await repo.createMenuItem(draft);
+      expect(made.editable, isTrue, reason: 'a branch owns what it adds');
+      expect(made.price, 22000, reason: 'priced by the default size, M');
+      expect(made.size('l')?.enabled, isFalse);
+      expect(
+        made.size('l')?.price,
+        26000,
+        reason: 'an off size keeps its price',
+      );
+      expect(made.ingredients.single.amount, '2 shots');
+      expect(made.calories, isNull);
+
+      final edited = await repo.updateMenuItem(
+        made.id,
+        MenuItemDraft(
+          name: 'Live test flat white',
+          category: 'Coffee',
+          price: 25000,
+          sizes: const [],
+          description: '',
+          roast: '',
+          origin: '',
+          caffeineMg: null,
+          calories: 90,
+          prepMinutes: null,
+          ingredients: const [],
+          available: false,
+        ),
+      );
+      expect(edited.name, 'Live test flat white');
+      expect(edited.price, 25000);
+      expect(edited.available, isFalse);
+      expect(edited.caffeineMg, isNull, reason: 'cleared fields are unset');
+      expect(edited.calories, 90);
+
+      // A 1×1 PNG, uploaded as the item's photo and removed again.
+      final png = File('${Directory.systemTemp.path}/robusta-live-test.png')
+        ..writeAsBytesSync(
+          base64Decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+          ),
+        );
+      final photographed = await repo.uploadMenuImage(made.id, png.path);
+      expect(photographed.imageUrl, startsWith('/uploads/'));
+      expect((await repo.removeMenuImage(made.id)).imageUrl, isEmpty);
+
+      await repo.deleteMenuItem(made.id);
+      expect((await repo.menu()).any((m) => m.id == made.id), isFalse);
+
+      // A chain item's details are the owner's.
+      final chain = (await repo.menu()).firstWhere((m) => !m.editable);
+      await expectLater(
+        repo.updateMenuItem(chain.id, draft),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.code,
+            'code',
+            'CHAIN_ITEM_READONLY',
+          ),
+        ),
+      );
+
+      // ---- History filters ----
+      final week = DayRange.lastDays(7);
+      final counter = await repo.orders(channel: Channel.counter, range: week);
+      expect(counter.docs.every((o) => o.channel == Channel.counter), isTrue);
+      final weekAgo = week.from;
+      expect(counter.docs.every((o) => !o.placedAt.isBefore(weekAgo)), isTrue);
+
+      // ---- The shelf: barcode, history, reports ----
+      final shelf = await repo.shelf();
+      final packed = shelf.products
+          .expand((p) => p.variants.map((v) => (p, v)))
+          .where((pv) => pv.$2.barcode.isNotEmpty)
+          .firstOrNull;
+      if (packed != null) {
+        final (p, v) = packed;
+        final (found, variantId) = await repo.byBarcode(v.barcode);
+        expect(found.id, p.id);
+        expect(variantId, v.id);
+      }
+      await expectLater(
+        repo.byBarcode('0000000000000'),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'BARCODE_UNKNOWN'),
+        ),
+      );
+
+      final receipts = await repo.stockMoves(reason: StockReason.receive);
+      expect(
+        receipts.docs.every((m) => m.reason == StockReason.receive),
+        isTrue,
+      );
+
+      final month = DayRange.lastDays(30);
+      if (shelf.canSeeCosts) {
+        final t = await repo.turnover(month, group: TurnoverGroup.product);
+        expect(t.days, 30);
+        final st = await repo.shopStats(month);
+        expect(st.series, isNotEmpty);
+      } else {
+        await expectLater(
+          repo.turnover(month),
+          throwsA(isA<ApiException>().having((e) => e.statusCode, '403', 403)),
+        );
+      }
+
+      expect((await repo.analytics(30)).shop, isNotNull);
+      await repo.logout();
     },
     skip: skip,
     timeout: const Timeout(Duration(seconds: 60)),

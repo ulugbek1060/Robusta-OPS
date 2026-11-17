@@ -8,9 +8,12 @@ import '../../data/models.dart';
 import '../../state/branch_data.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'menu_editor_screen.dart';
+import 'menu_item_screen.dart';
 
-/// The chain-wide menu. Staff mark an item sold out or back in stock; adding
-/// and editing items is the owner's job, in the owner panel.
+/// This branch's menu: the chain's items, which staff can only mark sold out
+/// (or switch a size off), and the branch's own, which staff add and edit
+/// (docs/branch-menu.md).
 class MenuScreen extends ConsumerStatefulWidget {
   const MenuScreen({super.key});
 
@@ -70,6 +73,14 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
 
     return Scaffold(
       appBar: AppBar(titleSpacing: AppSpace.page, title: Text(s.navMenu)),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'new-menu-item',
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<MenuItem>(builder: (_) => const MenuEditorScreen()),
+        ),
+        icon: const Icon(AppIcons.plus),
+        label: Text(s.newMenuItem),
+      ),
       body: menu.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => ErrorRetry(
@@ -155,6 +166,11 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.page,
                     ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MenuItemScreen(id: m.id),
+                      ),
+                    ),
                     leading: _Thumb(url: ApiConfig.resolveImage(m.imageUrl)),
                     title: Text(
                       m.name,
@@ -172,6 +188,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                         Text(
                           '${m.listedHere ? _price(m, lang) : s.notSoldHere} · '
                           '${s.category(m.category)}'
+                          '${m.editable ? ' · ${s.ownTag}' : ''}'
                           '${m.available ? '' : ' · ${s.unavailable}'}',
                           style: sans(
                             fontSize: AppFont.body,

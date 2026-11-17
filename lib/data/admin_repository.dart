@@ -39,6 +39,7 @@ class AdminRepository {
     OrderStatus? status,
     Channel? channel,
     int? days,
+    DayRange? range,
   }) async => Paged.fromJson(
     await _api.get(
       '/admin/orders',
@@ -49,6 +50,8 @@ class AdminRepository {
         'status': status?.wire,
         'channel': channel?.wire,
         'days': days,
+        // An explicit day range takes over from `days` on the server.
+        ...?range?.query,
       },
     ),
     Order.fromJson,
@@ -128,6 +131,32 @@ class AdminRepository {
       body: {'enabled': enabled},
     ),
   );
+
+  /// A new item of this branch's own; the server ties it to the branch.
+  Future<MenuItem> createMenuItem(MenuItemDraft draft) async =>
+      MenuItem.fromJson(await _api.post('/admin/menu', body: draft.toJson()));
+
+  /// Edits one of the branch's own items. A chain item is refused
+  /// (`CHAIN_ITEM_READONLY`).
+  Future<MenuItem> updateMenuItem(String id, MenuItemDraft draft) async =>
+      MenuItem.fromJson(
+        await _api.patch('/admin/menu/$id', body: draft.toJson()),
+      );
+
+  Future<void> deleteMenuItem(String id) => _api.delete('/admin/menu/$id');
+
+  /// Replaces the item's photo (JPG, PNG or WebP under 2 MB).
+  Future<MenuItem> uploadMenuImage(String id, String filePath) async =>
+      MenuItem.fromJson(
+        await _api.upload(
+          '/admin/menu/$id/image',
+          field: 'image',
+          filePath: filePath,
+        ),
+      );
+
+  Future<MenuItem> removeMenuImage(String id) async =>
+      MenuItem.fromJson(await _api.delete('/admin/menu/$id/image'));
 
   // ---- Customers ----
 
@@ -243,5 +272,48 @@ class AdminRepository {
       if (supplier.isNotEmpty) 'supplier': supplier,
       if (invoiceNo.isNotEmpty) 'invoiceNo': invoiceNo,
     },
+  );
+
+  /// The shelf product whose pack has [code] (`BARCODE_UNKNOWN` when none).
+  Future<(ShelfProduct, String)> byBarcode(String code) async {
+    final j = await _api.get(
+      '/admin/products/by-barcode/${Uri.encodeComponent(code.trim())}',
+    );
+    return (ShelfProduct.fromJson(j['product'] as Json), '${j['variantId']}');
+  }
+
+  /// The shelf's history, newest first.
+  Future<Paged<StockMoveRecord>> stockMoves({
+    int page = 1,
+    int limit = 25,
+    StockReason? reason,
+    DayRange? range,
+  }) async => Paged.fromJson(
+    await _api.get(
+      '/admin/stock/moves',
+      query: {
+        'page': page,
+        'limit': limit,
+        'reason': reason?.wire,
+        ...?range?.query,
+      },
+    ),
+    StockMoveRecord.fromJson,
+  );
+
+  /// Managers only (`COSTS_FORBIDDEN` otherwise): stock in and out, with profit.
+  Future<TurnoverReport> turnover(
+    DayRange range, {
+    TurnoverGroup group = TurnoverGroup.variant,
+  }) async => TurnoverReport.fromJson(
+    await _api.get(
+      '/admin/shop/turnover',
+      query: {...range.query, 'groupBy': group.wire},
+    ),
+  );
+
+  /// Managers only: KPIs against the previous period, and the lists.
+  Future<ShopStats> shopStats(DayRange range) async => ShopStats.fromJson(
+    await _api.get('/admin/shop/stats', query: range.query),
   );
 }

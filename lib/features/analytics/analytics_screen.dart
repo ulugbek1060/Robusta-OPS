@@ -186,6 +186,80 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     ],
                   ),
                 ),
+                if (a.shop case final shop? when shop.units > 0) ...[
+                  const SizedBox(height: AppSpace.x3l),
+                  Panel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.shopSales, style: display(AppFont.titleLg)),
+                        const SizedBox(height: AppSpace.xxs),
+                        Text(
+                          s.shopSalesHint,
+                          style: sans(
+                            fontSize: AppFont.body,
+                            color: context.colors.muted,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.lg),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: KpiTile(
+                                label: s.revenue,
+                                value: shortMoney(shop.revenue, lang),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpace.md),
+                            Expanded(
+                              child: KpiTile(
+                                label: s.unitsSold,
+                                value: '${shop.units}',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.md),
+                        for (final t in shop.topProducts)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppSpace.sm,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t.name,
+                                        style: sans(
+                                          fontSize: AppFont.bodyLg,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Text(
+                                        s.sold(t.units),
+                                        style: sans(
+                                          fontSize: AppFont.body,
+                                          color: context.colors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  money(t.revenue, lang),
+                                  style: sans(fontSize: AppFont.bodyMd),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ],

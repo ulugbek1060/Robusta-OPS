@@ -82,6 +82,21 @@ class ApiClient {
   Future<Json> patch(String path, {Object? body}) =>
       _send('PATCH', path, body: body);
 
+  Future<Json> delete(String path) => _send('DELETE', path);
+
+  /// A multipart POST of one file under [field] (the server's `image`).
+  /// Dio adds the multipart boundary to the content type itself.
+  Future<Json> upload(
+    String path, {
+    required String field,
+    required String filePath,
+  }) async => _send(
+    'POST',
+    path,
+    body: FormData.fromMap({field: await MultipartFile.fromFile(filePath)}),
+    contentType: Headers.multipartFormDataContentType,
+  );
+
   Map<String, String> _headers(String? cookie) => {
     'accept-language': language(),
     if (cookie != null) 'cookie': '$staffCookie=$cookie',
@@ -92,6 +107,7 @@ class ApiClient {
     String path, {
     Map<String, Object?>? query,
     Object? body,
+    String? contentType,
   }) async {
     final sent = await session.read();
     final headers = _headers(sent);
@@ -106,7 +122,11 @@ class ApiClient {
                 for (final e in query.entries)
                   if (e.value != null && e.value != '') e.key: e.value,
               },
-        options: Options(method: method, headers: headers),
+        options: Options(
+          method: method,
+          headers: headers,
+          contentType: contentType,
+        ),
       );
     } on DioException {
       throw ApiException(message: networkMessage(), code: ApiCode.network);

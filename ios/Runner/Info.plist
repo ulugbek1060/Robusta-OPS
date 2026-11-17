@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Robusta Admin uses the camera to scan product barcodes on the shelf and to photograph menu items.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Robusta Admin uses your photos to set a picture for a menu item.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

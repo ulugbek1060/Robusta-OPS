@@ -17,12 +17,17 @@ branch from the session.
 - **Pending app orders**: mobile-app orders waiting to be accepted appear over
   every tab with a 2-minute countdown (Accept, Decline, Accept all). The phone
   rings and vibrates until each one is answered.
-- **History**: every ticket, paged, with search and a status filter.
-- **Menu**: the chain-wide menu. Staff can switch an item to sold out and back;
-  only the owner can add or edit items.
+- **History**: every ticket, paged, with search and filters by status,
+  channel and dates.
+- **Menu**: the chain items, which staff can switch to sold out and back (or
+  switch a size off) for this branch, and the branch's own items, which staff
+  add, edit, photograph and delete (docs/branch-menu.md in robusta-web).
 - **Customers**: search, edit contact details, adjust loyalty points, and see a
   customer's tickets.
-- **More**: Analytics (7/30/90 days), Loyalty, Store settings (open/closed,
+- **Shelf** (under More): stock per pack with Receive / Write off / Count,
+  by hand or by scanning a barcode with the camera; the shelf's history; and,
+  for managers, the Turnover and Statistics reports.
+- **More**: Analytics (7/30/90 days, with shop products), Loyalty, Store settings (open/closed,
   hours), language (uz/ru/en), theme (as on the phone / light / dark),
   alerts on/off, log out.
 

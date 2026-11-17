@@ -391,9 +391,9 @@ class S {
     'Нет позиций по этому запросу.',
   );
   String get menuHint => _t(
-    'The menu is shared by every branch and managed by the owner. Here you can mark an item sold out, and switch its sizes S / M / L on or off.',
-    "Menyu barcha filiallar uchun umumiy, uni ega boshqaradi. Bu yerda mahsulot tugaganini belgilashingiz va S / M / L o'lchamlarini yoqib-o'chirishingiz mumkin.",
-    'Меню общее для всех филиалов, им управляет владелец. Здесь можно отметить, что позиция закончилась, и включить или выключить размеры S / M / L.',
+    'Chain items are set by the owner: here you mark one sold out, or switch its sizes S / M / L on or off. Items you add are this branch\'s own, and you can edit them.',
+    "Tarmoq mahsulotlarini ega belgilaydi: bu yerda ularning tugaganini belgilash yoki S / M / L o'lchamlarini yoqib-o'chirish mumkin. Siz qo'shgan mahsulotlar shu filialniki va ularni tahrirlash mumkin.",
+    'Позиции сети задаёт владелец: здесь можно отметить, что позиция закончилась, или включить и выключить размеры S / M / L. Добавленные вами позиции — собственные позиции филиала, их можно редактировать.',
   );
   String sizeSwitched(String name, String size, bool on) => on
       ? _t(
@@ -411,6 +411,34 @@ class S {
     'Size $size has no price yet. The owner sets it in the owner panel.',
     "$size o'lchamning narxi yo'q. Uni ega boshqaruv panelida belgilaydi.",
     'У размера $size нет цены. Её задаёт владелец в панели владельца.',
+  );
+  String get itemDescription => _t('Description', 'Tavsif', 'Описание');
+  String get roast => _t('Roast', 'Qovurilishi', 'Обжарка');
+  String get origin => _t('Origin', 'Kelib chiqishi', 'Происхождение');
+  String get caffeine => _t('Caffeine', 'Kofein', 'Кофеин');
+  String get calories => _t('Calories', 'Kaloriya', 'Калории');
+  String get prepTime =>
+      _t('Prep time', 'Tayyorlash vaqti', 'Время приготовления');
+  String mg(num n) => _t('$n mg', '$n mg', '$n мг');
+  String kcal(num n) => _t('$n kcal', '$n kkal', '$n ккал');
+  String ml(num n) => _t('$n ml', '$n ml', '$n мл');
+  String minutes(num n) => _t('$n min', '$n daq', '$n мин');
+  String get inStockHere => _t('In stock', 'Mavjud', 'В наличии');
+  String get inStockHint => _t(
+    'Switch off when it runs out. Only this branch is affected.',
+    "Tugaganda o'chiring. Faqat shu filialga ta'sir qiladi.",
+    'Выключите, когда закончится. Касается только этого филиала.',
+  );
+  String get sizesHint => _t(
+    'Switch a size off to stop selling it at this branch.',
+    "O'lchamni shu filialda sotmaslik uchun o'chiring.",
+    'Выключите размер, чтобы не продавать его в этом филиале.',
+  );
+  String get noPriceYet => _t('No price yet', "Narx yo'q", 'Нет цены');
+  String get itemGone => _t(
+    'This item is no longer on the menu.',
+    "Bu mahsulot endi menyuda yo'q.",
+    'Этой позиции больше нет в меню.',
   );
   String markedAvailable(String name, bool on) => on
       ? _t('$name is available', '$name mavjud', '«$name» в наличии')
@@ -677,6 +705,296 @@ class S {
     'Decline it, or receive the goods on the Shelf screen first.',
     'Rad eting yoki avval Qoldiq ekranida kirim qiling.',
     'Отклоните или сначала оформите приход на экране «Склад».',
+  );
+
+  // ---- Menu editor (the branch's own items, docs/branch-menu.md) ----
+
+  String get newMenuItem =>
+      _t('New menu item', 'Yangi menyu mahsuloti', 'Новая позиция меню');
+  String get editMenuItem => _t(
+    'Edit menu item',
+    'Menyu mahsulotini tahrirlash',
+    'Изменить позицию меню',
+  );
+  String get edit => _t('Edit', 'Tahrirlash', 'Изменить');
+  String get ownTag => _t('This branch', 'Shu filial', 'Этот филиал');
+  String get chainTag => _t('Chain', 'Tarmoq', 'Сеть');
+  String get chainReadonly => _t(
+    'A chain item: only the owner edits it. Here you can switch it and its sizes on or off for this branch.',
+    "Tarmoq mahsuloti: uni faqat egasi tahrirlaydi. Bu yerda uni va o'lchamlarini shu filial uchun yoqib-o'chirishingiz mumkin.",
+    'Позиция сети: редактирует только владелец. Здесь её и её размеры можно включить или выключить для этого филиала.',
+  );
+  String get ownItemHint => _t(
+    "This branch's own item: only this branch sells it, and you can edit or delete it.",
+    "Shu filialning o'z mahsuloti: uni faqat shu filial sotadi, uni tahrirlash yoki o'chirish mumkin.",
+    'Собственная позиция филиала: продаётся только здесь, её можно изменить или удалить.',
+  );
+  String addedHere(String name) => _t(
+    '$name added to this branch',
+    "$name shu filial menyusiga qo'shildi",
+    '«$name» добавлено в меню филиала',
+  );
+  String updatedHere(String name) =>
+      _t('$name saved', '$name saqlandi', '«$name» сохранено');
+  String removedFromMenu(String name) => _t(
+    '$name removed from the menu',
+    '$name menyudan olib tashlandi',
+    '«$name» убрано из меню',
+  );
+  String get deleteItem =>
+      _t('Delete item', "Mahsulotni o'chirish", 'Удалить позицию');
+  String deleteItemAsk(String name) => _t(
+    'Delete $name? It leaves the menu for good; past tickets keep it.',
+    "$name o'chirilsinmi? U menyudan butunlay olib tashlanadi; eski cheklarda qoladi.",
+    'Удалить «$name»? Позиция исчезнет из меню навсегда; в прошлых чеках она останется.',
+  );
+  String get delete => _t('Delete', "O'chirish", 'Удалить');
+  String get itemName => _t('Name', 'Nomi', 'Название');
+  String get categoryLabel => _t('Category', 'Kategoriya', 'Категория');
+  String get price => _t('Price', 'Narx', 'Цена');
+  String get priceRequired => _t(
+    'Name and a price greater than zero are required.',
+    "Nomi va noldan katta narx ko'rsatilishi shart.",
+    'Укажите название и цену больше нуля.',
+  );
+  String get descPlaceholder =>
+      _t("What's in it", 'Tarkibida nima bor', 'Что входит в состав');
+  String get availableCounter => _t(
+    'Available on the counter-order picker',
+    'Kassada buyurtma berishda mavjud',
+    'Доступно при оформлении на кассе',
+  );
+  String get photo => _t('Photo', 'Rasm', 'Фото');
+  String get choosePhoto => _t('Choose photo', 'Rasm tanlash', 'Выбрать фото');
+  String get replacePhoto =>
+      _t('Replace photo', 'Rasmni almashtirish', 'Заменить фото');
+  String get removePhoto =>
+      _t('Remove photo', "Rasmni o'chirish", 'Удалить фото');
+  String get takePhoto =>
+      _t('Take a photo', 'Suratga olish', 'Сфотографировать');
+  String get fromGallery => _t(
+    'Choose from the gallery',
+    'Galereyadan tanlash',
+    'Выбрать из галереи',
+  );
+  String get photoHint => _t(
+    'JPG, PNG or WebP, up to 2MB.',
+    'JPG, PNG yoki WebP, 2 MB gacha.',
+    'JPG, PNG или WebP, до 2 МБ.',
+  );
+  String get photoLater => _t(
+    'Uploaded once the item is saved.',
+    'Mahsulot saqlangach yuklanadi.',
+    'Загрузится после сохранения позиции.',
+  );
+  String get photoRemoved =>
+      _t('Photo removed', "Rasm o'chirildi", 'Фото удалено');
+  String get photoSaved => _t('Photo saved', 'Rasm saqlandi', 'Фото сохранено');
+  String get ingredients => _t('Ingredients', 'Tarkibi', 'Состав');
+  String get ingredient => _t('Ingredient', 'Masalliq', 'Ингредиент');
+  String get ingPlaceholder => _t('Oat milk', 'Suli suti', 'Овсяное молоко');
+  String get amount => _t('Amount', 'Miqdori', 'Количество');
+  String get addIngredient =>
+      _t('Add ingredient', "Masalliq qo'shish", 'Добавить ингредиент');
+  String get coffeeDetail => _t(
+    'Coffee detail — optional',
+    'Qahva haqida — ixtiyoriy',
+    'О кофе — необязательно',
+  );
+  String get notSet => _t('Not set', "Ko'rsatilmagan", 'Не указано');
+  String get caffeineMg => _t('Caffeine, mg', 'Kofein, mg', 'Кофеин, мг');
+  String get caloriesKcal =>
+      _t('Calories, kcal', 'Kaloriya, kkal', 'Калории, ккал');
+  String get prepMin => _t('Prep, min', 'Tayyorlash, daq', 'Готовка, мин');
+  String get sizesEditorHint => _t(
+    'Tick the sizes this item is sold in. Each size has its own full price; with no size on, the item has one price.',
+    "Mahsulot sotiladigan o'lchamlarni belgilang. Har bir o'lchamning o'z narxi bor; hech biri yoqilmasa, mahsulot bitta narxda.",
+    'Отметьте размеры, в которых продаётся позиция. У каждого размера своя полная цена; если ни один не включён, у позиции одна цена.',
+  );
+  String volumeMl(String size) => _t('$size, ml', '$size, ml', '$size, мл');
+  String sizePriceRequired(String size) => _t(
+    'Size $size is on — give it a price greater than zero.',
+    "$size o'lcham yoqilgan — noldan katta narx kiriting.",
+    'Размер $size включён — укажите цену больше нуля.',
+  );
+  String priceFromSize(String size) => _t(
+    'Set by the default size, $size',
+    "Standart o'lcham ($size) narxi",
+    'Задаётся размером по умолчанию, $size',
+  );
+
+  // ---- Shelf: scanning, history and reports (docs/shop-cost-and-reports.md) ----
+
+  String get shelfStock => _t('Stock', 'Qoldiq', 'Остатки');
+  String get stockHistory => _t('History', 'Tarix', 'История');
+  String get turnover => _t('Turnover', 'Aylanma', 'Оборот');
+  String get statistics => _t('Statistics', 'Statistika', 'Статистика');
+  String get scanBarcode =>
+      _t('Scan barcode', 'Shtrix-kodni skanerlash', 'Сканировать штрихкод');
+  String get scanHint => _t(
+    'Point the camera at the barcode on the pack.',
+    "Kamerani qadoqdagi shtrix-kodga qarating.",
+    'Наведите камеру на штрихкод на упаковке.',
+  );
+  String get barcode => _t('Barcode', 'Shtrix-kod', 'Штрихкод');
+  String get typeBarcode =>
+      _t('Type the barcode', 'Shtrix-kodni kiriting', 'Введите штрихкод');
+  String get find => _t('Find', 'Topish', 'Найти');
+  String get cameraUnavailable => _t(
+    'The camera is not available. Allow camera access in Settings, or type the code.',
+    "Kamera mavjud emas. Sozlamalarda kameraga ruxsat bering yoki kodni kiriting.",
+    'Камера недоступна. Разрешите доступ к камере в настройках или введите код.',
+  );
+  String get allReasons => _t('All reasons', 'Barcha sabablar', 'Все причины');
+  String reason(StockReason? r) => switch (r) {
+    StockReason.receive => _t('Received', 'Kirim', 'Приход'),
+    StockReason.sale => _t('Sold', 'Sotuv', 'Продажа'),
+    StockReason.returned => _t('Returned', 'Qaytarish', 'Возврат'),
+    StockReason.writeoff => _t(
+      'Written off',
+      'Hisobdan chiqarildi',
+      'Списание',
+    ),
+    StockReason.adjust => _t('Count', 'Inventarizatsiya', 'Инвентаризация'),
+    StockReason.costFix => _t(
+      'Cost corrected',
+      "Tannarx to'g'rilandi",
+      'Исправление себестоимости',
+    ),
+    null => '—',
+  };
+  String get movesEmpty =>
+      _t('No stock changes yet', "Hali o'zgarish yo'q", 'Изменений пока нет');
+  String orderN(String id) => _t('Order #$id', 'Buyurtma #$id', 'Заказ #$id');
+  String nowOnShelf(int n) =>
+      _t('$n on the shelf after', "keyin javonda $n", 'после: $n на полке');
+  String get cost => _t('Cost', 'Tannarx', 'Себестоимость');
+
+  String get rangeToday => _t('Today', 'Bugun', 'Сегодня');
+  String get rangeYesterday => _t('Yesterday', 'Kecha', 'Вчера');
+  String get rangeMonth => _t('This month', 'Shu oy', 'Этот месяц');
+  String get rangeLastMonth => _t('Last month', "O'tgan oy", 'Прошлый месяц');
+  String get rangeYear => _t('This year', 'Shu yil', 'Этот год');
+  String get rangePick => _t('Pick dates', 'Sanalarni tanlash', 'Выбрать даты');
+  String get anyDate => _t('Any date', 'Istalgan sana', 'Любая дата');
+  String get clearDates =>
+      _t('Clear date filter', 'Sanalarni tozalash', 'Сбросить даты');
+  String get allChannels => _t('All channels', 'Barcha kanallar', 'Все каналы');
+
+  /// A shop product's category (`PRODUCT_CATEGORIES` on the server).
+  String categoryOf(String c) => switch (c) {
+    'beans' => _t('Coffee beans', 'Kofe donachalari', 'Кофе в зёрнах'),
+    'ground' => _t('Ground coffee', 'Maydalangan kofe', 'Молотый кофе'),
+    'drip' => _t('Drip bags', 'Drip-paketlar', 'Дрип-пакеты'),
+    'capsules' => _t('Capsules', 'Kapsulalar', 'Капсулы'),
+    'instant' => _t('Instant coffee', 'Eruvchan kofe', 'Растворимый кофе'),
+    'accessories' => _t('Accessories', 'Aksessuarlar', 'Аксессуары'),
+    '' => '—',
+    _ => c,
+  };
+  String get groupBy => _t('Group by', 'Guruhlash', 'Группировать');
+  String group(TurnoverGroup g) => switch (g) {
+    TurnoverGroup.variant => _t(
+      'Product and pack',
+      'Mahsulot va qadoq',
+      'Товар и упаковка',
+    ),
+    TurnoverGroup.product => _t('Product', 'Mahsulot', 'Товар'),
+    TurnoverGroup.category => _t('Category', 'Kategoriya', 'Категория'),
+  };
+  String get opening => _t('Opening', 'Boshida', 'Начало');
+  String get received => _t('Received', 'Kirim', 'Приход');
+  String get soldUnits => _t('Sold', 'Sotildi', 'Продано');
+  String get returned => _t('Returned', 'Qaytdi', 'Возврат');
+  String get writtenOff => _t('Written off', 'Chiqarildi', 'Списано');
+  String get countAdjusted => _t('Count ±', 'Inventar. ±', 'Инвент. ±');
+  String get closing => _t('Closing', 'Oxirida', 'Конец');
+  String get costOfSales => _t('Cost of sales', 'Tannarx', 'Себестоимость');
+  String get grossProfit =>
+      _t('Gross profit', 'Yalpi foyda', 'Валовая прибыль');
+  String get markup => _t('Markup', 'Ustama', 'Наценка');
+  String get sellThrough => _t('Sell-through', 'Aylanish', 'Продаваемость');
+  String get daysOfStock =>
+      _t('Days of stock', 'Necha kunga', 'Хватит на, дн.');
+  String get stockValueLabel =>
+      _t('Stock value', 'Qoldiq qiymati', 'Стоимость остатка');
+  String get turnoverEmpty => _t(
+    'Nothing moved in this period.',
+    "Bu davrda harakat yo'q.",
+    'За этот период движений нет.',
+  );
+  String get turnoverHint => _t(
+    'Counts in units, money in sum. Markup is profit over cost. Days of stock: how long the closing stock lasts at this period\'s pace.',
+    "Son donada, pul so'mda. Ustama — foydaning tannarxga nisbati. Necha kunga: oxirgi qoldiq shu davr sur'atida necha kunga yetadi.",
+    'Количество в штуках, деньги в сумах. Наценка — прибыль к себестоимости. «Хватит на» — на сколько дней хватит остатка при темпе этого периода.',
+  );
+  String turnoverWarnings(int n) => _t(
+    '$n packs: the history does not add up to the count on the shelf. Count them to fix it.',
+    "$n ta qadoq: tarix javondagi soniga mos kelmaydi. Tuzatish uchun inventarizatsiya qiling.",
+    '$n упак.: история не сходится с остатком на полке. Проведите инвентаризацию.',
+  );
+  String unknownCostUnits(int n) => _t(
+    'Cost unknown for $n sold units. Enter receipt prices so profit is right.',
+    "$n ta sotilgan dona uchun tannarx noma'lum. Foyda to'g'ri bo'lishi uchun kirim narxlarini kiriting.",
+    'Себестоимость неизвестна для $n проданных шт. Указывайте цены прихода, чтобы прибыль считалась верно.',
+  );
+  String get vsPrev => _t('vs previous', 'avvalgiga', 'к прошлому');
+  String get noPrev => _t(
+    'no data before',
+    "avvalgi davrda ma'lumot yo'q",
+    'нет данных за прошлый период',
+  );
+  String markupPct(num n) => _t(
+    'markup ${n.round()}%',
+    'ustama ${n.round()}%',
+    'наценка ${n.round()}%',
+  );
+  String get revenueByDay =>
+      _t('Revenue by day', "Kunlar bo'yicha tushum", 'Выручка по дням');
+  String get byCategory =>
+      _t('By category', "Kategoriya bo'yicha", 'По категориям');
+  String get mostSold =>
+      _t('Most sold', "Eng ko'p sotilgan", 'Больше всего продано');
+  String get mostProfitable =>
+      _t('Most profitable', 'Eng foydali', 'Самые прибыльные');
+  String get runningOut => _t(
+    'Running out within a week',
+    'Bir hafta ichida tugaydi',
+    'Закончится в течение недели',
+  );
+  String get runningOutNone => _t(
+    'Nothing will run out within a week at this pace.',
+    'Shu tezlikda bir hafta ichida hech narsa tugamaydi.',
+    'При текущем темпе ничего не закончится в течение недели.',
+  );
+  String get slowMovers =>
+      _t('Slow movers', 'Sekin sotiladi', 'Медленно продаются');
+  String get slowNone => _t(
+    'Everything on the shelves is selling.',
+    'Javondagi hamma narsa sotilyapti.',
+    'Всё на полках продаётся.',
+  );
+  String get writeoffs => _t('Written off', 'Hisobdan chiqarilgan', 'Списания');
+  String daysLeft(num n) => _t(
+    '${n.round()} days left',
+    '${n.round()} kunga yetadi',
+    'хватит на ${n.round()} дн.',
+  );
+  String soldOnShelf(int sold, int qty) => _t(
+    'sold $sold · on shelf $qty',
+    'sotildi $sold · javonda $qty',
+    'продано $sold · на полке $qty',
+  );
+  String unitsN(int n) => _t('$n units', '$n dona', '$n шт.');
+
+  // ---- Analytics: shelf products ----
+
+  String get shopSales =>
+      _t('Shop products', "Do'kon mahsulotlari", 'Товары магазина');
+  String get shopSalesHint => _t(
+    'Beans and packs sold off the shelf, apart from drinks.',
+    "Ichimliklardan tashqari, javondan sotilgan qahva va qadoqlar.",
+    'Зерно и упаковки, проданные с полки, без напитков.',
   );
 }
 

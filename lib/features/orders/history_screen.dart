@@ -11,10 +11,11 @@ import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/paged_list.dart';
+import '../../widgets/range_picker.dart';
 import 'order_sheet.dart';
 
-/// Every ticket of the branch, paged from the server, with search and a
-/// status filter.
+/// Every ticket of the branch, paged from the server, with search and
+/// filters by status, channel and dates, as on the web panel.
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
 
@@ -26,6 +27,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   final _list = GlobalKey<PagedListState<Order>>();
   String _q = '';
   OrderStatus? _status;
+  Channel? _channel;
+  DayRange? _range;
   Timer? _debounce;
 
   @override
@@ -85,12 +88,47 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ],
             ),
           ),
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
+              children: [
+                for (final ch in <Channel?>[null, ...Channel.values])
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpace.sm),
+                    child: ChoiceChip(
+                      label: Text(ch == null ? s.allChannels : s.channel(ch)),
+                      selected: _channel == ch,
+                      onSelected: (_) {
+                        setState(() => _channel = ch);
+                        _list.currentState?.reload();
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          RangePicker(
+            value: _range,
+            allowAny: true,
+            onChanged: (r) {
+              setState(() => _range = r);
+              _list.currentState?.reload();
+            },
+          ),
           Expanded(
             child: PagedList<Order>(
               key: _list,
               load: (page) => ref
                   .read(repoProvider)
-                  .orders(page: page, q: _q, status: _status),
+                  .orders(
+                    page: page,
+                    q: _q,
+                    status: _status,
+                    channel: _channel,
+                    range: _range,
+                  ),
               empty: EmptyState(icon: AppIcons.receipt, text: s.historyEmpty),
               header: (total) =>
                   Text(s.matching(total), style: overline(context)),

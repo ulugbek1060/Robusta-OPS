@@ -250,11 +250,20 @@ class MenuItem {
     this.prepMinutes,
     this.sizes = const [],
     this.atBranch,
+    this.editable = false,
+    this.ingredients = const [],
   });
 
   final String id;
   final String name;
   final String category;
+
+  /// This branch's own item (docs/branch-menu.md): staff edit, re-photo and
+  /// delete it. A chain item is the owner's; here it can only be switched off.
+  final bool editable;
+
+  /// The recipe rows, as the owner or the branch entered them.
+  final List<Ingredient> ingredients;
 
   /// How this branch sells the item: sold here or not, at its own price and
   /// sizes (the owner sets these per branch). The other fields stay the
@@ -284,6 +293,8 @@ class MenuItem {
       prepMinutes: prepMinutes,
       sizes: b.sizes,
       atBranch: b,
+      editable: editable,
+      ingredients: ingredients,
     );
   }
 
@@ -331,7 +342,83 @@ class MenuItem {
     atBranch: j['atBranch'] is Json
         ? AtBranch.fromJson(j['atBranch'] as Json)
         : null,
+    editable: j['editable'] == true,
+    ingredients: [
+      for (final x in j['ingredients'] as List? ?? const [])
+        if (x is Json) Ingredient.fromJson(x),
+    ],
   );
+}
+
+/// One recipe row. [amount] is free text: "30 ml", "2 shots".
+class Ingredient {
+  const Ingredient(this.name, this.amount);
+
+  final String name;
+  final String amount;
+
+  factory Ingredient.fromJson(Json j) =>
+      Ingredient(_str(j['name']), _str(j['amount']));
+
+  Json toJson() => {'name': name, 'amount': amount};
+}
+
+const roastLevels = ['Light', 'Medium', 'Dark'];
+
+/// What the branch's item editor sends (`POST`/`PATCH /admin/menu`). With
+/// [sizes] on, the server takes the price from the default size.
+class MenuItemDraft {
+  const MenuItemDraft({
+    required this.name,
+    required this.category,
+    required this.price,
+    required this.sizes,
+    required this.description,
+    required this.roast,
+    required this.origin,
+    required this.caffeineMg,
+    required this.calories,
+    required this.prepMinutes,
+    required this.ingredients,
+    required this.available,
+  });
+
+  final String name;
+  final String category;
+  final int? price;
+  final List<MenuSize> sizes;
+  final String description;
+  final String roast;
+  final String origin;
+  final int? caffeineMg;
+  final int? calories;
+  final int? prepMinutes;
+  final List<Ingredient> ingredients;
+  final bool available;
+
+  Json toJson() => {
+    'name': name,
+    'category': category,
+    'price': ?price,
+    'sizes': [
+      for (final x in sizes)
+        {
+          'id': x.id,
+          'enabled': x.enabled,
+          'price': x.price,
+          'volumeMl': ?x.volumeMl,
+        },
+    ],
+    'description': description,
+    'roast': roast,
+    'origin': origin,
+    // Empty means "not recorded": the server unsets the field.
+    'caffeineMg': caffeineMg ?? '',
+    'calories': calories ?? '',
+    'prepMinutes': prepMinutes ?? '',
+    'ingredients': [for (final i in ingredients) i.toJson()],
+    'available': available,
+  };
 }
 
 /// One menu item as this branch sells it (`atBranch` on `/admin/menu`).
@@ -514,7 +601,11 @@ class AnalyticsSummary {
     required this.perChannel,
     required this.topItems,
     required this.buckets,
+    this.shop,
   });
+
+  /// Shelf products sold in the period, apart from drinks (docs/products.md).
+  final ShopSummary? shop;
 
   final int days;
   final num revenue;
@@ -554,8 +645,35 @@ class AnalyticsSummary {
         for (final b in j['buckets'] as List? ?? const [])
           (_str((b as Json)['date']), _num(b['revenue']) ?? 0),
       ],
+      shop: j['shop'] is Json ? ShopSummary.fromJson(j['shop'] as Json) : null,
     );
   }
+}
+
+class ShopSummary {
+  const ShopSummary({
+    required this.revenue,
+    required this.units,
+    required this.topProducts,
+  });
+
+  final num revenue;
+  final int units;
+  final List<TopItem> topProducts;
+
+  factory ShopSummary.fromJson(Json j) => ShopSummary(
+    revenue: _num(j['revenue']) ?? 0,
+    units: (_num(j['units']) ?? 0).toInt(),
+    topProducts: [
+      for (final t in j['topProducts'] as List? ?? const [])
+        if (t is Json)
+          TopItem(
+            _str(t['name']),
+            (_num(t['units']) ?? 0).toInt(),
+            _num(t['revenue']) ?? 0,
+          ),
+    ],
+  );
 }
 
 // ---- Shop (docs/products.md) ----
@@ -654,4 +772,369 @@ class Shelf {
 
   final List<ShelfProduct> products;
   final bool canSeeCosts;
+}
+
+/// Why a shelf count changed (`StockMove.reason` on the server).
+enum StockReason {
+  receive('receive'),
+  sale('sale'),
+  returned('return'),
+  writeoff('writeoff'),
+  adjust('adjust'),
+  costFix('cost_fix');
+
+  const StockReason(this.wire);
+  final String wire;
+
+  static StockReason? parse(Object? v) =>
+      values.where((r) => r.wire == v).firstOrNull;
+}
+
+/// One line of the shelf's history (`GET /admin/stock/moves`).
+class StockMoveRecord {
+  const StockMoveRecord({
+    required this.id,
+    required this.productName,
+    required this.variantLabel,
+    required this.delta,
+    required this.qtyAfter,
+    required this.reason,
+    required this.byName,
+    required this.note,
+    required this.at,
+    this.orderId,
+    this.unitCost,
+    this.costTotal,
+    this.supplier = '',
+    this.invoiceNo = '',
+  });
+
+  final String id;
+  final String productName;
+  final String variantLabel;
+  final int delta;
+  final int qtyAfter;
+  final StockReason? reason;
+  final String byName;
+  final String note;
+  final DateTime at;
+  final String? orderId;
+
+  /// Managers only (docs/shop-cost-and-reports.md).
+  final num? unitCost;
+  final num? costTotal;
+  final String supplier;
+  final String invoiceNo;
+
+  factory StockMoveRecord.fromJson(Json j) => StockMoveRecord(
+    id: _str(j['id']),
+    productName: _str(j['productName']),
+    variantLabel: _str(j['variantLabel']),
+    delta: (_num(j['delta']) ?? 0).toInt(),
+    qtyAfter: (_num(j['qtyAfter']) ?? 0).toInt(),
+    reason: StockReason.parse(j['reason']),
+    byName: _str(j['byName']),
+    note: _str(j['note']),
+    at: _date(j['at']) ?? DateTime.now(),
+    orderId: j['orderId'] is String && (j['orderId'] as String).isNotEmpty
+        ? j['orderId'] as String
+        : null,
+    unitCost: _num(j['unitCost']),
+    costTotal: _num(j['costTotal']),
+    supplier: _str(j['supplier']),
+    invoiceNo: _str(j['invoiceNo']),
+  );
+}
+
+/// A day range for the shop reports, sent as `YYYY-MM-DD`.
+class DayRange {
+  const DayRange(this.from, this.to);
+
+  final DateTime from;
+  final DateTime to;
+
+  /// The last [days] days, today included.
+  factory DayRange.lastDays(int days) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return DayRange(today.subtract(Duration(days: days - 1)), today);
+  }
+
+  static String day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  Map<String, Object?> get query => {'from': day(from), 'to': day(to)};
+
+  @override
+  bool operator ==(Object other) =>
+      other is DayRange &&
+      day(other.from) == day(from) &&
+      day(other.to) == day(to);
+
+  @override
+  int get hashCode => Object.hash(day(from), day(to));
+}
+
+/// How the turnover report groups its rows. `branch` is the owner's only.
+enum TurnoverGroup {
+  variant('variant'),
+  product('product'),
+  category('category');
+
+  const TurnoverGroup(this.wire);
+  final String wire;
+}
+
+/// One row (or the totals) of the turnover report: opening stock, what came
+/// in and went out, closing stock, and what the sales earned.
+class TurnoverFigures {
+  const TurnoverFigures({
+    required this.opening,
+    required this.received,
+    required this.sold,
+    required this.returned,
+    required this.writtenOff,
+    required this.adjusted,
+    required this.closing,
+    required this.revenue,
+    required this.cost,
+    required this.grossProfit,
+    required this.unknownCostUnits,
+    this.markupPct,
+    this.sellThroughPct,
+    this.daysOfStock,
+    this.stockValue,
+    this.name = '',
+    this.variant = '',
+    this.category = '',
+  });
+
+  final int opening;
+  final int received;
+  final int sold;
+  final int returned;
+  final int writtenOff;
+  final int adjusted;
+  final int closing;
+  final num revenue;
+  final num cost;
+  final num grossProfit;
+  final int unknownCostUnits;
+  final num? markupPct;
+  final num? sellThroughPct;
+  final num? daysOfStock;
+  final num? stockValue;
+
+  /// What the row is: a product and pack, a product, or a category.
+  final String name;
+  final String variant;
+  final String category;
+
+  factory TurnoverFigures.fromJson(Json j) => TurnoverFigures(
+    opening: (_num(j['opening']) ?? 0).toInt(),
+    received: (_num(j['received']) ?? 0).toInt(),
+    sold: (_num(j['sold']) ?? 0).toInt(),
+    returned: (_num(j['returned']) ?? 0).toInt(),
+    writtenOff: (_num(j['writtenOff']) ?? 0).toInt(),
+    adjusted: (_num(j['adjusted']) ?? 0).toInt(),
+    closing: (_num(j['closing']) ?? 0).toInt(),
+    revenue: _num(j['revenue']) ?? 0,
+    cost: _num(j['cost']) ?? 0,
+    grossProfit: _num(j['grossProfit']) ?? 0,
+    unknownCostUnits: (_num(j['unknownCostUnits']) ?? 0).toInt(),
+    markupPct: _num(j['markupPct']),
+    sellThroughPct: _num(j['sellThroughPct']),
+    daysOfStock: _num(j['daysOfStock']),
+    stockValue: _num(j['stockValue']),
+    name: _str(j['name']),
+    variant: _str(j['variant']),
+    category: _str(j['category']),
+  );
+}
+
+class TurnoverReport {
+  const TurnoverReport({
+    required this.days,
+    required this.rows,
+    required this.totals,
+    required this.warnings,
+  });
+
+  final int days;
+  final List<TurnoverFigures> rows;
+  final TurnoverFigures totals;
+
+  /// Variants whose history does not add up to the count on the shelf.
+  final int warnings;
+
+  factory TurnoverReport.fromJson(Json j) => TurnoverReport(
+    days: (_num(j['days']) ?? 0).toInt(),
+    rows: [
+      for (final r in j['rows'] as List? ?? const [])
+        if (r is Json) TurnoverFigures.fromJson(r),
+    ],
+    totals: TurnoverFigures.fromJson(j['totals'] as Json? ?? const {}),
+    warnings: (j['warnings'] as List? ?? const []).length,
+  );
+}
+
+/// Revenue, cost, profit and units for one slice of the stats report.
+class Money4 {
+  const Money4({
+    required this.label,
+    required this.revenue,
+    required this.cost,
+    required this.grossProfit,
+    required this.units,
+  });
+
+  final String label;
+  final num revenue;
+  final num cost;
+  final num grossProfit;
+  final int units;
+
+  factory Money4.fromJson(Json j, String label) => Money4(
+    label: label,
+    revenue: _num(j['revenue']) ?? 0,
+    cost: _num(j['cost']) ?? 0,
+    grossProfit: _num(j['grossProfit']) ?? 0,
+    units: (_num(j['units']) ?? 0).toInt(),
+  );
+}
+
+class ShopKpis {
+  const ShopKpis({
+    required this.revenue,
+    required this.grossProfit,
+    required this.units,
+    required this.orders,
+    required this.avgTicket,
+    required this.writeOffValue,
+    required this.unknownCostUnits,
+    this.markupPct,
+  });
+
+  final num revenue;
+  final num grossProfit;
+  final int units;
+  final int orders;
+  final num avgTicket;
+  final num writeOffValue;
+  final int unknownCostUnits;
+  final num? markupPct;
+
+  factory ShopKpis.fromJson(Json j) => ShopKpis(
+    revenue: _num(j['revenue']) ?? 0,
+    grossProfit: _num(j['grossProfit']) ?? 0,
+    units: (_num(j['units']) ?? 0).toInt(),
+    orders: (_num(j['orders']) ?? 0).toInt(),
+    avgTicket: _num(j['avgTicket']) ?? 0,
+    writeOffValue: _num(j['writeOffValue']) ?? 0,
+    unknownCostUnits: (_num(j['unknownCostUnits']) ?? 0).toInt(),
+    markupPct: _num(j['markupPct']),
+  );
+}
+
+/// A product on the shelf with how fast it sells (slow movers, running out).
+class ShelfLine {
+  const ShelfLine({
+    required this.name,
+    required this.variant,
+    required this.qty,
+    required this.sold,
+    this.daysOfStock,
+  });
+
+  final String name;
+  final String variant;
+  final int qty;
+  final int sold;
+  final num? daysOfStock;
+
+  factory ShelfLine.fromJson(Json j) => ShelfLine(
+    name: _str(j['name']),
+    variant: _str(j['variant']),
+    qty: (_num(j['qty']) ?? 0).toInt(),
+    sold: (_num(j['sold']) ?? 0).toInt(),
+    daysOfStock: _num(j['daysOfStock']),
+  );
+}
+
+/// The shop's statistics for a period (`GET /admin/shop/stats`).
+class ShopStats {
+  const ShopStats({
+    required this.kpis,
+    required this.prev,
+    required this.stockValue,
+    required this.series,
+    required this.byCategory,
+    required this.byChannel,
+    required this.topSold,
+    required this.topProfit,
+    required this.slowMovers,
+    required this.runningOut,
+    required this.writeoffs,
+  });
+
+  final ShopKpis kpis;
+
+  /// The same figures for the period just before, for the change arrows.
+  final ShopKpis prev;
+  final num stockValue;
+
+  /// Revenue and profit per day (or week for long periods), oldest first.
+  final List<(String, Money4)> series;
+  final List<Money4> byCategory;
+  final List<Money4> byChannel;
+  final List<Money4> topSold;
+  final List<Money4> topProfit;
+  final List<ShelfLine> slowMovers;
+  final List<ShelfLine> runningOut;
+
+  /// (product · pack, units, value)
+  final List<(String, int, num)> writeoffs;
+
+  factory ShopStats.fromJson(Json j) {
+    List<Json> list(String k) => [
+      for (final x in j[k] as List? ?? const [])
+        if (x is Json) x,
+    ];
+    String product(Json x) => [
+      _str(x['name']),
+      _str(x['variant']),
+    ].where((p) => p.isNotEmpty).join(' · ');
+    final kpis = j['kpis'] as Json? ?? const {};
+    return ShopStats(
+      kpis: ShopKpis.fromJson(kpis),
+      prev: ShopKpis.fromJson(j['prevKpis'] as Json? ?? const {}),
+      stockValue: _num(kpis['stockValue']) ?? 0,
+      series: [
+        for (final x in list('series'))
+          (_str(x['date']), Money4.fromJson(x, _str(x['date']))),
+      ],
+      byCategory: [
+        for (final x in list('byCategory'))
+          Money4.fromJson(x, _str(x['category'])),
+      ],
+      byChannel: [
+        for (final x in list('byChannel'))
+          Money4.fromJson(x, _str(x['channel'])),
+      ],
+      topSold: [
+        for (final x in list('topSold')) Money4.fromJson(x, product(x)),
+      ],
+      topProfit: [
+        for (final x in list('topProfit')) Money4.fromJson(x, product(x)),
+      ],
+      slowMovers: [for (final x in list('slowMovers')) ShelfLine.fromJson(x)],
+      runningOut: [for (final x in list('runningOut')) ShelfLine.fromJson(x)],
+      writeoffs: [
+        for (final x in list('writeoffs'))
+          (product(x), (_num(x['units']) ?? 0).toInt(), _num(x['value']) ?? 0),
+      ],
+    );
+  }
 }

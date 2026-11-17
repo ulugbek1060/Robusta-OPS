@@ -9,9 +9,16 @@ import '../../state/providers.dart';
 import '../../state/shelf_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'barcode_scanner_screen.dart';
+import 'stats_tab.dart';
+import 'stock_history_tab.dart';
+import 'turnover_tab.dart';
 
 /// The branch's shelf (docs/products.md): how many of each shop product are
-/// here, and receive / write off / count. Products and prices are the owner's.
+/// here, and receive / write off / count, by hand or by scanning a pack's
+/// barcode; the shelf's history; and, for managers, the Turnover and
+/// Statistics reports (docs/shop-cost-and-reports.md). Products and prices
+/// are the owner's.
 class ShelfScreen extends ConsumerStatefulWidget {
   const ShelfScreen({super.key});
 
@@ -42,155 +49,258 @@ class _ShelfScreenState extends ConsumerState<ShelfScreen> {
     }
   }
 
+  /// Scan (or type) a barcode, find its pack, and offer the three moves.
+  Future<void> _scan(bool costs) async {
+    final s = S.of(context);
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
+    );
+    if (code == null || !mounted) return;
+    final (ShelfProduct, String) found;
+    try {
+      found = await ref.read(repoProvider).byBarcode(code);
+    } catch (e) {
+      if (mounted) showSnack(context, errorText(e, s), error: true);
+      return;
+    }
+    if (!mounted) return;
+    final (product, variantId) = found;
+    final variant = product.variants
+        .where((v) => v.id == variantId)
+        .firstOrNull;
+    if (variant == null) return;
+    final kind = await showModalBottomSheet<ShelfMove>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.x5l),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(product.name, style: display(AppFont.h3)),
+              Text(
+                '${variant.label} · ${s.onShelfHeld(variant.qty, variant.reserved)}',
+                style: sans(
+                  fontSize: AppFont.body,
+                  color: context.colors.muted,
+                ),
+              ),
+              const SizedBox(height: AppSpace.x3l),
+              for (final m in ShelfMove.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.sm),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: AppSize.button,
+                    child: m == ShelfMove.receive
+                        ? FilledButton(
+                            onPressed: () => Navigator.pop(context, m),
+                            child: Text(s.shelfMove(m)),
+                          )
+                        : OutlinedButton(
+                            onPressed: () => Navigator.pop(context, m),
+                            child: Text(s.shelfMove(m)),
+                          ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (kind != null && mounted) await _move(product, variant, kind, costs);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final lang = LanguageScope.of(context);
     final shelf = ref.watch(shelfProvider);
-    final q = _query.trim().toLowerCase();
+    final costs = shelf.value?.canSeeCosts ?? false;
+    final tabs = [
+      s.shelfStock,
+      s.stockHistory,
+      // Costs and profit: the owner and managers only.
+      if (costs) ...[s.turnover, s.statistics],
+    ];
 
-    return Scaffold(
-      appBar: AppBar(title: Text(s.shelf)),
-      body: shelf.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) =>
-            ErrorRetry(error: e, onRetry: () => ref.invalidate(shelfProvider)),
-        data: (shelf) {
-          final all = shelf.products;
-          final costs = shelf.canSeeCosts;
-          final shown = all
-              .where((p) => q.isEmpty || p.name.toLowerCase().contains(q))
-              .where((p) => !_lowOnly || p.variants.any((v) => v.free < 3))
-              .toList();
-          return RefreshIndicator(
-            onRefresh: () => ref.refresh(shelfProvider.future),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.page,
-                AppSpace.sm,
-                AppSpace.page,
-                AppSpace.x5l,
+    return DefaultTabController(
+      // Rebuilt when the tab count changes (costs known once the shelf loads).
+      key: ValueKey(tabs.length),
+      length: tabs.length,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(s.shelf),
+          actions: [
+            IconButton(
+              tooltip: s.scanBarcode,
+              icon: const Icon(AppIcons.barcode),
+              onPressed: () => _scan(costs),
+            ),
+          ],
+          bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [for (final t in tabs) Tab(text: t)],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _stock(context, shelf),
+            StockHistoryTab(costs: costs),
+            if (costs) ...[const TurnoverTab(), const StatsTab()],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stock(BuildContext context, AsyncValue<Shelf> shelf) {
+    final s = S.of(context);
+    final lang = LanguageScope.of(context);
+    final q = _query.trim().toLowerCase();
+    return shelf.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) =>
+          ErrorRetry(error: e, onRetry: () => ref.invalidate(shelfProvider)),
+      data: (shelf) {
+        final all = shelf.products;
+        final costs = shelf.canSeeCosts;
+        final shown = all
+            .where(
+              (p) =>
+                  q.isEmpty ||
+                  '${p.name} ${p.variants.map((v) => v.barcode).join(' ')}'
+                      .toLowerCase()
+                      .contains(q),
+            )
+            .where((p) => !_lowOnly || p.variants.any((v) => v.free < 3))
+            .toList();
+        return RefreshIndicator(
+          onRefresh: () => ref.refresh(shelfProvider.future),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.page,
+              AppSpace.sm,
+              AppSpace.page,
+              AppSpace.x5l,
+            ),
+            children: [
+              Text(
+                s.shelfHint,
+                style: sans(
+                  fontSize: AppFont.body,
+                  color: context.colors.muted,
+                ),
               ),
-              children: [
+              // Managers: what the shelf is worth (docs/shop-cost-and-reports.md).
+              if (costs) ...[
+                const SizedBox(height: AppSpace.xs),
                 Text(
-                  s.shelfHint,
+                  s.stockValue(
+                    money(
+                      all.fold<num>(
+                        0,
+                        (a, p) => p.variants.fold<num>(
+                          a,
+                          (b, v) => b + (v.avgCost ?? 0) * v.qty,
+                        ),
+                      ),
+                      lang,
+                    ),
+                  ),
                   style: sans(
                     fontSize: AppFont.body,
-                    color: context.colors.muted,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                // Managers: what the shelf is worth (docs/shop-cost-and-reports.md).
-                if (costs) ...[
-                  const SizedBox(height: AppSpace.xs),
-                  Text(
-                    s.stockValue(
-                      money(
-                        all.fold<num>(
-                          0,
-                          (a, p) => p.variants.fold<num>(
-                            a,
-                            (b, v) => b + (v.avgCost ?? 0) * v.qty,
-                          ),
-                        ),
-                        lang,
-                      ),
-                    ),
-                    style: sans(
-                      fontSize: AppFont.body,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpace.lg),
-                SearchField(
-                  hint: s.search,
-                  onChanged: (v) => setState(() => _query = v),
-                ),
-                const SizedBox(height: AppSpace.sm),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilterChip(
-                    label: Text(s.lowOnly),
-                    selected: _lowOnly,
-                    onSelected: (v) => setState(() => _lowOnly = v),
-                  ),
-                ),
-                if (shown.isEmpty)
-                  EmptyState(icon: AppIcons.package, text: s.shelfEmpty),
-                for (final p in shown)
-                  Card(
-                    margin: const EdgeInsets.only(top: AppSpace.lg),
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpace.x3l),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(p.name, style: display(AppFont.title)),
-                          for (final v in p.variants) ...[
-                            const Divider(height: AppSpace.x3l),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${v.label} · ${money(v.price, lang)}',
-                                        style: sans(
-                                          fontSize: AppFont.bodyLg,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      Text(
-                                        [
-                                          s.onShelfHeld(v.qty, v.reserved),
-                                          if (costs)
-                                            v.avgCost != null
-                                                ? s.costShort(
-                                                    money(v.avgCost!, lang),
-                                                  )
-                                                : s.costUnknown,
-                                        ].join(' · '),
-                                        style: sans(
-                                          fontSize: AppFont.body,
-                                          color: context.colors.muted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                _FreeBadge(variant: v),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpace.sm),
-                            Wrap(
-                              spacing: AppSpace.sm,
-                              children: [
-                                for (final m in ShelfMove.values)
-                                  m == ShelfMove.receive
-                                      ? FilledButton.tonal(
-                                          onPressed: () =>
-                                              _move(p, v, m, costs),
-                                          child: Text(s.shelfMove(m)),
-                                        )
-                                      : OutlinedButton(
-                                          onPressed: () =>
-                                              _move(p, v, m, costs),
-                                          child: Text(s.shelfMove(m)),
-                                        ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
               ],
-            ),
-          );
-        },
-      ),
+              const SizedBox(height: AppSpace.lg),
+              SearchField(
+                hint: s.search,
+                onChanged: (v) => setState(() => _query = v),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilterChip(
+                  label: Text(s.lowOnly),
+                  selected: _lowOnly,
+                  onSelected: (v) => setState(() => _lowOnly = v),
+                ),
+              ),
+              if (shown.isEmpty)
+                EmptyState(icon: AppIcons.package, text: s.shelfEmpty),
+              for (final p in shown)
+                Card(
+                  margin: const EdgeInsets.only(top: AppSpace.lg),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpace.x3l),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(p.name, style: display(AppFont.title)),
+                        for (final v in p.variants) ...[
+                          const Divider(height: AppSpace.x3l),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${v.label} · ${money(v.price, lang)}',
+                                      style: sans(
+                                        fontSize: AppFont.bodyLg,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      [
+                                        s.onShelfHeld(v.qty, v.reserved),
+                                        if (costs)
+                                          v.avgCost != null
+                                              ? s.costShort(
+                                                  money(v.avgCost!, lang),
+                                                )
+                                              : s.costUnknown,
+                                      ].join(' · '),
+                                      style: sans(
+                                        fontSize: AppFont.body,
+                                        color: context.colors.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              _FreeBadge(variant: v),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpace.sm),
+                          Wrap(
+                            spacing: AppSpace.sm,
+                            children: [
+                              for (final m in ShelfMove.values)
+                                m == ShelfMove.receive
+                                    ? FilledButton.tonal(
+                                        onPressed: () => _move(p, v, m, costs),
+                                        child: Text(s.shelfMove(m)),
+                                      )
+                                    : OutlinedButton(
+                                        onPressed: () => _move(p, v, m, costs),
+                                        child: Text(s.shelfMove(m)),
+                                      ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

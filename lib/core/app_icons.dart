@@ -225,4 +225,53 @@ abstract final class AppIcons {
     fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
+
+  /// A product barcode, for the shelf scanner. (Phosphor, regular)
+  static const IconData barcode = IconData(
+    0xe0b8,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Edit. (Phosphor, regular)
+  static const IconData pencil = IconData(
+    0xe3b4,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Delete. (Phosphor, regular)
+  static const IconData trash = IconData(
+    0xe4a6,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Take a photo. (Phosphor, regular)
+  static const IconData camera = IconData(
+    0xe10e,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// A photo from the gallery. (Phosphor, regular)
+  static const IconData image = IconData(
+    0xe2ca,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// A date range. (Phosphor, regular)
+  static const IconData calendar = IconData(
+    0xe10a,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Add. (Phosphor, regular)
+  static const IconData plus = IconData(
+    0xe3d4,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
 }
