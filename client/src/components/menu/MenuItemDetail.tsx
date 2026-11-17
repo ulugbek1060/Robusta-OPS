@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { X, PencilSimple, TrashSimple, Image as ImageIcon, Storefront } from '@phosphor-icons/react';
-import { useOwner } from './OwnerContext';
+import { useMenuOps } from './MenuOps';
 import { useUi } from '../../state/UiContext';
-import type { MenuItem, SizeId } from '../../types/menuItem';
-import { SizeToggles, priceText } from '../../components/SizeEditor';
+import { canEdit, soldHere, type MenuItem, type SizeId } from '../../types/menuItem';
+import { SizeToggles, priceText } from '../SizeEditor';
 import { errorMessage } from '../../lib/http';
 import { ownerApi } from '../../lib/ownerApi';
 import { sum } from '../../lib/format';
@@ -21,7 +21,7 @@ function Row({ label, value }: { label: string; value: string | null }) {
 }
 
 /** The item's full record, opened by clicking its card. */
-export default function OwnerMenuDetail({
+export default function MenuItemDetail({
   item,
   onClose,
   onEdit,
@@ -30,7 +30,7 @@ export default function OwnerMenuDetail({
   onClose: () => void;
   onEdit: (item: MenuItem) => void;
 }) {
-  const { branches, updateMenuItem, deleteMenuItem, setSizeEnabled } = useOwner();
+  const { scope, branchCount, branches, updateMenuItem, deleteMenuItem, setSizeEnabled, afterSave } = useMenuOps();
   const { flash } = useUi();
   const { t } = useT();
   const [confirming, setConfirming] = useState(false);
@@ -40,6 +40,10 @@ export default function OwnerMenuDetail({
     setBusy(true);
     try {
       await updateMenuItem(item.id, { available: !item.available });
+      await afterSave?.();
+      flash(item.available ? t('menu.deactivated', { name: item.name }) : t('menu.activated', { name: item.name }));
+    } catch (err) {
+      flash(errorMessage(err, t('common.somethingWrong')));
     } finally {
       setBusy(false);
     }
@@ -49,6 +53,7 @@ export default function OwnerMenuDetail({
     setBusy(true);
     try {
       await setSizeEnabled(item.id, sizeId, enabled);
+      await afterSave?.();
     } catch (err) {
       flash(errorMessage(err, t('common.somethingWrong')));
     } finally {
@@ -58,12 +63,18 @@ export default function OwnerMenuDetail({
 
   const remove = async () => {
     await deleteMenuItem(item.id);
+    await afterSave?.();
     setConfirming(false);
     flash(t('menu.removed', { name: item.name }));
     onClose();
   };
 
   const ingredients = item.ingredients ?? [];
+  const editable = canEdit(item);
+  // A chain item in the branch panel: on/off here only, and not while the owner has it off chain-wide.
+  const chainHere = scope === 'branch' && !item.branchId;
+  const chainOff = chainHere && item.chainAvailable === false;
+  const ownerBranch = scope === 'owner' && item.branchId ? branches?.find((b) => b.id === item.branchId)?.name ?? item.branchId : null;
 
   return (
     <aside className="ow-detail">
@@ -101,18 +112,37 @@ export default function OwnerMenuDetail({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-        <span style={{ fontFamily: 'var(--font-heading)', fontSize: priceText(item).includes('·') ? 15 : 22 }}>{priceText(item)}</span>
+        <span style={{ fontFamily: 'var(--font-heading)', fontSize: priceText(soldHere(item)).includes('·') ? 15 : 22 }}>{priceText(soldHere(item))}</span>
         <span className="tag tag-neutral">{t(`category.${item.category}`)}</span>
-        <button className={`tag ${item.available ? 'tag-teal' : 'tag-danger'}`} style={{ cursor: 'pointer', border: 0 }} onClick={toggle} disabled={busy}>
-          {item.available ? t('common.available') : t('common.unavailable')}
-        </button>
+        <span className={`tag ${item.available ? 'tag-teal' : 'tag-danger'}`}>{item.available ? t('menu.active') : t('menu.inactive')}</span>
+      </div>
+
+      {chainHere && (
+        <div className="text-muted" style={{ fontSize: 12, marginBottom: 12, padding: '8px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--color-neutral-900)' }}>
+          {t('menu.chainReadonly')}
+        </div>
+      )}
+      {ownerBranch && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, marginBottom: 12 }}>
+          <Storefront style={{ flexShrink: 0 }} /> {t('menu.onlyAt', { name: ownerBranch })}
+        </div>
+      )}
+
+      {/* Active / inactive: an inactive item is hidden in the customer app. */}
+      <label className="radio" style={{ marginBottom: 6 }}>
+        <input type="checkbox" checked={item.available} onChange={toggle} disabled={busy || chainOff} />
+        {chainHere ? t('menu.activeHere') : t('menu.activeToggle')}
+      </label>
+      <div className="text-muted" style={{ fontSize: 12, marginBottom: 14 }}>
+        {chainOff ? t('menu.chainOff') : item.available ? t('menu.activeHint') : t('menu.inactiveHint')}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
         <span className="text-muted" style={{ fontSize: 12 }}>
           {t('sizes.title')}
         </span>
-        <SizeToggles item={item} onToggle={(sizeId, on) => void toggleSize(sizeId, on)} busy={busy} />
+        {/* In the branch panel, the sizes as sold here. */}
+        <SizeToggles item={scope === 'branch' ? soldHere(item) : item} onToggle={(sizeId, on) => void toggleSize(sizeId, on)} busy={busy} />
       </div>
 
       {item.description && (
@@ -150,16 +180,18 @@ export default function OwnerMenuDetail({
         )}
       </div>
 
-      <AtBranches item={item} fallbackCount={branches.length} />
+      {scope === 'owner' && <AtBranches item={item} fallbackCount={branchCount} />}
 
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button className="btn btn-primary" onClick={() => onEdit(item)} style={{ gap: 5 }}>
-          <PencilSimple /> {t('common.edit')}
-        </button>
-        <button className="btn btn-ghost" onClick={() => setConfirming(true)} style={{ gap: 5, marginLeft: 'auto' }}>
-          <TrashSimple /> {t('common.remove')}
-        </button>
-      </div>
+      {editable && (
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-primary" onClick={() => onEdit(item)} style={{ gap: 5 }}>
+            <PencilSimple /> {t('common.edit')}
+          </button>
+          <button className="btn btn-ghost" onClick={() => setConfirming(true)} style={{ gap: 5, marginLeft: 'auto' }}>
+            <TrashSimple /> {t('common.remove')}
+          </button>
+        </div>
+      )}
 
       {confirming && (
         <div className="dialog-backdrop" onClick={() => setConfirming(false)}>

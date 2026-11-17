@@ -7,6 +7,7 @@ import { sum } from '../../lib/format';
 import { lineName, type Order, type OrderStatus } from '../../types/order';
 import type { MsgKey } from '../../i18n/en';
 import { useT } from '../../i18n/I18nContext';
+import PickupTag from '../../components/PickupTag';
 
 const NEXT_ACTION: Partial<Record<OrderStatus, { label: MsgKey; next: OrderStatus }>> = {
   pending: { label: 'action.accept', next: 'new' },
@@ -81,6 +82,14 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
             {order.customerPhone || t('order.noPhone')}
           </div>
         </div>
+        {order.pickupAt && (
+          <div>
+            <div className="text-muted" style={{ fontSize: 12 }}>
+              {t('pickup.label')}
+            </div>
+            <PickupTag order={order} />
+          </div>
+        )}
       </div>
 
       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 10 }}>{t('order.items')}</div>

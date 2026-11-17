@@ -1,6 +1,6 @@
 import { MenuItem } from '../models/MenuItem.js';
 import { Order } from '../models/Order.js';
-import { itemsAt } from './branchMenu.js';
+import { itemsAt, menuScope } from './branchMenu.js';
 import { daysBeforeNow } from './time.js';
 
 /** What counts as a sale: every ticket that was not cancelled or left waiting. */
@@ -54,7 +54,7 @@ export async function topSellers(opts: { branchId?: string | null; limit: number
   const unitsOf = new Map(sales.map((s) => [s._id, s.units]));
 
   // Only what can be ordered right now (and, at a branch, what it sells there).
-  const onSale = (await itemsAt(branchId, await MenuItem.find({ available: true, archived: { $ne: true } }, { _id: 0 }).lean())).filter((i) => i.listed);
+  const onSale = (await itemsAt(branchId, await MenuItem.find({ available: true, archived: { $ne: true }, ...menuScope(branchId) }, { _id: 0 }).lean())).filter((i) => i.listed);
 
   const sold = onSale
     .filter((i) => (unitsOf.get(i.id) ?? 0) > 0)

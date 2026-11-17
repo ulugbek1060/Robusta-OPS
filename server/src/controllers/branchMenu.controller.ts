@@ -7,7 +7,7 @@ import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagina
 import { oneOf } from '../lib/parse.js';
 import { readLimit, topSellers } from '../lib/topSellers.js';
 import { appSizes } from '../lib/sizes.js';
-import { asOverride, branchMenuRow, loadOverrides, patchOverride, saveOverride } from '../lib/branchMenu.js';
+import { asOverride, branchMenuRow, loadOverrides, menuScope, patchOverride, saveOverride } from '../lib/branchMenu.js';
 
 /* — the branch's logo and background photo — */
 
@@ -77,6 +77,8 @@ export async function listBranchMenu(req: Request, res: Response) {
 
   const filter = andFilters(
     { archived: { $ne: true } },
+    // The chain items and this branch's own; not other branches'.
+    menuScope(branch.id),
     category ? { category } : null,
     changedIds ? { id: { $in: changedIds } } : null,
     searchFilter(req.query.q, ['name', 'category', 'origin'])
@@ -97,7 +99,7 @@ export async function updateBranchMenuItem(req: Request, res: Response) {
     notFound(res);
     return;
   }
-  const item = await MenuItem.findOne({ id: req.params.itemId, archived: { $ne: true } }, { _id: 0 }).lean();
+  const item = await MenuItem.findOne({ id: req.params.itemId, archived: { $ne: true }, ...menuScope(branch.id) }, { _id: 0 }).lean();
   if (!item) {
     res.status(404).json({ error: 'Menu item not found' });
     return;
@@ -161,7 +163,10 @@ export async function itemAtBranches(req: Request, res: Response) {
     res.status(404).json({ error: 'Menu item not found' });
     return;
   }
-  const branches = await Branch.find({ archived: { $ne: true } }, { _id: 0, id: 1, name: 1 }).sort({ name: 1, id: 1 }).lean();
+  // A branch's own item is sold at that branch only.
+  const branches = await Branch.find({ archived: { $ne: true }, ...(item.branchId ? { id: item.branchId } : {}) }, { _id: 0, id: 1, name: 1 })
+    .sort({ name: 1, id: 1 })
+    .lean();
   const docs = await BranchMenuItem.find({ menuItemId: item.id }, { _id: 0 }).lean();
   const byBranch = new Map(docs.map((d) => [d.branchId, asOverride(d)]));
   res.json({

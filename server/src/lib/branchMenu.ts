@@ -17,12 +17,16 @@ export interface BranchSize {
 
 export interface Override {
   listed: boolean;
+  /** The branch's own on/off for a chain item (staff); `listed` is the owner's. */
+  available: boolean;
   price: number | null;
   sizes: BranchSize[];
 }
 
 interface Sellable {
   id: string;
+  /** The branch that owns the item; null/absent = a chain item. */
+  branchId?: string | null;
   price: number;
   sizes?: unknown;
 }
@@ -32,6 +36,7 @@ export function asOverride(raw: unknown): Override | null {
   const o = raw as Partial<Override>;
   return {
     listed: o.listed !== false,
+    available: o.available !== false,
     price: typeof o.price === 'number' && o.price > 0 ? o.price : null,
     sizes: (Array.isArray(o.sizes) ? o.sizes : [])
       .filter((s) => isSizeId(s?.id))
@@ -64,22 +69,41 @@ export function resolveItem<T extends Sellable>(item: T, ov: Override | null): T
   const chainHasSizes = defaultSize(item) !== null;
   const def = defaultSize({ sizes });
   // A sized item whose every size is off here is not sold here either.
-  const listed = ov.listed && (!chainHasSizes || def !== null);
+  const listed = ov.listed && ov.available && (!chainHasSizes || def !== null);
   const price = chainHasSizes ? (def?.price ?? item.price) : (ov.price ?? item.price);
   return { ...item, sizes, price, listed };
 }
 
-/** [items] as sold at [branchId]; with no branch, as the chain sells them. */
+/** The item belongs to another branch: never sold at [branchId] (or chain-wide). */
+export function foreignTo(item: { branchId?: string | null }, branchId: string | null | undefined): boolean {
+  return !!item.branchId && item.branchId !== branchId;
+}
+
+/**
+ * The Mongo filter for what a branch may sell: chain items plus its own. With
+ * no branch, chain items only. (`branchId: null` also matches a missing field.)
+ */
+export function menuScope(branchId: string | null | undefined) {
+  return branchId ? { branchId: { $in: [null, branchId] } } : { branchId: null };
+}
+
+/**
+ * [items] as sold at [branchId]; with no branch, as the chain sells them.
+ * Another branch's own item is never `listed`, so carts and orders drop it.
+ */
 export async function itemsAt<T extends Sellable>(branchId: string | null | undefined, items: T[]): Promise<(T & { listed: boolean })[]> {
-  if (!branchId || items.length === 0) return items.map((i) => ({ ...i, listed: true }));
+  if (!branchId || items.length === 0) return items.map((i) => ({ ...i, listed: !foreignTo(i, branchId) }));
   const overrides = await loadOverrides(branchId, items.map((i) => i.id));
-  return items.map((i) => resolveItem(i, overrides.get(i.id) ?? null));
+  return items.map((i) => {
+    const r = resolveItem(i, overrides.get(i.id) ?? null);
+    return foreignTo(i, branchId) ? { ...r, listed: false } : r;
+  });
 }
 
 /** What the branch panel shows beside a chain item: how this branch sells it. */
 export function atBranchView(item: Sellable, ov: Override | null) {
   const r = resolveItem(item, ov);
-  return { listed: r.listed, price: r.price, sizes: r.sizes, overridden: ov !== null };
+  return { listed: r.listed, available: ov?.available !== false, price: r.price, sizes: r.sizes, overridden: ov !== null };
 }
 
 /**
@@ -100,6 +124,8 @@ export function branchMenuRow<T extends Sellable & { name: string; category?: st
     // Sold chain-wide at all (the chain switch the owner has on the main menu).
     available: item.available !== false && !item.archived,
     listed: ov?.listed !== false,
+    // The branch staff's own switch ("sold out here").
+    branchAvailable: ov?.available !== false,
     chainPrice: item.price,
     price: ov?.price ?? null,
     sizes: chain.map((s) => {
@@ -121,7 +147,7 @@ export function branchMenuRow<T extends Sellable & { name: string; category?: st
 
 /** True when [ov] changes nothing — such an override is deleted, not stored. */
 export function isPlain(ov: Override): boolean {
-  return ov.listed && ov.price === null && ov.sizes.every((s) => s.enabled && s.price === null);
+  return ov.listed && ov.available && ov.price === null && ov.sizes.every((s) => s.enabled && s.price === null);
 }
 
 function readPrice(v: unknown): { ok: true; value: number | null } | { ok: false } {
@@ -141,11 +167,15 @@ const PRICE_ERROR = 'A branch price must be greater than zero, or empty for the 
 export function patchOverride(current: Override | null, body: Record<string, unknown>): { ok: true; value: Override } | { ok: false; error: string } {
   const next: Override = current
     ? { ...current, sizes: current.sizes.map((s) => ({ ...s })) }
-    : { listed: true, price: null, sizes: [] };
+    : { listed: true, available: true, price: null, sizes: [] };
 
   if ('listed' in body) {
     if (typeof body.listed !== 'boolean') return { ok: false, error: 'listed must be true or false.' };
     next.listed = body.listed;
+  }
+  if ('available' in body) {
+    if (typeof body.available !== 'boolean') return { ok: false, error: 'available must be true or false.' };
+    next.available = body.available;
   }
   if ('price' in body) {
     const p = readPrice(body.price);
@@ -185,7 +215,7 @@ export async function saveOverride(branchId: string, menuItemId: string, ov: Ove
   }
   await BranchMenuItem.updateOne(
     { branchId, menuItemId },
-    { $set: { listed: ov.listed, price: ov.price, sizes: ov.sizes, updatedAt: new Date() } },
+    { $set: { listed: ov.listed, available: ov.available, price: ov.price, sizes: ov.sizes, updatedAt: new Date() } },
     { upsert: true }
   );
   return ov;

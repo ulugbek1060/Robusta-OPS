@@ -21,6 +21,8 @@ export interface BranchMenuRow {
   available: boolean;
   /** False: this branch does not sell it. */
   listed: boolean;
+  /** False: the branch's staff switched it off there (sold out, …). */
+  branchAvailable?: boolean;
   chainPrice: number;
   /** A one-price item's price here; null = the chain price. */
   price: number | null;
@@ -38,6 +40,8 @@ export interface ItemAtBranch extends BranchMenuRow {
 
 export interface BranchMenuPatch {
   listed?: boolean;
+  /** The branch staff's own switch; the owner can turn it back on. */
+  available?: boolean;
   price?: number | null;
   sizes?: { id: SizeId; enabled?: boolean; price?: number | null }[];
 }

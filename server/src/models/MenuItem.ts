@@ -30,9 +30,9 @@ const sizeSchema = new Schema(
 );
 
 /**
- * The menu is chain-wide: one catalogue that every filial serves, managed by
- * the owner. It deliberately carries no `branchId` — an item added here shows
- * up at every branch at once.
+ * The menu: chain items (`branchId: null`), managed by the owner and served by
+ * every filial, and branch items (`branchId` set), which one branch added for
+ * itself and only it sells and edits (docs/branch-menu.md).
  */
 const menuItemSchema = new Schema(
   {
@@ -55,6 +55,8 @@ const menuItemSchema = new Schema(
     // A path under /uploads served by this API, set by the image upload route.
     imageUrl: { type: String, default: '' },
     available: { type: Boolean, required: true, default: true },
+    // The branch that owns the item; null (or absent) = a chain item.
+    branchId: { type: String, default: null, index: true },
     archived: { type: Boolean, default: false },
   },
   { versionKey: false }

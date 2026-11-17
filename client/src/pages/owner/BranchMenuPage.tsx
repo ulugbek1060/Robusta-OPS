@@ -243,7 +243,8 @@ function BranchMenuLine({ branchId, row, onSaved }: { branchId: string; row: Bra
   const reset = () => run(() => ownerApi.resetBranchMenuItem(branchId, row.id));
 
   const chainSizes = row.sizes.filter((s) => s.chainEnabled);
-  const sellsHere = row.listed && row.available;
+  const offByBranch = row.branchAvailable === false;
+  const sellsHere = row.listed && row.available && !offByBranch;
 
   return (
     <div style={{ display: 'flex', gap: 14, alignItems: 'center', padding: '12px 16px', borderTop: '1px solid var(--color-divider)', flexWrap: 'wrap', opacity: row.available ? 1 : 0.6 }}>
@@ -255,9 +256,15 @@ function BranchMenuLine({ branchId, row, onSaved }: { branchId: string; row: Bra
             {t(`category.${row.category}`)}
             {!row.available && ` · ${t('branchMenu.offChainWide')}`}
             {row.available && !row.listed && ` · ${t('branchMenu.notSoldHere')}`}
+            {row.available && row.listed && offByBranch && ` · ${t('branchMenu.offByBranch')}`}
           </span>
         </span>
       </label>
+      {row.available && row.listed && offByBranch && (
+        <button className="btn btn-ghost" disabled={busy} onClick={() => void patch({ available: true })} style={{ fontSize: 12 }}>
+          {t('branchMenu.turnOnHere')}
+        </button>
+      )}
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', opacity: sellsHere ? 1 : 0.5 }}>
         {chainSizes.length === 0 ? (

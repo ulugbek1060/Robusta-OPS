@@ -17,6 +17,8 @@ import { withExpiry } from '../lib/orderAcceptance.js';
 import { roundSum } from '../lib/money.js';
 import { oneOf } from '../lib/parse.js';
 import { HOUR_MS } from '../lib/time.js';
+import { APP_VISIBLE_BRANCH } from '../lib/branchVisibility.js';
+import { readPickup } from '../lib/pickup.js';
 
 const MAX_NOTE = 300;
 
@@ -60,6 +62,9 @@ function orderView(order: OrderDoc, branchName: string | null) {
     cancelReason: o.cancelReason ?? null,
     readyAt: o.readyAt ?? null,
     completedAt: o.completedAt ?? null,
+    // When it should be ready: 'asap' (made straight away) or 'scheduled'.
+    pickupMode: o.pickupMode ?? null,
+    pickupAt: o.pickupAt ?? null,
   };
 }
 
@@ -112,7 +117,7 @@ async function insertTicket(fields: Omit<OrderDoc, 'id' | 'placedAt' | 'status'>
 export async function placeOrder(req: Request, res: Response) {
   const shopper = req.shopper as Shopper;
   const customer = req.appCustomer as AppCustomerDoc | undefined;
-  const body = (req.body ?? {}) as { note?: unknown; name?: unknown; phone?: unknown };
+  const body = (req.body ?? {}) as { note?: unknown; name?: unknown; phone?: unknown; pickup?: unknown };
 
   if (body.note !== undefined && typeof body.note !== 'string') {
     res.status(400).json({ error: 'note must be text.' });
@@ -152,7 +157,7 @@ export async function placeOrder(req: Request, res: Response) {
     res.status(400).json({ error: 'Choose the branch that should prepare your order.', code: 'BRANCH_REQUIRED' });
     return;
   }
-  const branch = await Branch.findOne({ id: cart.branchId, archived: { $ne: true } }).lean();
+  const branch = await Branch.findOne({ id: cart.branchId, ...APP_VISIBLE_BRANCH }).lean();
   if (!branch) {
     res.status(409).json({ error: 'That branch is no longer available. Choose another.', code: 'BRANCH_UNAVAILABLE' });
     return;
@@ -177,6 +182,14 @@ export async function placeOrder(req: Request, res: Response) {
       { $set: { lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, qty: l.qty, ...(l.sizeId ? { sizeId: l.sizeId } : {}) })), updatedAt: new Date() } }
     );
     res.status(409).json({ error: 'A size you chose is no longer available.', code: 'CART_CHANGED', cart: { ...view, adjusted: [] } });
+    return;
+  }
+
+  // When it is collected. Checked against the cart's own prep estimate, so
+  // "now" is never sooner than the drinks can be made.
+  const pickup = readPickup(body.pickup, new Date(), view.prepMinutes, branch);
+  if (!pickup.ok) {
+    res.status(400).json({ error: pickup.error, code: 'PICKUP_INVALID' });
     return;
   }
 
@@ -214,6 +227,8 @@ export async function placeOrder(req: Request, res: Response) {
       note,
       lines: view.lines.map((l) => ({ menuItemId: l.menuItemId, name: l.name, qty: l.qty, price: l.price, ...(l.size ? { size: l.size } : {}) })),
       total: view.total,
+      pickupMode: pickup.mode,
+      pickupAt: pickup.at,
     } as Omit<OrderDoc, 'id' | 'placedAt' | 'status'>);
     // Rings the branch's Live orders board straight away, for staff to accept.
     const { _id, ...ticket } = order.toObject();

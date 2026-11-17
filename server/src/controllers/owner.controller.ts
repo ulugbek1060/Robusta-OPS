@@ -87,6 +87,7 @@ export async function createBranch(req: Request, res: Response) {
     opensAt: trimmedText(body.opensAt) || '07:00',
     closesAt: trimmedText(body.closesAt) || '21:00',
     isOpen: body.isOpen !== false,
+    active: body.active !== false,
   });
   res.status(201).json(branch);
 }
@@ -103,6 +104,7 @@ export async function updateBranch(req: Request, res: Response) {
   if (typeof body.closesAt === 'string' && body.closesAt.trim()) set.closesAt = body.closesAt.trim();
   if (typeof body.isOpen === 'boolean') set.isOpen = body.isOpen;
   if (typeof body.archived === 'boolean') set.archived = body.archived;
+  if (typeof body.active === 'boolean') set.active = body.active;
 
   const bio = readBio(body.bio);
   if (!bio.ok) {

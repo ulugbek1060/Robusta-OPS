@@ -58,8 +58,15 @@ export interface MenuItem {
   ingredients?: Ingredient[];
   /** A path under /uploads on the API, set by the upload route. */
   imageUrl?: string;
+  /** In the branch panel, a chain item's is as sold here (chain and branch both on). */
   available: boolean;
   archived?: boolean;
+  /** The branch that owns the item, sold only there; null/absent = a chain item. */
+  branchId?: string | null;
+  /** Branch panel: the chain's own on/off, apart from this branch's. */
+  chainAvailable?: boolean;
+  /** False in the branch panel for a chain item: only the owner edits it. */
+  editable?: boolean;
   /**
    * In the branch panel only: how this branch sells the item — sold here or
    * not, and its price and sizes here (the owner sets these per branch). The
@@ -70,6 +77,8 @@ export interface MenuItem {
 
 export interface AtBranch {
   listed: boolean;
+  /** This branch's own on/off for the item (staff). */
+  available?: boolean;
   price: number;
   sizes: MenuSize[];
   /** True when this branch has its own settings for the item. */
@@ -79,6 +88,11 @@ export interface AtBranch {
 /** The item as this branch sells it (its price and sizes), or as the chain does outside a branch. */
 export function soldHere(item: MenuItem): MenuItem {
   return item.atBranch ? { ...item, price: item.atBranch.price, sizes: item.atBranch.sizes } : item;
+}
+
+/** True when the item may be edited here (a branch's own item, or anything for the owner). */
+export function canEdit(item: Pick<MenuItem, 'editable'>): boolean {
+  return item.editable !== false;
 }
 
 /** False only when this branch does not sell the item. */

@@ -7,6 +7,7 @@ import { ApiError, errorMessage } from '../../lib/http';
 import { startPendingAlarm, stopPendingAlarm } from '../../lib/chime';
 import { lineName, type Order } from '../../types/order';
 import { useT } from '../../i18n/I18nContext';
+import PickupTag from '../../components/PickupTag';
 
 /** Cards on one page of the alert grid. */
 const PAGE_SIZE = 20;
@@ -64,6 +65,8 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
           {order.customerPhone}
         </div>
       )}
+      {/* Before accepting: wanted now, or for later? */}
+      <PickupTag order={order} />
 
       <ul className="po-lines">
         {order.lines.map((l, i) => (

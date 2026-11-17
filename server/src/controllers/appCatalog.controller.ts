@@ -4,8 +4,9 @@ import { MENU_CATEGORIES, MenuItem } from '../models/MenuItem.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
 import { oneOf } from '../lib/parse.js';
 import { appSizes } from '../lib/sizes.js';
-import { itemsAt, loadOverrides, resolveItem } from '../lib/branchMenu.js';
+import { itemsAt, loadOverrides, menuScope, resolveItem } from '../lib/branchMenu.js';
 import { readLimit, topSellers } from '../lib/topSellers.js';
+import { APP_VISIBLE_BRANCH } from '../lib/branchVisibility.js';
 
 // What the app may see of a menu item. `available` and `archived` are absent on
 // purpose: everything served here is orderable, so they would always be the
@@ -52,13 +53,13 @@ const BRANCH_FIELDS = {
 };
 
 export async function listBranches(_req: Request, res: Response) {
-  const branches = await Branch.find({ archived: { $ne: true } }, BRANCH_FIELDS).sort({ name: 1, id: 1 }).lean();
+  const branches = await Branch.find(APP_VISIBLE_BRANCH, BRANCH_FIELDS).sort({ name: 1, id: 1 }).lean();
   res.json({ docs: branches });
 }
 
 /** One branch with its profile — the app's branch page. */
 export async function getBranch(req: Request, res: Response) {
-  const branch = await Branch.findOne({ id: req.params.id, archived: { $ne: true } }, BRANCH_FIELDS).lean();
+  const branch = await Branch.findOne({ id: req.params.id, ...APP_VISIBLE_BRANCH }, BRANCH_FIELDS).lean();
   if (!branch) {
     res.status(404).json({ error: 'Branch not found', code: 'BRANCH_NOT_FOUND' });
     return;
@@ -70,7 +71,7 @@ export async function getBranch(req: Request, res: Response) {
 async function readBranchParam(req: Request): Promise<string | null | undefined> {
   const id = req.query.branchId;
   if (typeof id !== 'string' || !id) return null;
-  return (await Branch.exists({ id, archived: { $ne: true } })) ? id : undefined;
+  return (await Branch.exists({ id, ...APP_VISIBLE_BRANCH })) ? id : undefined;
 }
 
 function refuseBranch(res: Response) {
@@ -100,6 +101,8 @@ export async function listMenu(req: Request, res: Response) {
   const unlisted = branchId ? await unlistedAt(branchId) : [];
   const filter = andFilters(
     ORDERABLE,
+    // Chain items, plus the branch's own; never another branch's.
+    menuScope(branchId),
     unlisted.length ? { id: { $nin: unlisted } } : null,
     oneOf(MENU_CATEGORIES, category) ? { category } : null,
     searchFilter(req.query.search, ['name', 'category', 'origin'])
@@ -116,7 +119,7 @@ export async function getMenuItem(req: Request, res: Response) {
     refuseBranch(res);
     return;
   }
-  const item = await MenuItem.findOne({ id: req.params.id, ...ORDERABLE }, ITEM_FIELDS).lean();
+  const item = await MenuItem.findOne({ id: req.params.id, ...ORDERABLE, ...menuScope(branchId) }, ITEM_FIELDS).lean();
   const [resolved] = item ? await itemsAt(branchId, [item]) : [];
   if (!resolved || !resolved.listed) {
     res.status(404).json({ error: 'Menu item not found' });

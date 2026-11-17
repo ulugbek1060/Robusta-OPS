@@ -25,6 +25,7 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
     opensAt: branch?.opensAt ?? '07:00',
     closesAt: branch?.closesAt ?? '21:00',
     isOpen: branch?.isOpen ?? true,
+    active: branch?.active !== false,
     bio: branch?.bio ?? '',
   });
   // What happens to each image on save: a new file, removal, or nothing.
@@ -49,6 +50,7 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
         opensAt: form.opensAt,
         closesAt: form.closesAt,
         isOpen: form.isOpen,
+        active: form.active,
         bio: form.bio.trim(),
         lat: form.lat.trim() === '' ? null : Number(form.lat),
         lng: form.lng.trim() === '' ? null : Number(form.lng),
@@ -146,6 +148,13 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
           <input type="checkbox" checked={form.isOpen} onChange={(e) => setForm((f) => ({ ...f, isOpen: e.target.checked }))} />
           {t('branchForm.trading')}
         </label>
+        <label className="radio">
+          <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))} />
+          {t('branchForm.active')}
+        </label>
+        <div className="text-muted" style={{ fontSize: 12, marginTop: -6 }}>
+          {t('branchForm.activeHint')}
+        </div>
 
         {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
 

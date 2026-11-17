@@ -1,6 +1,7 @@
 import { Schema, model, type InferSchemaType } from 'mongoose';
 import mongoosePaginate from 'mongoose-paginate-v2';
 import { CANCEL_REASONS, CHANNELS } from '../config/orders.js';
+import { PICKUP_MODES } from '../lib/pickup.js';
 
 /**
  * `pending` is a mobile-app ticket waiting for staff to accept it (see
@@ -59,6 +60,11 @@ const orderSchema = new Schema(
     // Pending tickets only: when the offer to the branch runs out. Removed on accept.
     acceptBy: { type: Date },
     acceptedAt: { type: Date },
+    // App orders: when the customer collects it. 'asap' = made straight away;
+    // 'scheduled' = ready for a time they chose. `pickupAt` is when it should
+    // be ready either way (lib/pickup.ts). Absent on counter tickets.
+    pickupMode: { type: String, enum: PICKUP_MODES },
+    pickupAt: { type: Date },
     // Set with status 'cancelled', so the customer can be told why.
     cancelReason: { type: String, enum: CANCEL_REASONS },
   },

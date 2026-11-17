@@ -46,6 +46,8 @@ export interface MenuPayload {
   prepMinutes: number | null;
   ingredients: Ingredient[];
   available: boolean;
+  /** Owner only: a branch's id to sell it only there, or null for every branch. */
+  branchId?: string | null;
 }
 
 /**

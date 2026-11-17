@@ -88,6 +88,27 @@ const MESSAGES: Record<string, Translations> = {
   'Size prices must be zero or more.': { ru: 'Цена размера не может быть отрицательной.', uz: "O'lcham narxi manfiy bo'lishi mumkin emas." },
   'Every size that is on needs a price greater than zero.': { ru: 'У каждого включённого размера должна быть цена больше нуля.', uz: "Har bir yoqilgan o'lcham uchun noldan katta narx kerak." },
   'Volume must be between 1 and 5000 ml.': { ru: 'Объём должен быть от 1 до 5000 мл.', uz: "Hajm 1 dan 5000 ml gacha bo'lishi kerak." },
+  'This is a chain menu item: only the owner can change it. You can switch it on or off for your branch.': {
+    ru: 'Это позиция общего меню сети: изменить её может только владелец. Вы можете включить или выключить её для своего филиала.',
+    uz: "Bu tarmoqning umumiy menyusidagi mahsulot: uni faqat egasi o'zgartira oladi. Siz uni faqat o'z filialingiz uchun yoqib yoki o'chira olasiz.",
+  },
+  'The owner has switched this item off for the whole chain.': {
+    ru: 'Владелец выключил эту позицию для всей сети.',
+    uz: "Egasi bu mahsulotni butun tarmoq uchun o'chirib qo'ygan.",
+  },
+  'This size is switched off for the whole chain.': {
+    ru: 'Этот размер выключен для всей сети.',
+    uz: "Bu o'lcham butun tarmoq uchun o'chirilgan.",
+  },
+  'Choose a branch, or none for the whole chain.': {
+    ru: 'Выберите филиал или «Вся сеть».',
+    uz: "Filialni tanlang yoki butun tarmoq uchun bo'sh qoldiring.",
+  },
+  'available must be true or false.': { ru: 'available должен быть true или false.', uz: "available true yoki false bo'lishi kerak." },
+  'Pickup must be "asap" or "scheduled".': { ru: 'Время получения: «asap» или «scheduled».', uz: 'Olib ketish vaqti "asap" yoki "scheduled" bo\'lishi kerak.' },
+  'Choose a pickup time.': { ru: 'Выберите время получения.', uz: 'Olib ketish vaqtini tanlang.' },
+  'That pickup time has passed. Choose another.': { ru: 'Это время уже прошло. Выберите другое.', uz: "Bu vaqt o'tib ketdi. Boshqasini tanlang." },
+  'Choose a pickup time within the next few hours.': { ru: 'Выберите время в ближайшие несколько часов.', uz: 'Yaqin bir necha soat ichidagi vaqtni tanlang.' },
   'enabled must be true or false.': { ru: 'enabled должен быть true или false.', uz: "enabled true yoki false bo'lishi kerak." },
   'Set a price for this size before switching it on.': { ru: 'Сначала укажите цену для этого размера.', uz: "Avval bu o'lcham uchun narx belgilang." },
   'Caffeine, calories and prep time must be zero or more.': {
@@ -205,6 +226,7 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => Translations][] = [
   [/^Unknown menu item: (.+)\.$/, (m) => ({ ru: `Неизвестная позиция меню: ${m[1]}.`, uz: `Noma'lum menyu mahsuloti: ${m[1]}.` })],
   [/^(.+): that size is switched off\.$/, (m) => ({ ru: `${m[1]}: этот размер отключён.`, uz: `${m[1]}: bu o'lcham o'chirilgan.` })],
   [/^Note must be at most (\d+) characters\.$/, (m) => ({ ru: `Комментарий — не более ${m[1]} символов.`, uz: `Izoh ko'pi bilan ${m[1]} belgidan iborat bo'lishi kerak.` })],
+  [/^The branch closes at (.+)\. Choose an earlier time\.$/, (m) => ({ ru: `Филиал закрывается в ${m[1]}. Выберите время пораньше.`, uz: `Filial ${m[1]} da yopiladi. Ertaroq vaqtni tanlang.` })],
   [/^(.+) is closed right now\.$/, (m) => ({ ru: `${m[1]} сейчас закрыт.`, uz: `${m[1]} hozir yopiq.` })],
   [/^Password must be at least (\d+) characters\.$/, (m) => ({ ru: `Пароль — не менее ${m[1]} символов.`, uz: `Parol kamida ${m[1]} ta belgidan iborat bo'lishi kerak.` })],
   [

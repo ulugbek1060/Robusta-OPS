@@ -23,6 +23,9 @@ const branchMenuItemSchema = new Schema(
     menuItemId: { type: String, required: true },
     // false: the branch does not sell this item at all.
     listed: { type: Boolean, default: true },
+    // false: the branch's staff switched the item off here (sold out, …). The
+    // owner's `listed` is a different switch: the branch cannot undo that one.
+    available: { type: Boolean, default: true },
     // A one-price item's price at this branch; null = the chain price.
     price: { type: Number, min: 0, default: null },
     sizes: { type: [branchSizeSchema], default: [] },

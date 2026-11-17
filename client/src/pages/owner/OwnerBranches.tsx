@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { Plus, PencilSimple, ArrowRight, Archive, MapPin, ArrowSquareOut, Tag } from '@phosphor-icons/react';
+import { Plus, PencilSimple, ArrowRight, Archive, MapPin, ArrowSquareOut, Tag, Eye, EyeSlash } from '@phosphor-icons/react';
 import { useOwner } from './OwnerContext';
 import { useUi } from '../../state/UiContext';
 import { formatCoords, hasLocation, mapsUrl } from '../../lib/geo';
 import BranchFormDialog from './BranchFormDialog';
 import BranchMenuPage from './BranchMenuPage';
 import { BranchLogo } from '../../components/BranchLogo';
-import type { Branch } from '../../types/branch';
+import { isActiveBranch, type Branch } from '../../types/branch';
+import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
 
 export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Branch) => void }) {
-  const { branches, workers, loading, archiveBranch } = useOwner();
+  const { branches, workers, loading, archiveBranch, updateBranch } = useOwner();
+  const [busyId, setBusyId] = useState<string | null>(null);
   const { flash } = useUi();
   const { t } = useT();
   const [editing, setEditing] = useState<Branch | null>(null);
@@ -24,6 +26,20 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
     await archiveBranch(branch.id);
     setConfirming(null);
     flash(t('branches.closedFlash', { name: branch.name }));
+  };
+
+  /** Shows or hides the branch in the customer app; staff keep working either way. */
+  const toggleActive = async (branch: Branch) => {
+    const next = !isActiveBranch(branch);
+    setBusyId(branch.id);
+    try {
+      await updateBranch(branch.id, { active: next });
+      flash(next ? t('branches.activatedFlash', { name: branch.name }) : t('branches.deactivatedFlash', { name: branch.name }));
+    } catch (err) {
+      flash(errorMessage(err, t('common.somethingWrong')));
+    } finally {
+      setBusyId(null);
+    }
   };
 
   if (pricing) {
@@ -57,7 +73,7 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
 
       <div className="ad-kpi">
         {branches.map((b) => (
-          <div key={b.id} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
+          <div key={b.id} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden', opacity: isActiveBranch(b) ? 1 : 0.7 }}>
             {/* Background photo across the top, the logo overlapping its lower edge. */}
             <div style={{ margin: '-20px -20px 0', position: 'relative', marginBottom: 18 }}>
               <div style={{ aspectRatio: '16 / 6', background: b.coverUrl ? `center / cover no-repeat url("${b.coverUrl}")` : 'linear-gradient(135deg, var(--color-accent-100), var(--color-neutral-900))' }} />
@@ -73,9 +89,14 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
                   <p style={{ fontSize: 13, margin: '6px 0 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{b.bio}</p>
                 )}
               </div>
-              <span className={`tag ${b.isOpen ? 'tag-teal' : 'tag-neutral'}`} style={{ marginLeft: 'auto', flexShrink: 0 }}>
-                {b.isOpen ? t('common.isOpen') : t('common.isClosed')}
-              </span>
+              <div style={{ marginLeft: 'auto', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                <span className={`tag ${b.isOpen ? 'tag-teal' : 'tag-neutral'}`}>{b.isOpen ? t('common.isOpen') : t('common.isClosed')}</span>
+                {!isActiveBranch(b) && (
+                  <span className="tag tag-danger" title={t('branches.inactiveHint')}>
+                    {t('branches.inactive')}
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Location — a coordinate pair, with a link out to a map. */}
@@ -132,6 +153,15 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
               </button>
               <button className="btn btn-secondary" onClick={() => setEditing(b)} style={{ gap: 5 }}>
                 <PencilSimple /> {t('common.edit')}
+              </button>
+              <button
+                className="btn btn-secondary"
+                onClick={() => toggleActive(b)}
+                disabled={busyId === b.id}
+                style={{ gap: 5 }}
+                title={isActiveBranch(b) ? t('branches.deactivateTitle') : t('branches.activateTitle')}
+              >
+                {isActiveBranch(b) ? <EyeSlash /> : <Eye />} {isActiveBranch(b) ? t('branches.deactivate') : t('branches.activate')}
               </button>
               <button className="btn btn-ghost" onClick={() => setConfirming(b)} style={{ gap: 5, marginLeft: 'auto' }} title={t('branches.closeTitle')}>
                 <Archive />

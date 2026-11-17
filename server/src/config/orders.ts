@@ -15,6 +15,22 @@ export type CancelReason = (typeof CANCEL_REASONS)[number];
 export const CHANNELS = ['app', 'kiosk', 'counter'] as const;
 export type Channel = (typeof CHANNELS)[number];
 
+/**
+ * Pickup times for app orders (lib/pickup.ts, docs/pickup-time.md). Branch
+ * hours are wall-clock "HH:mm" at the branch; the offset turns a moment into
+ * that clock (Uzbekistan: UTC+5 all year, no daylight saving).
+ */
+export const PICKUP = {
+  defaultPrepMinutes: 5,
+  minPrepMinutes: 3,
+  maxPrepMinutes: 30,
+  // How far ahead a pickup can be scheduled.
+  maxAheadMinutes: 12 * 60,
+  // A chosen time this far in the past still counts (clock drift, slow tap).
+  graceMinutes: 2,
+  branchUtcOffsetMinutes: Number(process.env.BRANCH_UTC_OFFSET_MINUTES ?? 300),
+} as const;
+
 /** 1 point per 1 000 sum spent, credited when a ticket completes. */
 export function pointsForTotal(total: number): number {
   return Math.floor(total / 1000);

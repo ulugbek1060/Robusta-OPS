@@ -17,6 +17,11 @@ export interface Branch {
   coverUrl?: string;
   /** A short text about the branch, up to 500 characters. */
   bio?: string;
+  /**
+   * False: hidden from the customer app (list, page, cart, new orders) while
+   * staff keep working in it. Absent on old records means active.
+   */
+  active?: boolean;
   archived?: boolean;
   createdAt?: string;
 }
@@ -25,3 +30,8 @@ export const MAX_BIO = 500;
 
 /** The branch's logo or background photo. */
 export type BranchImageKind = 'logo' | 'cover';
+
+/** False only when the owner switched the branch inactive. */
+export function isActiveBranch(b: Pick<Branch, 'active'>): boolean {
+  return b.active !== false;
+}

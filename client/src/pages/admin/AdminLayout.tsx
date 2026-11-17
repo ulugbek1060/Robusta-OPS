@@ -12,6 +12,7 @@ import {
   SignOut,
 } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
+import { isActiveBranch } from '../../types/branch';
 import AdminLiveOrders from './AdminLiveOrders';
 import AdminOrderHistory from './AdminOrderHistory';
 import AdminCustomers from './AdminCustomers';
@@ -124,7 +125,10 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center', flexWrap: 'wrap' }}>
-            <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.search')} style={{ width: 'auto', minWidth: 160, flex: '1 1 160px' }} />
+            {/* The menu page has its own search, filters and status tabs. */}
+            {tab !== 'menu' && (
+              <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.search')} style={{ width: 'auto', minWidth: 160, flex: '1 1 160px' }} />
+            )}
             <button className="btn btn-secondary btn-icon" onClick={() => refreshOrders()} title={t('common.refresh')}>
               <ArrowsClockwise />
             </button>
@@ -133,6 +137,15 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
             </button>
           </div>
         </header>
+
+        {store && !isActiveBranch(store) && (
+          <div
+            role="status"
+            style={{ marginBottom: 18, padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--color-accent-100)', color: 'var(--color-accent-400)', fontSize: 13 }}
+          >
+            {t('admin.branchInactive')}
+          </div>
+        )}
 
         {tab === 'live' && <AdminLiveOrders onCounterOrder={() => setCounterOrderOpen(true)} />}
         {tab === 'history' && <AdminOrderHistory />}

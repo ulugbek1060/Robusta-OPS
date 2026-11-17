@@ -6,6 +6,8 @@ import type { Shopper } from '../middleware/customerSession.js';
 import { roundSum } from '../lib/money.js';
 import { chooseSize, priceIn, sizeView, type SizeId } from '../lib/sizes.js';
 import { itemsAt } from '../lib/branchMenu.js';
+import { prepEstimateMinutes } from '../lib/pickup.js';
+import { APP_VISIBLE_BRANCH } from '../lib/branchVisibility.js';
 
 const MAX_LINES = 50;
 const MAX_QTY = 99;
@@ -45,6 +47,8 @@ export interface CartView {
   removed: { menuItemId: string; name: string | null; reason: 'not_found' | 'unavailable' | 'not_at_branch' }[];
   /** Lines whose chosen size was switched off; they are now in the default size. */
   adjusted: { lineId: string; menuItemId: string; reason: 'size_removed' }[];
+  /** Minutes to make the cart's items (lib/pickup.ts) — the app's "ready at" for "Now". */
+  prepMinutes: number;
 }
 
 /** One stored cart line. */
@@ -58,11 +62,11 @@ export function lineKey(menuItemId: string, sizeId: string | null | undefined): 
   return sizeId ? `${menuItemId}~${sizeId}` : menuItemId;
 }
 
-/** The cart's branch as the cart screen shows it, or null if it is archived or gone. */
+/** The cart's branch as the cart screen shows it, or null if it is archived, inactive or gone. */
 async function activeBranch(id: string | null | undefined): Promise<CartBranch | null> {
   if (!id) return null;
   return Branch.findOne(
-    { id, archived: { $ne: true } },
+    { id, ...APP_VISIBLE_BRANCH },
     { _id: 0, id: 1, name: 1, address: 1, opensAt: 1, closesAt: 1, isOpen: 1, logoUrl: 1 }
   ).lean<CartBranch>();
 }
@@ -75,7 +79,7 @@ async function activeBranch(id: string | null | undefined): Promise<CartBranch |
  */
 export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null): Promise<CartView> {
   const branchId = cart?.branchId ?? null;
-  if (!cart || cart.lines.length === 0) return { branchId, branch: null, lines: [], total: 0, removed: [], adjusted: [] };
+  if (!cart || cart.lines.length === 0) return { branchId, branch: null, lines: [], total: 0, removed: [], adjusted: [], prepMinutes: prepEstimateMinutes([]) };
 
   // Priced as the cart's branch sells each item; with no branch yet, as the chain does.
   const items = await itemsAt(branchId, await MenuItem.find({ id: { $in: cart.lines.map((l) => l.menuItemId) } }).lean());
@@ -131,6 +135,7 @@ export async function cartView(cart: Pick<CartDoc, 'branchId' | 'lines'> | null)
     total: roundSum(priced.reduce((a, l) => a + l.lineTotal, 0)),
     removed,
     adjusted,
+    prepMinutes: prepEstimateMinutes(priced.map((l) => byId.get(l.menuItemId) ?? {})),
   };
 }
 
@@ -201,7 +206,7 @@ export async function putCart(req: Request, res: Response) {
   // Sizes are checked as the cart's branch sells them (the one sent, else the one kept).
   const pricedAt = branchId ?? (await Cart.findOne({ customerId }, { branchId: 1 }).lean())?.branchId ?? null;
   const ids = [...new Set(parsed.map((l) => l.menuItemId))];
-  const items = await itemsAt(pricedAt, await MenuItem.find({ id: { $in: ids } }, { id: 1, price: 1, sizes: 1 }).lean());
+  const items = await itemsAt(pricedAt, await MenuItem.find({ id: { $in: ids } }, { id: 1, price: 1, sizes: 1, branchId: 1 }).lean());
   const byId = new Map(items.map((i) => [i.id, i]));
   const unknown = ids.filter((id) => !byId.has(id));
   if (unknown.length > 0) {

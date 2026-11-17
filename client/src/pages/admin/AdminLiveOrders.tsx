@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { CheckCircle, SpeakerHigh, SpeakerSlash, X } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
@@ -7,6 +7,7 @@ import { sum } from '../../lib/format';
 import { enableSound, getSoundState, muteSound, subscribeSound } from '../../lib/chime';
 import type { Order } from '../../types/order';
 import { useT } from '../../i18n/I18nContext';
+import PickupTag, { dueAt } from '../../components/PickupTag';
 
 function TicketCard({ order, action }: { order: Order; action: { label: string; onClick: () => void } }) {
   const { flash } = useUi();
@@ -33,6 +34,11 @@ function TicketCard({ order, action }: { order: Order; action: { label: string; 
         <span className="tag tag-neutral">{t(`channel.${order.channel}`)}</span>
       </div>
       <div style={{ fontSize: 14, marginBottom: 2 }}>{order.customerName}</div>
+      {order.status !== 'ready' && order.pickupAt && (
+        <div style={{ marginBottom: 2 }}>
+          <PickupTag order={order} />
+        </div>
+      )}
       <div className="text-muted" style={{ fontSize: 12, marginBottom: 8 }}>
         {orderItemsSummary(order)}
       </div>
@@ -111,16 +117,25 @@ function TicketColumn({
 }
 
 const byPlaced = (a: Order, b: Order) => (a.placedAt < b.placedAt ? -1 : 1);
+/** New tickets in the order they are due: a scheduled one waits its turn. */
+const byDue = (a: Order, b: Order) => (dueAt(a) < dueAt(b) ? -1 : 1);
 
 export default function AdminLiveOrders({ onCounterOrder }: { onCounterOrder: () => void }) {
   const { orders, setOrderStatus, q } = useAdmin();
   const { flash } = useUi();
   const { t } = useT();
 
+  // Redraw every 30 s so "min ago" and "min left" follow the clock.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((n) => n + 1), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   const query = q.toLowerCase().trim();
   const matches = (o: Order) => !query || `${o.id} ${o.customerName} ${o.customerPhone}`.toLowerCase().includes(query);
 
-  const newTickets = orders.filter((o) => o.status === 'new' && matches(o)).sort(byPlaced);
+  const newTickets = orders.filter((o) => o.status === 'new' && matches(o)).sort(byDue);
   const readyTickets = orders.filter((o) => o.status === 'ready' && matches(o)).sort(byPlaced);
 
   const avgWait = newTickets.length ? Math.round(newTickets.reduce((a, o) => a + minutesSince(o.placedAt), 0) / newTickets.length) : 0;

@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express';
 import { MENU_CATEGORIES, MenuItem, ROAST_LEVELS } from '../models/MenuItem.js';
 import { BranchMenuItem } from '../models/BranchMenuItem.js';
-import { atBranchView, loadOverrides } from '../lib/branchMenu.js';
+import { Branch } from '../models/Branch.js';
+import { atBranchView, loadOverrides, menuScope, patchOverride, saveOverride } from '../lib/branchMenu.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { UPLOAD_ROUTE, removeUploadedFile } from '../lib/upload.js';
 import { andFilters, archivedScope, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
@@ -11,18 +12,55 @@ import { defaultSize, isSizeId, parseSizes, storedSizes, type StoredSize } from 
 
 const MAX_INGREDIENTS = 40;
 
-type ChainItem = { id: string; price: number; sizes?: unknown };
+type ChainItem = { id: string; price: number; sizes?: unknown; available?: boolean; branchId?: string | null };
 
 /**
- * In the branch panel (`req.branchId` set) every item also carries `atBranch`:
- * how this branch sells it — listed here or not, at what price and in which
- * sizes (lib/branchMenu.ts). The item's own fields stay the chain's, so the
- * editor still edits the chain menu.
+ * Who may change what (docs/branch-menu.md). The owner routes edit any item.
+ * The branch panel (`req.branchId` set, staff or the owner inspecting) fully
+ * edits only its own items; a chain item there can only be switched on or off,
+ * or have a size switched off, for this branch alone (BranchMenuItem).
+ */
+type Access = 'edit' | 'chain' | 'none';
+
+function accessTo(req: Request, item: { branchId?: string | null }): Access {
+  if (!req.branchId) return 'edit';
+  if (item.branchId === req.branchId) return 'edit';
+  return item.branchId ? 'none' : 'chain';
+}
+
+function notFound(res: Response) {
+  res.status(404).json({ error: 'Menu item not found' });
+}
+
+function chainReadonly(res: Response) {
+  res.status(403).json({
+    error: 'This is a chain menu item: only the owner can change it. You can switch it on or off for your branch.',
+    code: 'CHAIN_ITEM_READONLY',
+  });
+}
+
+/**
+ * In the branch panel (`req.branchId` set) every item also carries `atBranch`
+ * (how this branch sells it, lib/branchMenu.ts) and `editable`. A chain item's
+ * `available` is as sold here: on for the chain *and* at this branch;
+ * `chainAvailable` keeps the chain's own switch.
  */
 async function withAtBranch<T extends ChainItem>(req: Request, items: T[]) {
-  if (!req.branchId || items.length === 0) return items;
+  if (!req.branchId) return items.map((i) => ({ ...i, editable: true }));
+  if (items.length === 0) return items;
   const overrides = await loadOverrides(req.branchId, items.map((i) => i.id));
-  return items.map((i) => ({ ...i, atBranch: atBranchView(i, overrides.get(i.id) ?? null) }));
+  return items.map((i) => {
+    const ov = overrides.get(i.id) ?? null;
+    const own = i.branchId === req.branchId;
+    const chainAvailable = i.available !== false;
+    return {
+      ...i,
+      available: own ? chainAvailable : chainAvailable && ov?.available !== false,
+      chainAvailable,
+      editable: own,
+      atBranch: atBranchView(i, ov),
+    };
+  });
 }
 
 async function oneWithAtBranch<T extends ChainItem>(req: Request, item: T) {
@@ -106,13 +144,18 @@ function applyDetail(
 }
 
 /**
- * The whole chain's menu, paged. There is no branch filter — one catalogue is
- * served by every filial. `?all=true` is what the ticket board and the
- * counter-order picker use.
+ * The menu, paged. The owner sees every item; a branch sees the chain items
+ * and its own, never another branch's. `?all=true` is what the ticket board
+ * and the counter-order picker use.
  */
 export async function listMenu(req: Request, res: Response) {
   const category = parseCategory(req.query.category);
-  const filter = andFilters(archivedScope(req.query.scope), category ? { category } : null, searchFilter(req.query.q, ['name', 'category', 'origin']));
+  const filter = andFilters(
+    archivedScope(req.query.scope),
+    req.branchId ? menuScope(req.branchId) : null,
+    category ? { category } : null,
+    searchFilter(req.query.q, ['name', 'category', 'origin'])
+  );
   const page = await paginate<ChainItem>(MenuItem, filter, readPageQuery(req), { sort: { category: 1, name: 1, _id: 1 } });
   res.json({ ...page, docs: await withAtBranch(req, page.docs) });
 }
@@ -145,8 +188,34 @@ function readSizes(
   return { ok: true, sizes, changed, price: defaultSize({ sizes })?.price ?? null };
 }
 
+/**
+ * The owner's `branchId` in a body: `null`/`""` = a chain item, or a live
+ * branch's id. `undefined` when not sent; `false` when it names no branch.
+ */
+async function readOwnerBranch(body: Record<string, unknown>): Promise<string | null | undefined | false> {
+  if (!('branchId' in body)) return undefined;
+  const v = body.branchId;
+  if (v === null || v === '') return null;
+  if (typeof v !== 'string') return false;
+  return (await Branch.exists({ id: v, archived: { $ne: true } })) ? v : false;
+}
+
+const BRANCH_ERROR = 'Choose a branch, or none for the whole chain.';
+
 export async function createMenuItem(req: Request, res: Response) {
   const body = req.body as Record<string, unknown>;
+
+  // A branch adds items for itself; the owner adds chain items, or one
+  // branch's when they name it.
+  let branchId: string | null = req.branchId ?? null;
+  if (!req.branchId) {
+    const asked = await readOwnerBranch(body);
+    if (asked === false) {
+      res.status(400).json({ error: BRANCH_ERROR });
+      return;
+    }
+    branchId = asked ?? null;
+  }
   const name = trimmedText(body.name);
   const category = parseCategory(body.category) ?? 'Coffee';
   const description = trimmedText(body.description);
@@ -182,6 +251,7 @@ export async function createMenuItem(req: Request, res: Response) {
     description,
     ...set,
     available: body.available !== false,
+    branchId,
   });
   res.status(201).json(await oneWithAtBranch(req, item.toObject()));
 }
@@ -191,10 +261,29 @@ export async function updateMenuItem(req: Request, res: Response) {
   const set: Record<string, unknown> = {};
   const unset: Record<string, unknown> = {};
 
-  const existing = await MenuItem.findOne({ id: req.params.id }, { sizes: 1 }).lean();
+  const existing = await MenuItem.findOne({ id: req.params.id }, { _id: 0 }).lean();
   if (!existing) {
-    res.status(404).json({ error: 'Menu item not found' });
+    notFound(res);
     return;
+  }
+
+  const access = accessTo(req, existing);
+  if (access === 'none') {
+    notFound(res);
+    return;
+  }
+  if (access === 'chain') {
+    await setAvailableAtBranch(req, res, existing, body);
+    return;
+  }
+
+  if (!req.branchId) {
+    const asked = await readOwnerBranch(body);
+    if (asked === false) {
+      res.status(400).json({ error: BRANCH_ERROR });
+      return;
+    }
+    if (asked !== undefined) set.branchId = asked;
   }
 
   if (typeof body.name === 'string' && body.name.trim()) set.name = body.name.trim();
@@ -237,6 +326,31 @@ export async function updateMenuItem(req: Request, res: Response) {
 }
 
 /**
+ * A branch switching a chain item on or off for itself: `{ available }` only.
+ * Anything else in the body is the chain's and is refused.
+ */
+async function setAvailableAtBranch(req: Request, res: Response, item: ChainItem, body: Record<string, unknown>) {
+  const keys = Object.keys(body).filter((k) => body[k] !== undefined);
+  if (keys.length !== 1 || keys[0] !== 'available' || typeof body.available !== 'boolean') {
+    chainReadonly(res);
+    return;
+  }
+  if (body.available && item.available === false) {
+    res.status(409).json({ error: 'The owner has switched this item off for the whole chain.', code: 'CHAIN_ITEM_OFF' });
+    return;
+  }
+  const branchId = req.branchId as string;
+  const current = (await loadOverrides(branchId, [item.id])).get(item.id) ?? null;
+  const next = patchOverride(current, { available: body.available });
+  if (!next.ok) {
+    res.status(400).json({ error: next.error });
+    return;
+  }
+  await saveOverride(branchId, item.id, next.value);
+  res.json(await oneWithAtBranch(req, item));
+}
+
+/**
  * Switches one size on or off — the quick toggle on the menu list.
  * `PATCH /menu/:id/sizes/:sizeId { enabled }`. Switching a size on that has no
  * price yet is refused; set its price in the item editor first.
@@ -253,13 +367,35 @@ export async function setSizeEnabled(req: Request, res: Response) {
     return;
   }
 
-  const existing = await MenuItem.findOne({ id }, { sizes: 1 }).lean();
-  if (!existing) {
-    res.status(404).json({ error: 'Menu item not found' });
+  const existing = await MenuItem.findOne({ id }, { _id: 0 }).lean();
+  const access = existing ? accessTo(req, existing) : 'none';
+  if (!existing || access === 'none') {
+    notFound(res);
     return;
   }
 
   const sizes = storedSizes(existing);
+
+  // A chain item at a branch: the size goes on or off here only. A size the
+  // chain has off cannot be switched on by one branch.
+  if (access === 'chain') {
+    const chainSize = sizes.find((s) => s.id === sizeId);
+    if (enabled && !chainSize?.enabled) {
+      res.status(409).json({ error: 'This size is switched off for the whole chain.', code: 'CHAIN_SIZE_OFF' });
+      return;
+    }
+    const branchId = req.branchId as string;
+    const current = (await loadOverrides(branchId, [id])).get(id) ?? null;
+    const next = patchOverride(current, { sizes: [{ id: sizeId, enabled }] });
+    if (!next.ok) {
+      res.status(400).json({ error: next.error });
+      return;
+    }
+    await saveOverride(branchId, id, next.value);
+    res.json(await oneWithAtBranch(req, existing));
+    return;
+  }
+
   const current = sizes.find((s) => s.id === sizeId);
   if (enabled && !(current && current.price > 0)) {
     res.status(400).json({ error: 'Set a price for this size before switching it on.', code: 'SIZE_PRICE_REQUIRED' });
@@ -277,10 +413,29 @@ export async function setSizeEnabled(req: Request, res: Response) {
   res.json(item ? await oneWithAtBranch(req, item) : item);
 }
 
+/**
+ * Loads the item for a change only an editor may make (delete, photo). Answers
+ * 404/403 itself and returns null when the request may not.
+ */
+async function editableItem(req: Request, res: Response) {
+  const item = await MenuItem.findOne({ id: req.params.id }, { _id: 0 }).lean();
+  const access = item ? accessTo(req, item) : 'none';
+  if (!item || access === 'none') {
+    notFound(res);
+    return null;
+  }
+  if (access === 'chain') {
+    chainReadonly(res);
+    return null;
+  }
+  return item;
+}
+
 export async function deleteMenuItem(req: Request, res: Response) {
+  if (!(await editableItem(req, res))) return;
   const item = await MenuItem.findOneAndDelete({ id: req.params.id }).lean();
   if (!item) {
-    res.status(404).json({ error: 'Menu item not found' });
+    notFound(res);
     return;
   }
   // The photo goes with it, or the directory fills up with orphans; so do the
@@ -300,11 +455,10 @@ export async function setMenuImage(req: Request, res: Response) {
     return;
   }
 
-  const existing = await MenuItem.findOne({ id: req.params.id }).lean();
+  const existing = await editableItem(req, res);
   if (!existing) {
-    // Nothing to attach it to, so do not keep the bytes.
+    // Nothing (allowed) to attach it to, so do not keep the bytes.
     removeUploadedFile(`${UPLOAD_ROUTE}/${file.filename}`);
-    res.status(404).json({ error: 'Menu item not found' });
     return;
   }
 
@@ -315,15 +469,12 @@ export async function setMenuImage(req: Request, res: Response) {
   ).lean();
 
   removeUploadedFile(existing.imageUrl);
-  res.json(item);
+  res.json(item ? await oneWithAtBranch(req, item) : item);
 }
 
 export async function deleteMenuImage(req: Request, res: Response) {
-  const existing = await MenuItem.findOne({ id: req.params.id }).lean();
-  if (!existing) {
-    res.status(404).json({ error: 'Menu item not found' });
-    return;
-  }
+  const existing = await editableItem(req, res);
+  if (!existing) return;
 
   const item = await MenuItem.findOneAndUpdate(
     { id: req.params.id },
@@ -332,5 +483,5 @@ export async function deleteMenuImage(req: Request, res: Response) {
   ).lean();
 
   removeUploadedFile(existing.imageUrl);
-  res.json(item);
+  res.json(item ? await oneWithAtBranch(req, item) : item);
 }

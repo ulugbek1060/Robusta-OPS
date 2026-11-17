@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { X, Plus, TrashSimple, Image as ImageIcon } from '@phosphor-icons/react';
-import { useUi } from '../state/UiContext';
-import { MENU_CATEGORIES, ROAST_LEVELS, type Ingredient, type MenuItem, type RoastLevel } from '../types/menuItem';
-import { errorMessage } from '../lib/http';
-import { useT } from '../i18n/I18nContext';
-import { SizeEditor, defaultRow, sizeMissingPrice, sizePayload, sizeRowsOf, type SizeRow } from './SizeEditor';
+import { useUi } from '../../state/UiContext';
+import { useMenuOps } from './MenuOps';
+import { MENU_CATEGORIES, ROAST_LEVELS, type Ingredient, type MenuItem, type RoastLevel } from '../../types/menuItem';
+import { errorMessage } from '../../lib/http';
+import { useT } from '../../i18n/I18nContext';
+import { SizeEditor, defaultRow, sizeMissingPrice, sizePayload, sizeRowsOf, type SizeRow } from '../SizeEditor';
 
 function numText(v: number | null | undefined): string {
   return typeof v === 'number' ? String(v) : '';
@@ -20,31 +21,14 @@ function withBlankRow(rows: Ingredient[]): Ingredient[] {
   return [...rows, { name: '', amount: '' }];
 }
 
-/** How the editor saves: the owner panel and the branch panel each pass their own API. */
-export interface MenuEditorOps {
-  createMenuItem: (payload: Partial<MenuItem>) => Promise<MenuItem>;
-  updateMenuItem: (id: string, patch: Partial<MenuItem>) => Promise<MenuItem>;
-  uploadMenuImage: (id: string, file: File) => Promise<MenuItem>;
-  removeMenuImage: (id: string) => Promise<MenuItem>;
-  /** Called once everything (item and photo) is saved — e.g. to reload the list. */
-  afterSave?: () => Promise<unknown> | void;
-}
-
 /**
  * The full coffee record: photo, sizes, ingredients and coffee detail. Only
  * name, category and price are required — the rest is detail that can be
- * filled in whenever. Shared by the owner panel and the branch panel.
+ * filled in whenever. The owner panel and the branch panel open this same
+ * form; each provides its own API through <MenuOpsProvider>.
  */
-export default function MenuItemEditorDialog({
-  item,
-  onClose,
-  ops,
-}: {
-  item: MenuItem | null;
-  onClose: () => void;
-  ops: MenuEditorOps;
-}) {
-  const { createMenuItem, updateMenuItem, uploadMenuImage, removeMenuImage, afterSave } = ops;
+export default function MenuItemEditorDialog({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
+  const { scope, branches, createMenuItem, updateMenuItem, uploadMenuImage, removeMenuImage, afterSave } = useMenuOps();
   const { flash } = useUi();
   const { t } = useT();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -60,6 +44,8 @@ export default function MenuItemEditorDialog({
     calories: numText(item?.calories),
     prepMinutes: numText(item?.prepMinutes),
     available: item?.available ?? true,
+    // Owner: '' = a chain item, or the one branch that sells it.
+    branchId: item?.branchId ?? '',
   });
   const [rows, setRows] = useState<Ingredient[]>(withBlankRow(item?.ingredients ?? []));
   const [sizes, setSizes] = useState<SizeRow[]>(sizeRowsOf(item));
@@ -141,6 +127,8 @@ export default function MenuItemEditorDialog({
         prepMinutes: countOrNull(form.prepMinutes),
         ingredients: rows.map((r) => ({ name: r.name.trim(), amount: r.amount.trim() })).filter((r) => r.name),
         available: form.available,
+        // The branch panel's items are always its own; the server sets that.
+        ...(scope === 'owner' ? { branchId: form.branchId || null } : {}),
       };
 
       // The photo needs an id to attach to, so a new item is saved first.
@@ -148,7 +136,12 @@ export default function MenuItemEditorDialog({
       if (pending) await uploadMenuImage(saved.id, pending);
       await afterSave?.();
 
-      flash(item ? t('menuForm.updatedEverywhere', { name: payload.name }) : t('menuForm.addedEverywhere', { name: payload.name }));
+      const chainWide = scope === 'owner' && !form.branchId;
+      flash(
+        chainWide
+          ? t(item ? 'menuForm.updatedEverywhere' : 'menuForm.addedEverywhere', { name: payload.name })
+          : t(item ? 'menuForm.updatedHere' : 'menuForm.addedHere', { name: payload.name })
+      );
       onClose();
     } catch (err) {
       setError(errorMessage(err, t('menuForm.saveFailed')));
@@ -242,6 +235,23 @@ export default function MenuItemEditorDialog({
 
         <SizeEditor rows={sizes} onChange={setSizes} />
 
+        {scope === 'owner' && branches && branches.length > 0 && (
+          <div className="field">
+            <label>{t('menuForm.soldAt')}</label>
+            <select className="input" value={form.branchId} onChange={(e) => set('branchId', e.target.value)}>
+              <option value="">{t('menuForm.allBranches')}</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+              {t('menuForm.soldAtHint')}
+            </div>
+          </div>
+        )}
+
         <div className="field">
           <label>{t('field.description')}</label>
           <textarea className="input" value={form.description} onChange={text('description')} placeholder={t('menuForm.descPlaceholder')} />
@@ -318,7 +328,7 @@ export default function MenuItemEditorDialog({
 
         <label className="radio">
           <input type="checkbox" checked={form.available} onChange={(e) => set('available', e.target.checked)} />
-          {t('menuForm.availableEverywhere')}
+          {t('menu.activeCheckbox')}
         </label>
 
         {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}

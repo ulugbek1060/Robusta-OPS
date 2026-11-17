@@ -28,6 +28,10 @@ const branchSchema = new Schema(
     logoUrl: { type: String, default: '' },
     coverUrl: { type: String, default: '' },
     bio: { type: String, default: '', maxlength: 500 },
+    // Inactive: hidden from the customer app (list, branch page, cart, new
+    // orders), e.g. while it is being renovated. Unlike archiving, staff can
+    // still sign in and the branch keeps everything. The owner switches it.
+    active: { type: Boolean, default: true },
     // Archived branches stay on file so their order history keeps resolving,
     // but nobody can sign in to them any more.
     archived: { type: Boolean, default: false },
