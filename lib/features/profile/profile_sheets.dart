@@ -300,10 +300,7 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
             icon: AppIcons.mail,
             title: ctx.s.reportProblem,
             subtitle: SupportInfo.email,
-            onTap: () => _open(
-              ctx,
-              SupportInfo.email == null ? null : 'mailto:${SupportInfo.email}',
-            ),
+            onTap: () => _open(ctx, 'mailto:${SupportInfo.email}'),
           ),
         ],
       ),
@@ -313,12 +310,12 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
           SettingsRow(
             icon: AppIcons.terms,
             title: ctx.s.terms,
-            onTap: () => _open(ctx, SupportInfo.termsUrl),
+            onTap: () => _open(ctx, SupportInfo.termsUrlFor(ctx.lang.code)),
           ),
           SettingsRow(
             icon: AppIcons.privacy,
             title: ctx.s.privacyPolicy,
-            onTap: () => _open(ctx, SupportInfo.privacyUrl),
+            onTap: () => _open(ctx, SupportInfo.privacyUrlFor(ctx.lang.code)),
           ),
           SettingsRow(
             icon: AppIcons.map,

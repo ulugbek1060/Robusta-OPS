@@ -923,15 +923,20 @@ class _CheckoutPanel extends ConsumerWidget {
                       text: terms,
                       style: link,
                       recognizer: TapGestureRecognizer()
-                        ..onTap = () => openLink(context, SupportInfo.termsUrl),
+                        ..onTap = () => openLink(
+                          context,
+                          SupportInfo.termsUrlFor(context.lang.code),
+                        ),
                     ),
                     TextSpan(text: mid),
                     TextSpan(
                       text: privacy,
                       style: link,
                       recognizer: TapGestureRecognizer()
-                        ..onTap = () =>
-                            openLink(context, SupportInfo.privacyUrl),
+                        ..onTap = () => openLink(
+                          context,
+                          SupportInfo.privacyUrlFor(context.lang.code),
+                        ),
                     ),
                     TextSpan(text: post),
                   ],
