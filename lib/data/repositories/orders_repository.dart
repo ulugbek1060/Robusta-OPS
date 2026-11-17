@@ -11,7 +11,13 @@ class OrdersRepository {
   /// the server ignores both for a signed-in customer. Throws [ApiException] with `CART_EMPTY`,
   /// `NAME_REQUIRED`, `CART_CHANGED` (carries `cart`), `BRANCH_CLOSED` or `BRANCH_UNAVAILABLE`,
   /// or `429` when a guest has ordered too often.
-  Future<Order> place({String? note, String? name, String? phone}) async {
+  /// [pickup] is the `pickup` field: `{mode: 'asap'}` or `{mode: 'scheduled', at}`.
+  Future<Order> place({
+    String? note,
+    String? name,
+    String? phone,
+    Map<String, Object>? pickup,
+  }) async {
     String? clean(String? s) {
       final t = s?.trim();
       return t == null || t.isEmpty ? null : t;
@@ -19,7 +25,10 @@ class OrdersRepository {
 
     final n = clean(name), p = clean(phone), t = clean(note);
     return Order.fromJson(
-      await _api.post('/orders', body: {'name': ?n, 'phone': ?p, 'note': ?t}),
+      await _api.post(
+        '/orders',
+        body: {'name': ?n, 'phone': ?p, 'note': ?t, 'pickup': ?pickup},
+      ),
     );
   }
 

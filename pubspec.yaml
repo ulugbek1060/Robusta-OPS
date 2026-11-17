@@ -43,8 +43,7 @@ dependencies:
     sdk: flutter
   url_launcher: ^6.3.3
   phosphor_flutter: ^2.1.0
-  google_maps_flutter: ^2.18.1
-
+  yandex_mapkit: ^4.3.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

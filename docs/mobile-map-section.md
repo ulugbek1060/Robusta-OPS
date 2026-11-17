@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-16 · **Status:** implemented (needs the API keys, see Setup) · **API changes:** none (branches already carry `lat` / `lng`)
 
-A full-screen Google map showing every branch as a pin. Tapping a pin shows the branch's card: name,
+A full-screen Yandex map showing every branch as a pin. Tapping a pin shows the branch's card: name,
 address and open/closed state, with **Open branch** and **Directions** actions.
 
 Two ways in:
@@ -20,14 +20,18 @@ Two ways in:
 | Flutter plugin | Official, maintained by the Flutter team | Community plugin; native SDK is heavy (adds roughly 30–60 MB) | Community, pure Dart |
 | Uzbekistan map detail | Good for Tashkent and big cities | Usually best for CIS (house numbers, POIs) | Varies |
 
-**Decision: Google Maps.** It costs nothing for this use (showing a few pins), has no user cap that
-could block the app as it grows, and uses the official plugin. Yandex has somewhat better local detail,
-but the free tier is small, and getting blocked for going over it would take the section down. We don't
-need Yandex's map for directions either: the **Directions** button can open the Yandex Maps / Yandex Go
-app if it's installed (see below), which is what many local users prefer anyway.
+**Decision (updated 2026-11-16): Yandex MapKit.** It was Google Maps at first (free, no user cap,
+official plugin). It's now Yandex for its better local detail in Uzbekistan and the built-in night
+mode, which matches the app's dark theme. The trade-offs in the table still apply:
 
-> Don't set a `cloudMapId` on the map. Maps loaded with a Map ID are billed per load (about $7 per 1,000).
-> Style the map with a JSON style (`GoogleMap.style`) instead. That's free.
+- The free tier is capped (see the pricing links below). Regularly going over it can get the key
+  **permanently blocked**, which takes the map section down. Watch daily users in the Yandex developer
+  dashboard, and move to a paid plan before the cap.
+- Free use requires a link to the Yandex Maps terms in the app. It's in **Profile → Help → Yandex Maps
+  terms of use** (`SupportInfo.mapTermsUrl`, https://yandex.ru/legal/maps_termsofuse/).
+- The native SDK (the `lite` variant) makes the app bigger.
+
+The **Directions** button is unchanged: it opens the Yandex Maps app when it's installed.
 
 ## Data
 
@@ -59,14 +63,19 @@ Each branch's pin is drawn in code (`lib/features/branches/branch_marker.dart`) 
 
 - Top bar: back button, "Branches on the map" title, and a "show all" button when there's more than one
   pin.
-- The camera fits all pins (`newLatLngBounds`, 64 px padding). With one pin, zoom 15.
+- The camera fits all pins (`CameraUpdate.newGeometry` over their bounding box, with a margin so no
+  pin sits under the top bar or the card). With one pin, zoom 15. `YandexMap` has no initial camera,
+  so `onMapCreated` first centres on Tashkent (or the first branch).
 - On open, the cart's branch is preselected if it has a location.
 - Tap a pin: the camera centres on it and its card slides up. Tap the map to close the card.
 - Card: logo, name, open until / opens at, address, **Directions** and **Open branch**
   (`openBranch(context, branch)`).
 - **Directions:** opens `yandexmaps://maps.yandex.ru/?rtext=~{lat},{lng}&rtt=auto` when Yandex Maps is
   installed, otherwise `https://www.google.com/maps/dir/?api=1&destination={lat},{lng}`.
-- Map style: a small JSON style hides other businesses' POIs. It's free, unlike a cloud Map ID.
+- Dark theme: `nightModeEnabled` follows `AppColors.isDark`, so the map is Yandex's own dark map.
+- Pins are PNGs drawn at the screen's pixel density. Android shows a bitmap pixel for pixel and iOS
+  takes it as points, so on iOS the icon `scale` is `1 / devicePixelRatio`.
+- The Yandex logo (required) sits bottom left, lifted above the branch card.
 - No location permission is requested. A "my location" button can come later.
 - If no branch has coordinates, the screen shows "No branch has a location on the map yet."
 
@@ -76,30 +85,29 @@ Icons (`lib/core/app_icons.dart`): `map`, `directions`, `fitAll`.
 
 ## Setup
 
-The code reads the keys from untracked files, so nothing secret goes into git. **Without a key, the map
-is grey.**
+The code reads the key from untracked files, so nothing secret goes into git. **Without a key, the map
+shows no tiles.**
 
-1. **Google Cloud console:** create a project, enable **Maps SDK for Android** and **Maps SDK for iOS**.
-   A billing account must be attached even though this usage is $0. Set a budget alert at $1.
-2. **Create two API keys** and restrict them:
-   - Android key → Android apps → package `uz.robusta.app` + the SHA-1 of the debug **and** release
-     (Play App Signing) certificates (`cd android && ./gradlew signingReport`).
-   - iOS key → iOS apps → bundle ID `uz.robusta.app`.
-   Restrict each key to its one API.
-3. **Android:** add to `android/local.properties` (already gitignored):
+1. **Yandex developer dashboard** (https://developer.tech.yandex.ru/services/): create a
+   **MapKit Mobile SDK** key.
+2. **Android:** add to `android/local.properties` (already gitignored):
    ```
-   MAPS_API_KEY=AIza...
+   YANDEX_MAPKIT_API_KEY=...
    ```
-   On CI, pass `-PMAPS_API_KEY=...` instead. `build.gradle.kts` feeds the key into the manifest's
-   `com.google.android.geo.API_KEY`.
-4. **iOS:** `cp ios/Flutter/Secrets.xcconfig.example ios/Flutter/Secrets.xcconfig` (gitignored) and set
-   `MAPS_API_KEY = AIza...`. `Info.plist` → `GMSApiKey` → `AppDelegate` calls `GMSServices.provideAPIKey`.
+   On CI, pass `-PYANDEX_MAPKIT_API_KEY=...` instead. `build.gradle.kts` puts the key into the
+   manifest (`uz.robusta.app.YANDEX_MAPKIT_API_KEY` meta-data), and `MainApplication.kt` passes it to
+   `MapKitFactory.setApiKey` at startup.
+3. **iOS:** `cp ios/Flutter/Secrets.xcconfig.example ios/Flutter/Secrets.xcconfig` (gitignored) and set
+   `YANDEX_MAPKIT_API_KEY = ...`. `Info.plist` → `YandexMapKitApiKey` → `AppDelegate` calls
+   `YMKMapKit.setApiKey(...)` and `YMKMapKit.sharedInstance()`.
 
 Already done in the project:
 
-- `google_maps_flutter` in `pubspec.yaml`.
-- iOS deployment target raised to **15.0** (app, Podfile, and every pod via `post_install`). Current
-  Xcode rejects anything lower.
+- `yandex_mapkit` in `pubspec.yaml` (`lite` variant, the plugin's default), and
+  `com.yandex.android:maps.mobile:4.39.1-lite` in `android/app/build.gradle.kts` for
+  `MainApplication`. Keep that version in step with the plugin's when upgrading.
+- Android `minSdk` is at least **26** (MapKit's minimum).
+- iOS deployment target is **15.0** (app, Podfile, and every pod via `post_install`).
 - `yandexmaps` / `https` in `LSApplicationQueriesSchemes` (iOS) and `<queries>` (Android), so the
   Directions check works.
 
@@ -107,19 +115,22 @@ Already done in the project:
 
 | File | Change |
 | --- | --- |
-| `pubspec.yaml` | `google_maps_flutter` |
+| `pubspec.yaml` | `yandex_mapkit` |
 | `lib/features/branches/branch_marker.dart` | **new**: draws the avatar-with-arrow pins |
 | `lib/features/branches/branches_map_screen.dart` | **new**: full-screen map, branch card, `openBranchesMap()` |
 | `lib/features/home/home_screen.dart` | header coffee button → map button |
 | `lib/features/profile/profile_screen.dart` | "Branches on the map" row |
 | `lib/core/i18n/strings.dart`, `lib/core/app_icons.dart` | new strings and icons |
-| `android/app/build.gradle.kts`, `AndroidManifest.xml` | API key placeholder, `<queries>` |
-| `ios/Runner/AppDelegate.swift`, `Info.plist`, `Flutter/*.xcconfig`, `Podfile`, `project.pbxproj` | API key, URL schemes, iOS 15 |
+| `lib/core/support_info.dart`, `lib/features/profile/profile_sheets.dart` | Yandex Maps terms link in the Help sheet |
+| `android/app/build.gradle.kts`, `AndroidManifest.xml`, `MainApplication.kt` | API key, MapKit dependency, minSdk 26, `<queries>` |
+| `ios/Runner/AppDelegate.swift`, `Info.plist`, `Flutter/*.xcconfig`, `Podfile`, `project.pbxproj` | MapKit key, URL schemes, iOS 15 |
 
 ## Checks before release
 
-- [ ] The map renders on a **release** build on Android (a wrong SHA-1 shows a grey map).
-- [ ] No Map ID is set anywhere. Maps Platform billing shows $0 after a day of testing.
+- [ ] The map renders on a **release** build on both platforms (the key is set on CI too).
+- [x] The app links to the Yandex Maps terms (Profile → Help), a condition of free use.
+- [ ] Daily users are well under the free cap, or a paid plan is in place.
+- [ ] Pins are the same size on Android and iOS, and the dark theme shows the night map.
 - [ ] With no branch coordinates, the map screen shows the "no location yet" card.
 - [ ] Directions opens Yandex Maps when it's installed, and Google Maps in the browser when it isn't.
 - [ ] Location is never requested until "my location" is tapped.

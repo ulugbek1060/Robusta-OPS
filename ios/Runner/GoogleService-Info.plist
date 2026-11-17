@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>uz.devmaverick.robustamobile</string>
+	<string>uz.robusta.app</string>
 	<key>PROJECT_ID</key>
 	<string>robustauz-ecc16</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:367401783744:ios:756ab1ef9803b1457e3825</string>
+	<string>1:367401783744:ios:dca1cdba20f107397e3825</string>
 </dict>
 </plist>

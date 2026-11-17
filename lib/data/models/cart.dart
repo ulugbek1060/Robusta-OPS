@@ -122,6 +122,7 @@ class Cart {
     this.lines = const [],
     this.total = 0,
     this.removed = const [],
+    this.prepMinutes = 5,
   });
 
   final String? branchId;
@@ -132,6 +133,9 @@ class Cart {
   final List<CartLine> lines;
   final double total;
   final List<RemovedLine> removed;
+
+  /// Minutes the branch needs to make these items: "Now" is ready after this.
+  final int prepMinutes;
 
   bool get isEmpty => lines.isEmpty;
   int get itemCount => lines.fold(0, (sum, l) => sum + l.qty);
@@ -161,5 +165,6 @@ class Cart {
       for (final r in j['removed'] as List? ?? const [])
         RemovedLine.fromJson(r as Map<String, dynamic>),
     ],
+    prepMinutes: (j['prepMinutes'] as num?)?.round() ?? 5,
   );
 }

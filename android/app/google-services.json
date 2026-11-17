@@ -7,9 +7,28 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:367401783744:android:048cd65d9dbd41917e3825",
+        "mobilesdk_app_id": "1:367401783744:android:3b454fb48f0fe2857e3825",
         "android_client_info": {
-          "package_name": "uz.devmaverick.robustamobile"
+          "package_name": "uz.robusta.adminapp.robusta_mobile_admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD22_jlwLg8-Pxbe0_oXLNsj9OIVNqWSfw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:367401783744:android:4e68a230cd8188777e3825",
+        "android_client_info": {
+          "package_name": "uz.robusta.app"
         }
       },
       "oauth_client": [],

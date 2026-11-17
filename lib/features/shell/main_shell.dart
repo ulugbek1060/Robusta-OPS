@@ -26,12 +26,26 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    // Back from the background: reload the branches, so one the owner made
+    // inactive (or archived) meanwhile leaves the home row and the map
+    // (docs/mobile-branch-and-menu-active.md).
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(branchesProvider),
+    );
     // A tapped push may have cold-started the app, in which case the order was
     // waiting long before this shell (and the session's token) existed.
     Future.microtask(_openPushedOrder);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   /// Opens the order a push was tapped for. The shell is the first place with both

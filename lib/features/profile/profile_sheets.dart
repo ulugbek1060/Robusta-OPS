@@ -320,6 +320,11 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
             title: ctx.s.privacyPolicy,
             onTap: () => _open(ctx, SupportInfo.privacyUrl),
           ),
+          SettingsRow(
+            icon: AppIcons.map,
+            title: ctx.s.mapTerms,
+            onTap: () => _open(ctx, SupportInfo.mapTermsUrl),
+          ),
         ],
       ),
     ],

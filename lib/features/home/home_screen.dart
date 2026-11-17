@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,8 +25,9 @@ import '../menu/item_detail_screen.dart';
 import '../orders/order_detail_screen.dart';
 import '../../core/app_icons.dart';
 
-/// Adds one drink to the cart and confirms with a snackbar that links to the cart.
-Future<void> quickAdd(
+/// Adds one drink to the cart and confirms with a snackbar that links to the
+/// cart. True when it was added.
+Future<bool> quickAdd(
   BuildContext context,
   WidgetRef ref,
   MenuItem item,
@@ -41,8 +43,10 @@ Future<void> quickAdd(
       actionLabel: s.viewCart,
       onAction: () => ref.read(tabIndexProvider.notifier).go(1),
     );
+    return true;
   } catch (e) {
     showSnack(messenger, errorText(e, s), kind: SnackKind.error);
+    return false;
   }
 }
 
@@ -1144,8 +1148,8 @@ class DrinkCard extends ConsumerWidget {
                     ),
                   ),
                   Positioned(
-                    right: 10,
-                    bottom: 10,
+                    right: 0,
+                    bottom: 0,
                     child: _AddButton(
                       onTap: () => quickAdd(context, ref, item),
                     ),
@@ -1257,30 +1261,159 @@ class _MetaRow extends StatelessWidget {
 }
 
 /// The round green "+" that adds one drink straight to the cart.
-class _AddButton extends StatelessWidget {
+/// The quick-add button, set into the photo's bottom-right corner: a notch
+/// in the page colour cut out of the tile (with soft inside curves where it
+/// meets the edges), holding a rounded-square green button whose outer corner
+/// follows the tile's. A tap turns the "+" into a tick for a moment.
+class _AddButton extends StatefulWidget {
   const _AddButton({required this.onTap});
 
-  final VoidCallback onTap;
+  /// True when the drink went into the cart.
+  final Future<bool> Function() onTap;
+
+  /// The photo tile's corner radius; the button's outer corner follows it.
+  static const double tileRadius = 28;
+  static const double _button = 42;
+  static const double _gap = 5;
+  static const double _radius = 15;
+
+  /// The inside curves where the notch meets the tile's edges.
+  static const double _fillet = 12;
 
   @override
-  Widget build(BuildContext context) => Pressable(
-    scale: 0.88,
-    child: Material(
-      color: AppColors.green,
-      shape: const CircleBorder(),
-      elevation: 4,
-      shadowColor: AppColors.green.withValues(alpha: 0.5),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: const SizedBox(
-          width: AppSize.addButton,
-          height: AppSize.addButton,
-          child: Icon(AppIcons.add, color: Colors.white, size: AppIcon.xl),
+  State<_AddButton> createState() => _AddButtonState();
+}
+
+class _AddButtonState extends State<_AddButton> {
+  bool _done = false;
+  bool _busy = false;
+  Timer? _reset;
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _tap() async {
+    if (_busy) return;
+    _busy = true;
+    final ok = await widget.onTap();
+    _busy = false;
+    if (!mounted || !ok) return;
+    setState(() => _done = true);
+    _reset?.cancel();
+    _reset = Timer(const Duration(milliseconds: 1300), () {
+      if (mounted) setState(() => _done = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const notch = _AddButton._button + _AddButton._gap;
+    const box = notch + _AddButton._fillet;
+    const inner = _AddButton._radius;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.only(
+        topLeft: const Radius.circular(inner),
+        topRight: const Radius.circular(inner),
+        bottomLeft: const Radius.circular(inner),
+        // Concentric with the tile's corner.
+        bottomRight: Radius.circular(_AddButton.tileRadius - _AddButton._gap),
+      ),
+    );
+    return SizedBox(
+      width: box,
+      height: box,
+      child: CustomPaint(
+        painter: _NotchPainter(
+          color: AppColors.cream,
+          fillet: _AddButton._fillet,
+          radius: inner + _AddButton._gap,
+        ),
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: Padding(
+            padding: const EdgeInsets.only(
+              right: _AddButton._gap,
+              bottom: _AddButton._gap,
+            ),
+            child: Pressable(
+              scale: 0.88,
+              child: Material(
+                // Deep green for the tick, in both themes.
+                color: _done ? AppPalette.light.forest : AppColors.green,
+                shape: shape,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _tap,
+                  child: SizedBox(
+                    width: _AddButton._button,
+                    height: _AddButton._button,
+                    child: AnimatedSwitcher(
+                      duration: Motion.medium,
+                      switchInCurve: Curves.easeOutBack,
+                      transitionBuilder: (c, a) => RotationTransition(
+                        turns: Tween(begin: -0.25, end: 0.0).animate(a),
+                        child: ScaleTransition(scale: a, child: c),
+                      ),
+                      child: Icon(
+                        _done ? AppIcons.check : AppIcons.add,
+                        key: ValueKey(_done),
+                        color: AppColors.onGreen,
+                        size: AppIcon.lg,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// The notch behind [_AddButton]: the page colour filling the tile's
+/// bottom-right corner, with a rounded inner corner and concave fillets
+/// where it meets the tile's right and bottom edges.
+class _NotchPainter extends CustomPainter {
+  const _NotchPainter({
+    required this.color,
+    required this.fillet,
+    required this.radius,
+  });
+
+  final Color color;
+  final double fillet;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height, f = fillet, r = radius;
+    final path = Path()
+      ..moveTo(w, 0)
+      // Fillet down from the tile's right edge.
+      ..arcToPoint(Offset(w - f, f), radius: Radius.circular(f))
+      ..lineTo(f + r, f)
+      // The notch's own rounded corner.
+      ..arcToPoint(
+        Offset(f, f + r),
+        radius: Radius.circular(r),
+        clockwise: false,
+      )
+      ..lineTo(f, h - f)
+      // Fillet out to the tile's bottom edge.
+      ..arcToPoint(Offset(0, h), radius: Radius.circular(f))
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_NotchPainter old) =>
+      old.color != color || old.fillet != fillet || old.radius != radius;
 }
 
 /// Every drink in the filter as a staggered (masonry) grid: two columns of

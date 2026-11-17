@@ -13,6 +13,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../auth/sign_up_nudge.dart';
+import '../cart/pickup_picker.dart' show clockText;
 import 'order_acceptance.dart';
 import '../../core/app_icons.dart';
 import 'orders_screen.dart' show OrdersScreen, StatusChip;
@@ -197,6 +198,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                           fontSize: AppFont.bodyLg,
                         ),
                       ),
+                      // When it will be ready, as chosen at checkout.
+                      if (o.pickupAt != null &&
+                          o.status != OrderStatus.completed &&
+                          o.status != OrderStatus.cancelled) ...[
+                        const SizedBox(height: AppSpace.lg),
+                        _PickupPill(order: o),
+                      ],
                       const SizedBox(height: AppSpace.x5l),
                       if (o.status == OrderStatus.pending)
                         WaitingForCafeCard(order: o)
@@ -319,6 +327,49 @@ class _Bar extends StatelessWidget {
       icon: Icon(AppIcons.backArrow, color: AppColors.forest),
     ),
   );
+}
+
+/// "Pick up at 11:20" / "Ready at about 10:44" (docs/pickup-time.md).
+class _PickupPill extends StatelessWidget {
+  const _PickupPill({required this.order});
+
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = clockText(order.pickupAt!);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.x2l,
+        vertical: AppSpace.md,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            order.pickupScheduled ? AppIcons.pickupTime : AppIcons.quick,
+            size: 16,
+            color: AppColors.bean,
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Text(
+            order.pickupScheduled
+                ? context.s.pickupScheduledAt(t)
+                : context.s.pickupReadyAt(t),
+            style: sans(
+              fontSize: AppFont.bodyLg,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _StatusCard extends StatelessWidget {

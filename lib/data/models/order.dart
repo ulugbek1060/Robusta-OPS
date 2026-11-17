@@ -85,6 +85,8 @@ class Order {
     this.acceptBy,
     this.acceptedAt,
     this.cancelReason,
+    this.pickupAt,
+    this.pickupScheduled = false,
   });
 
   final String id;
@@ -102,6 +104,12 @@ class Order {
   final DateTime? acceptBy;
   final DateTime? acceptedAt;
   final CancelReason? cancelReason;
+
+  /// When it should be ready (docs/pickup-time.md); null on older orders.
+  final DateTime? pickupAt;
+
+  /// True when the customer chose a time; false for "now".
+  final bool pickupScheduled;
 
   /// The café declined it or never answered. The server has put its items back in
   /// the cart, so the customer can try again from there.
@@ -127,5 +135,7 @@ class Order {
     acceptBy: DateTime.tryParse(j['acceptBy'] as String? ?? ''),
     acceptedAt: DateTime.tryParse(j['acceptedAt'] as String? ?? ''),
     cancelReason: CancelReason.parse(j['cancelReason'] as String?),
+    pickupAt: DateTime.tryParse(j['pickupAt'] as String? ?? ''),
+    pickupScheduled: j['pickupMode'] == 'scheduled',
   );
 }

@@ -15,4 +15,8 @@ abstract final class SupportInfo {
 
   /// Privacy policy page.
   static const String? privacyUrl = null;
+
+  /// Yandex Maps terms of use. Linking them in the app is a condition of
+  /// MapKit's free tier (docs/mobile-map-section.md).
+  static const String mapTermsUrl = 'https://yandex.ru/legal/maps_termsofuse/';
 }

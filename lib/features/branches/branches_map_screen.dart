@@ -1,8 +1,9 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:yandex_mapkit/yandex_mapkit.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_icons.dart';
@@ -21,7 +22,7 @@ void openBranchesMap(BuildContext context) => Navigator.of(
   context,
 ).push(MaterialPageRoute<void>(builder: (_) => const BranchesMapScreen()));
 
-/// Every branch with a location as a pin on a Google map — its logo in a
+/// Every branch with a location as a pin on a Yandex map — its logo in a
 /// ring with an arrow pointing at the spot. Tapping a pin shows the branch's
 /// card: hours, address, "Open branch" and "Directions".
 /// See docs/mobile-map-section.md.
@@ -34,40 +35,11 @@ class BranchesMapScreen extends ConsumerStatefulWidget {
 
 class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
   /// Tashkent, while branches load or when none has a location.
-  static const _fallback = LatLng(41.3111, 69.2797);
+  static const _fallback = Point(latitude: 41.3111, longitude: 69.2797);
 
-  /// Mutes other businesses' pins so ours stand out. Styling is free; a
-  /// cloud Map ID would be billed per load, so we never set one.
-  static const _style = '''
-[
-  {"featureType":"poi.business","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi","elementType":"labels.icon","stylers":[{"saturation":-80},{"lightness":20}]},
-  {"featureType":"transit","elementType":"labels.icon","stylers":[{"visibility":"off"}]}
-]''';
-
-  /// The same simplifications on a dark, green-tinted map.
-  static const _darkStyle = '''
-[
-  {"elementType":"geometry","stylers":[{"color":"#1b2016"}]},
-  {"elementType":"labels.text.fill","stylers":[{"color":"#9ba391"}]},
-  {"elementType":"labels.text.stroke","stylers":[{"color":"#11140e"}]},
-  {"featureType":"administrative","elementType":"geometry","stylers":[{"color":"#3a4231"}]},
-  {"featureType":"poi","elementType":"geometry","stylers":[{"color":"#20271a"}]},
-  {"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#1f2c17"}]},
-  {"featureType":"poi.business","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi","elementType":"labels.icon","stylers":[{"saturation":-80},{"lightness":-30}]},
-  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#2d3426"}]},
-  {"featureType":"road","elementType":"geometry.stroke","stylers":[{"color":"#1a1e16"}]},
-  {"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#3b4430"}]},
-  {"featureType":"transit","elementType":"geometry","stylers":[{"color":"#232a1d"}]},
-  {"featureType":"transit","elementType":"labels.icon","stylers":[{"visibility":"off"}]},
-  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#0c1310"}]},
-  {"featureType":"water","elementType":"labels.text.fill","stylers":[{"color":"#4e5a48"}]}
-]''';
-
-  final _controller = Completer<GoogleMapController>();
+  final _controller = Completer<YandexMapController>();
   BranchMarkerFactory? _factory;
-  Set<Marker> _markers = {};
+  List<MapObject> _markers = const [];
   String? _selectedId;
   List<Branch> _branches = const [];
   bool _fitted = false;
@@ -84,7 +56,9 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
       if (b.lat != null && b.lng != null) b,
   ];
 
-  static LatLng _pos(Branch b) => LatLng(b.lat!, b.lng!);
+  static Point _pos(Branch b) => Point(latitude: b.lat!, longitude: b.lng!);
+
+  static const _move = MapAnimation(duration: 0.4);
 
   Branch? get _selected {
     for (final b in _branches) {
@@ -97,18 +71,30 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
     final factory = _factory;
     if (factory == null) return;
     final branches = _branches;
-    final markers = <Marker>{};
+    final markers = <MapObject>[];
+    // The pin bitmaps are drawn at the screen's pixel density. Android shows
+    // a bitmap pixel for pixel; iOS takes it as points, so it is scaled down.
+    final dpr = factory.devicePixelRatio;
+    final base = Platform.isIOS ? 1 / dpr : 1.0;
     for (final b in branches) {
       final selected = b.id == _selectedId;
       markers.add(
-        Marker(
-          markerId: MarkerId(b.id),
-          position: _pos(b),
-          icon: await factory.forBranch(b, selected: selected),
-          anchor: BranchMarkerFactory.anchor,
-          zIndexInt: selected ? 2 : 1,
+        PlacemarkMapObject(
+          mapId: MapObjectId('branch-${b.id}'),
+          point: _pos(b),
+          opacity: 1,
+          zIndex: selected ? 2 : 1,
           consumeTapEvents: true,
-          onTap: () => _select(b),
+          onTap: (_, _) => _select(b),
+          icon: PlacemarkIcon.single(
+            PlacemarkIconStyle(
+              image: BitmapDescriptor.fromBytes(
+                await factory.forBranch(b, selected: selected),
+              ),
+              anchor: BranchMarkerFactory.anchor,
+              scale: base * (selected ? 1.2 : 1.0),
+            ),
+          ),
         ),
       );
     }
@@ -137,7 +123,11 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
     setState(() => _selectedId = b.id);
     _rebuildMarkers();
     final map = await _controller.future;
-    await map.animateCamera(CameraUpdate.newLatLng(_pos(b)));
+    final at = await map.getCameraPosition();
+    await map.moveCamera(
+      CameraUpdate.newCameraPosition(at.copyWith(target: _pos(b))),
+      animation: _move,
+    );
   }
 
   /// Zooms to show every pin (or close in on the only one).
@@ -150,8 +140,11 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
     if (!mounted) return;
     _fitted = true;
     if (_branches.length == 1) {
-      await map.animateCamera(
-        CameraUpdate.newLatLngZoom(_pos(_branches.first), 15),
+      await map.moveCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(target: _pos(_branches.first), zoom: 15),
+        ),
+        animation: _move,
       );
       return;
     }
@@ -163,14 +156,25 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
       if (b.lng! < west) west = b.lng!;
       if (b.lng! > east) east = b.lng!;
     }
-    await map.animateCamera(
-      CameraUpdate.newLatLngBounds(
-        LatLngBounds(
-          southwest: LatLng(south, west),
-          northeast: LatLng(north, east),
+    // A margin around the pins so none sits under the top bar or the card.
+    final padLat = (north - south) * 0.3 + 0.002;
+    final padLng = (east - west) * 0.2 + 0.002;
+    await map.moveCamera(
+      CameraUpdate.newGeometry(
+        Geometry.fromBoundingBox(
+          BoundingBox(
+            southWest: Point(
+              latitude: south - padLat,
+              longitude: west - padLng,
+            ),
+            northEast: Point(
+              latitude: north + padLat,
+              longitude: east + padLng,
+            ),
+          ),
         ),
-        64,
       ),
+      animation: _move,
     );
   }
 
@@ -193,25 +197,36 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: GoogleMap(
-              initialCameraPosition: CameraPosition(
-                target: located.isEmpty ? _fallback : _pos(located.first),
-                zoom: 12,
+            child: YandexMap(
+              mapObjects: _markers,
+              // Yandex's own dark map, matching the app's dark theme.
+              nightModeEnabled: AppColors.isDark,
+              rotateGesturesEnabled: false,
+              tiltGesturesEnabled: false,
+              // Keeps the Yandex logo above the branch card.
+              logoAlignment: const MapAlignment(
+                horizontal: HorizontalAlignment.left,
+                vertical: VerticalAlignment.bottom,
               ),
-              style: AppColors.isDark ? _darkStyle : _style,
-              markers: _markers,
-              myLocationButtonEnabled: false,
-              zoomControlsEnabled: false,
-              mapToolbarEnabled: false,
-              compassEnabled: false,
-              // Keeps the Google logo above the branch card.
-              padding: EdgeInsets.only(
-                bottom: selected == null ? bottomInset : 190 + bottomInset,
+              logoPadding: MapPadding(
+                horizontal: AppSpace.page.round(),
+                vertical: (selected == null ? bottomInset : 190 + bottomInset)
+                    .round(),
               ),
-              onMapCreated: (c) {
+              onMapCreated: (c) async {
                 if (!_controller.isCompleted) _controller.complete(c);
+                // YandexMap has no initial camera: start over Tashkent (or
+                // the first branch) until the pins are fitted.
+                await c.moveCamera(
+                  CameraUpdate.newCameraPosition(
+                    CameraPosition(
+                      target: located.isEmpty ? _fallback : _pos(located.first),
+                      zoom: 12,
+                    ),
+                  ),
+                );
               },
-              onTap: (_) {
+              onMapTap: (_) {
                 if (_selectedId == null) return;
                 setState(() => _selectedId = null);
                 _rebuildMarkers();

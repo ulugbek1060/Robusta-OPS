@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../core/api/api_config.dart';
 import '../../data/models/menu.dart';
@@ -19,7 +18,7 @@ class BranchMarkerFactory {
   BranchMarkerFactory(this.devicePixelRatio);
 
   final double devicePixelRatio;
-  final _cache = <String, BitmapDescriptor>{};
+  final _cache = <String, Uint8List>{};
 
   /// Logical sizes of the pin.
   static const double _avatar = 52; // outer circle
@@ -34,20 +33,13 @@ class BranchMarkerFactory {
     (_shadow + _avatar + _arrowH) / (_shadow + _avatar + _arrowH + _shadow),
   );
 
-  Future<BitmapDescriptor> forBranch(
-    Branch branch, {
-    bool selected = false,
-  }) async {
+  /// The pin as PNG bytes, [devicePixelRatio] pixels per logical pixel.
+  Future<Uint8List> forBranch(Branch branch, {bool selected = false}) async {
     final key = '${branch.id}|${branch.logoUrl}|${branch.isOpen}|$selected';
     final hit = _cache[key];
     if (hit != null) return hit;
     final logo = await _loadLogo(branch);
-    final bytes = await _paint(branch, logo, selected: selected);
-    final icon = BitmapDescriptor.bytes(
-      bytes,
-      imagePixelRatio: devicePixelRatio / (selected ? 1.2 : 1.0),
-    );
-    return _cache[key] = icon;
+    return _cache[key] = await _paint(branch, logo, selected: selected);
   }
 
   /// The logo as a decoded image, or `null` (no logo, or it failed to load).

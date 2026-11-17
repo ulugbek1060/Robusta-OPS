@@ -23,6 +23,9 @@ abstract final class ApiCode {
   /// `PUT /cart`: a line's `sizeId` is not a size the item is sold in now.
   static const invalidSize = 'INVALID_SIZE';
 
+  /// `POST /orders`: the chosen pickup time can't be used (passed, after closing).
+  static const pickupInvalid = 'PICKUP_INVALID';
+
   /// Client-side only: no response was received.
   static const network = 'NETWORK';
 }

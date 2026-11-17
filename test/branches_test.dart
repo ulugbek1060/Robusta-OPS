@@ -144,4 +144,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(BranchScreen), findsOneWidget);
   });
+
+  testWidgets('Order from here asks first, and only a yes moves the cart', (
+    tester,
+  ) async {
+    final (api, container) = await boot(tester);
+    final chainMenu = await container.read(menuProvider.future);
+    final cart = container.read(cartProvider.notifier);
+    final add = cart.add(chainMenu.firstWhere((m) => m.id == 'flat-white'));
+    await tester.pumpAndSettle();
+    await add;
+    final setOld = cart.setBranch('old-town');
+    await tester.pumpAndSettle();
+    await setOld;
+
+    final river = Branch.fromJson(FakeApi.river);
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(MaterialPageRoute(builder: (_) => BranchScreen(branch: river)));
+    await tester.pumpAndSettle();
+
+    api.requests.clear();
+    // Cancel: the sheet closes and nothing is sent.
+    await tester.tap(find.text('Order from here'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order from Riverside?'), findsOneWidget);
+    expect(find.textContaining('Your cart moves to this café'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order from Riverside?'), findsNothing);
+    expect(api.requests, isNot(contains('PUT /cart/branch')));
+    expect(container.read(cartProvider).value!.branchId, 'old-town');
+
+    // Yes: the cart moves here.
+    await tester.tap(find.text('Order from here'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes, order here'));
+    await tester.pumpAndSettle();
+    expect(api.requests, contains('PUT /cart/branch'));
+    expect(container.read(cartProvider).value!.branchId, 'river');
+    expect(find.text('Your order is made here'), findsOneWidget);
+  });
 }

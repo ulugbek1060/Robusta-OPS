@@ -151,6 +151,20 @@ abstract final class AppIcons {
     fontPackage: 'phosphor_flutter',
   );
 
+  /// "Starts now": the pickup-time hint (Phosphor lightning, fill).
+  static const IconData quick = IconData(
+    0xe2de,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// A pickup time on an order (Phosphor clock, fill).
+  static const IconData pickupTime = IconData(
+    0xe19a,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+
   /// Prep time.
   static const IconData prepTime = IconData(
     0xe492,

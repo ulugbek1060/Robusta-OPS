@@ -9,14 +9,16 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Google Maps key: MAPS_API_KEY in android/local.properties (not in git), or a
-// -PMAPS_API_KEY=… Gradle property on CI. Empty means a grey map, not a crash.
+// Yandex MapKit key: YANDEX_MAPKIT_API_KEY in android/local.properties (not in
+// git), or a -PYANDEX_MAPKIT_API_KEY=… Gradle property on CI. Empty means the
+// map shows no tiles, not a crash.
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
-val mapsApiKey: String =
-    (project.findProperty("MAPS_API_KEY") as String?) ?: localProps.getProperty("MAPS_API_KEY") ?: ""
+val mapKitApiKey: String =
+    (project.findProperty("YANDEX_MAPKIT_API_KEY") as String?)
+        ?: localProps.getProperty("YANDEX_MAPKIT_API_KEY") ?: ""
 
 android {
     namespace = "uz.robusta.app"
@@ -37,11 +39,12 @@ android {
         applicationId = "uz.robusta.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Yandex MapKit needs Android 8.0 (API 26).
+        minSdk = maxOf(flutter.minSdkVersion, 26)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
+        manifestPlaceholders["YANDEX_MAPKIT_API_KEY"] = mapKitApiKey
     }
 
     buildTypes {
@@ -61,6 +64,8 @@ kotlin {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    // MainApplication sets the key; the version matches yandex_mapkit's (lite).
+    implementation("com.yandex.android:maps.mobile:4.39.1-lite")
 }
 
 flutter {

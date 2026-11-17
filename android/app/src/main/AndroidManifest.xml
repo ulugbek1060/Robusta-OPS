@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="robustamobile"
-        android:name="${applicationName}"
+        android:name=".MainApplication"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -33,11 +33,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Google Maps (branches map). The key comes from MAPS_API_KEY in
-             android/local.properties — see docs/mobile-map-section.md. -->
+        <!-- Yandex MapKit (branches map). The key comes from YANDEX_MAPKIT_API_KEY
+             in android/local.properties; MainApplication reads it from here.
+             See docs/mobile-map-section.md. -->
         <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="${MAPS_API_KEY}" />
+            android:name="uz.robusta.app.YANDEX_MAPKIT_API_KEY"
+            android:value="${YANDEX_MAPKIT_API_KEY}" />
         <!-- Default channel/icon for notification-payload pushes shown while the app
              is backgrounded or terminated. The id must be exactly the one the server
              sends (order_status) and the one NotificationService creates, or Android 8+

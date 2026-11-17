@@ -19,6 +19,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/settings.dart';
 import '../../widgets/swipe_button.dart';
 import '../branches/branch_sheet.dart';
+import 'pickup_picker.dart';
 import '../orders/order_detail_screen.dart';
 import '../profile/profile_sheets.dart';
 import '../shell/main_shell.dart';
@@ -50,6 +51,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   final _nameField = GlobalKey();
   bool _placing = false;
   String? _nameError;
+
+  /// "When will you pick it up?" — now, in 15 min, or an exact slot.
+  PickupSelection _pickup = PickupSelection.now;
 
   @override
   void initState() {
@@ -174,8 +178,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             note: _orderNote(),
             name: guest ? name : null,
             phone: guest ? _phone.text : null,
+            pickup: _pickup.toJson(
+              DateTime.now(),
+              ref.read(cartProvider).value?.prepMinutes ?? 5,
+            ),
           );
       _note.clear();
+      _pickup = PickupSelection.now;
       if (guest) {
         // Remembered on this device only, so the next order is one tap.
         final prefs = ref.read(prefsProvider);
@@ -204,6 +213,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         _ => errorText(e, context.s),
       }, kind: SnackKind.error);
       if (e.code == ApiCode.branchRequired) showBranchSheet(context);
+      // That time is gone (or past closing): back to "Now" to choose again.
+      if (e.code == ApiCode.pickupInvalid) {
+        setState(() => _pickup = PickupSelection.now);
+      }
     } finally {
       if (mounted) setState(() => _placing = false);
     }
@@ -312,6 +325,19 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               FadeSlideIn(
                 child: _OrderCard(cart: cart, onQty: _setQty),
               ),
+              if (cart.lines.isNotEmpty) ...[
+                const SizedBox(height: AppSpace.x5l),
+                FadeSlideIn(
+                  delay: Motion.stagger(1),
+                  child: PickupPicker(
+                    selection: _pickup,
+                    prepMinutes: cart.prepMinutes,
+                    opensAt: cart.branch?.opensAt,
+                    closesAt: cart.branch?.closesAt,
+                    onChanged: (p) => setState(() => _pickup = p),
+                  ),
+                ),
+              ],
               if (guest && cart.lines.isNotEmpty) ...[
                 const SizedBox(height: AppSpace.x5l),
                 FadeSlideIn(

@@ -502,7 +502,8 @@ class ErrorRetry extends StatelessWidget {
   );
 }
 
-/// White-on-tint circle button used on the detail hero (back, favourite).
+/// A round button on the page surface: header actions (back, bell,
+/// favourite). White in light mode, a raised dark disc in dark mode.
 class RoundIconButton extends StatelessWidget {
   const RoundIconButton({
     super.key,
@@ -523,7 +524,7 @@ class RoundIconButton extends StatelessWidget {
   Widget build(BuildContext context) => Pressable(
     scale: 0.9,
     child: Material(
-      color: Colors.white,
+      color: AppColors.surface,
       shape: CircleBorder(side: BorderSide(color: AppColors.line)),
       shadowColor: AppColors.shadow.withValues(alpha: 0.2),
       elevation: 1.5,

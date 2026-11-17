@@ -51,18 +51,17 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyD22_jlwLg8-Pxbe0_oXLNsj9OIVNqWSfw',
-    appId: '1:367401783744:android:048cd65d9dbd41917e3825',
+    appId: '1:367401783744:android:4e68a230cd8188777e3825',
     messagingSenderId: '367401783744',
     projectId: 'robustauz-ecc16',
     storageBucket: 'robustauz-ecc16.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDhkkIjzlThIAT0XkZtydk49viWc_7wsF8',
-    appId: '1:367401783744:ios:756ab1ef9803b1457e3825',
+    appId: '1:367401783744:ios:dca1cdba20f107397e3825',
     messagingSenderId: '367401783744',
     projectId: 'robustauz-ecc16',
     storageBucket: 'robustauz-ecc16.firebasestorage.app',
-    iosBundleId: 'uz.devmaverick.robustamobile',
+    iosBundleId: 'uz.robusta.app',
   );
 }

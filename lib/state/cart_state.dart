@@ -198,28 +198,32 @@ class CartController extends AsyncNotifier<Cart> {
   /// Places the order. A guest passes [name] (required) and optionally [phone]; a customer passes neither.
   /// On `CART_CHANGED` the returned cart replaces ours so the shopper can review it and
   /// confirm again; the exception is rethrown for the message.
-  Future<Order> placeOrder({String? note, String? name, String? phone}) =>
-      _run(() async {
-        try {
-          final order = await ref
-              .read(ordersRepositoryProvider)
-              .place(note: note, name: name, phone: phone);
-          state = const AsyncData(Cart());
-          ref.read(lineChoicesProvider.notifier).clear();
-          return order;
-        } on ApiException catch (e) {
-          if (e.cart != null) state = AsyncData(_syncSizes(e.cart!));
-          if (e.code == ApiCode.cartChanged || e.code == ApiCode.cartEmpty) {
-            // Re-read when the server did not send the cart along.
-            if (e.cart == null) {
-              state = AsyncData(
-                _syncSizes(await ref.read(cartRepositoryProvider).get()),
-              );
-            }
-          }
-          rethrow;
+  Future<Order> placeOrder({
+    String? note,
+    String? name,
+    String? phone,
+    Map<String, Object>? pickup,
+  }) => _run(() async {
+    try {
+      final order = await ref
+          .read(ordersRepositoryProvider)
+          .place(note: note, name: name, phone: phone, pickup: pickup);
+      state = const AsyncData(Cart());
+      ref.read(lineChoicesProvider.notifier).clear();
+      return order;
+    } on ApiException catch (e) {
+      if (e.cart != null) state = AsyncData(_syncSizes(e.cart!));
+      if (e.code == ApiCode.cartChanged || e.code == ApiCode.cartEmpty) {
+        // Re-read when the server did not send the cart along.
+        if (e.cart == null) {
+          state = AsyncData(
+            _syncSizes(await ref.read(cartRepositoryProvider).get()),
+          );
         }
-      });
+      }
+      rethrow;
+    }
+  });
 }
 
 /// What changing the cart's branch did: lines now priced differently, and

@@ -312,6 +312,33 @@ class S {
   String get placeOrderShort =>
       _t('Place order', 'Buyurtma berish', 'Оформить заказ');
   String get addMore => _t('Add more', "Yana qo'shish", 'Добавить ещё');
+
+  // ---- Pickup time (docs/pickup-time.md) ----
+  String get pickupTitle => _t(
+    'When will you pick it up?',
+    'Qachon olib ketasiz?',
+    'Когда заберёте?',
+  );
+  String get pickupNow => _t('Now', 'Hozir', 'Сейчас');
+  String pickupInMin(int m) => _t('in $m min', '$m daq keyin', 'через $m мин');
+  String pickupHintNow(String t) => _t(
+    'The barista starts now · ready at $t',
+    'Barista hozir boshlaydi · $t da tayyor',
+    'Бариста начнёт сейчас · готово к $t',
+  );
+  String pickupHintLater(String t) => _t(
+    'The barista times it to be ready at $t',
+    'Barista $t ga tayyorlab qo\'yadi',
+    'Бариста приготовит к $t',
+  );
+  String get pickupLabel => _t('Pickup', 'Olib ketish', 'Получение');
+  String pickupReadyAt(String t) => _t(
+    'Ready at about $t',
+    'Taxminan $t da tayyor',
+    'Будет готово примерно к $t',
+  );
+  String pickupScheduledAt(String t) =>
+      _t('Pick up at $t', '$t da olib ketasiz', 'Заберёте в $t');
   String get noteChip =>
       _t('Note for barista', 'Baristaga izoh', 'Комментарий баристе');
   String get done => _t('Done', 'Tayyor', 'Готово');
@@ -457,6 +484,21 @@ class S {
       _t('Menu here', 'Bu yerdagi menyu', 'Меню здесь');
   String get orderFromHere =>
       _t('Order from here', 'Shu yerdan buyurtma', 'Заказать здесь');
+  String orderHereTitle(String branch) => _t(
+    'Order from $branch?',
+    '$branch filialidan buyurtma berasizmi?',
+    'Заказать в «$branch»?',
+  );
+  String get orderHereBody => _t(
+    'Your cart moves to this café and your order will be made and picked up here. '
+        'Prices follow this café, and anything it does not sell is set aside.',
+    "Savatingiz shu kofexonaga o'tadi, buyurtmangiz shu yerda tayyorlanadi va shu yerdan olinadi. "
+        "Narxlar shu kofexonaniki bo'ladi, bu yerda sotilmaydigan mahsulotlar chetga olinadi.",
+    'Корзина перейдёт в эту кофейню: заказ приготовят и выдадут здесь. '
+        'Цены будут этой кофейни, а то, чего здесь нет, отложим в сторону.',
+  );
+  String get confirmOrderHere =>
+      _t('Yes, order here', 'Ha, shu yerdan', 'Да, заказать здесь');
   String get orderingFromHere => _t(
     'Your order is made here',
     'Buyurtmangiz shu yerda tayyorlanadi',
@@ -737,6 +779,11 @@ class S {
   String get terms => _t('Terms', 'Shartlar', 'Условия');
   String get privacyPolicy =>
       _t('Privacy policy', 'Maxfiylik siyosati', 'Политика конфиденциальности');
+  String get mapTerms => _t(
+    'Yandex Maps terms of use',
+    'Yandex Xaritalar foydalanish shartlari',
+    'Условия использования Яндекс Карт',
+  );
   String get notAvailableYet =>
       _t('Not available yet.', 'Hozircha mavjud emas.', 'Пока недоступно.');
   String get couldNotOpen => _t(

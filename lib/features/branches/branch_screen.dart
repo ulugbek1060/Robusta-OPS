@@ -345,9 +345,12 @@ class _OrderHere extends ConsumerWidget {
         children: [
           Icon(AppIcons.checkCircle, color: AppColors.green),
           const SizedBox(width: AppSpace.sm),
-          Text(
-            s.orderingFromHere,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              s.orderingFromHere,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       );
@@ -360,7 +363,11 @@ class _OrderHere extends ConsumerWidget {
     } else {
       child = PillButton(
         label: s.orderFromHere,
-        onPressed: () => pickBranch(context, ref, branch),
+        onPressed: () async {
+          if (await confirmOrderHere(context, branch) && context.mounted) {
+            await pickBranch(context, ref, branch);
+          }
+        },
       );
     }
 
@@ -374,6 +381,89 @@ class _OrderHere extends ConsumerWidget {
       child: child,
     );
   }
+}
+
+/// Asks before moving the cart to [branch]: the switch can reprice lines
+/// or set some aside, so it is spelled out first. True when confirmed.
+Future<bool> confirmOrderHere(BuildContext context, Branch branch) async {
+  final s = context.s;
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.page,
+          0,
+          AppSpace.page,
+          AppSpace.page,
+        ),
+        child: FadeSlideIn(
+          offset: const Offset(0, 16),
+          duration: Motion.medium,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  BranchLogo(branch: branch, size: 52),
+                  const SizedBox(width: AppSpace.x2l),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          branch.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: display(AppFont.titleLg),
+                        ),
+                        if (branch.address.trim().isNotEmpty) ...[
+                          const SizedBox(height: AppSpace.hair),
+                          Text(
+                            branch.address,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: sans(
+                              fontSize: AppFont.body,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.x5l),
+              Text(s.orderHereTitle(branch.name), style: display(AppFont.h2)),
+              const SizedBox(height: AppSpace.sm),
+              Text(
+                s.orderHereBody,
+                style: sans(
+                  fontSize: AppFont.bodyMd,
+                  color: AppColors.muted,
+                ).copyWith(height: 1.45),
+              ),
+              const SizedBox(height: AppSpace.x6l),
+              PillButton(
+                label: s.confirmOrderHere,
+                onPressed: () => Navigator.pop(ctx, true),
+              ),
+              const SizedBox(height: AppSpace.md),
+              PillButton(
+                label: s.cancel,
+                style: PillStyle.outline,
+                onPressed: () => Navigator.pop(ctx, false),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  return ok ?? false;
 }
 
 /// The branch's round logo, or its first letter on the brand green.
