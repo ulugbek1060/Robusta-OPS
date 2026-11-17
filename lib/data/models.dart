@@ -380,6 +380,7 @@ class Branch {
     required this.opensAt,
     required this.closesAt,
     required this.isOpen,
+    this.active = true,
   });
 
   final String id;
@@ -390,6 +391,10 @@ class Branch {
   final String closesAt;
   final bool isOpen;
 
+  /// False when the owner made the branch inactive: customers don't see it in
+  /// the app, but staff keep working (older records have no field: active).
+  final bool active;
+
   factory Branch.fromJson(Json j) => Branch(
     id: _str(j['id']),
     name: _str(j['name']),
@@ -398,6 +403,7 @@ class Branch {
     opensAt: _str(j['opensAt']),
     closesAt: _str(j['closesAt']),
     isOpen: j['isOpen'] as bool? ?? true,
+    active: j['active'] as bool? ?? true,
   );
 }
 

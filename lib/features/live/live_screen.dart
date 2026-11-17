@@ -117,6 +117,8 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                   96,
                 ),
                 children: [
+                  if (store != null && !store.active)
+                    const _InactiveBranchBar(),
                   if (!board.live) const _ReconnectingBar(),
                   KpiGrid(
                     tiles: [
@@ -202,6 +204,38 @@ class _ReconnectingBar extends StatelessWidget {
         Expanded(
           child: Text(
             S.of(context).reconnecting,
+            style: sans(fontSize: AppFont.body, color: context.colors.amber),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The owner made this branch inactive: hidden from the customer app, so no
+/// app orders arrive (counter orders still work). Same notice as the web panel.
+class _InactiveBranchBar extends StatelessWidget {
+  const _InactiveBranchBar();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: AppSpace.md),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.x2l,
+      vertical: AppSpace.md,
+    ),
+    decoration: BoxDecoration(
+      color: context.colors.amberWash,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(AppIcons.warningCircle, size: 18, color: context.colors.amber),
+        const SizedBox(width: AppSpace.md),
+        Expanded(
+          child: Text(
+            S.of(context).branchInactive,
             style: sans(fontSize: AppFont.body, color: context.colors.amber),
           ),
         ),

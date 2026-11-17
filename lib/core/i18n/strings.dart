@@ -101,6 +101,11 @@ class S {
     'Jonli yangilanish to‘xtadi — qayta ulanmoqda…',
     'Обновления приостановлены — переподключение…',
   );
+  String get branchInactive => _t(
+    'This branch is inactive: customers can’t see it in the app or place new orders. Ask the owner to activate it.',
+    "Bu filial nofaol: mijozlar uni ilovada ko'rmaydi va yangi buyurtma bera olmaydi. Faollashtirish uchun egasiga murojaat qiling.",
+    'Этот филиал неактивен: клиенты не видят его в приложении и не могут заказать. Попросите владельца активировать его.',
+  );
   String pts(int n) => _t('$n pts', '$n ball', '$n б.');
   String minAgo(int n) => _t('$n min ago', '$n daq oldin', '$n мин назад');
   String loadMore(int shown, int total) =>

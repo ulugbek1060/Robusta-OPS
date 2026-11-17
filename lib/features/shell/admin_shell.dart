@@ -5,6 +5,7 @@ import '../../core/app_icons.dart';
 import '../../core/i18n/strings.dart';
 import '../../data/models.dart';
 import '../../state/board.dart';
+import '../../state/branch_data.dart';
 import '../customers/customers_screen.dart';
 import '../live/live_screen.dart';
 import '../live/pending_overlay.dart';
@@ -42,6 +43,8 @@ class _AdminShellState extends ConsumerState<AdminShell>
     // The stream may have died while the phone slept.
     if (state == AppLifecycleState.resumed) {
       ref.read(boardProvider.notifier).resumed();
+      // The owner may have made the branch (in)active meanwhile.
+      ref.invalidate(storeProvider);
     }
   }
 
