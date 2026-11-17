@@ -25,7 +25,8 @@ Future<void> pumpApp(
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
-  SharedPreferences.setMockInitialValues(prefs);
+  // The tests read English labels; the app's own default is Russian.
+  SharedPreferences.setMockInitialValues({'language': 'en', ...prefs});
   final sp = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(

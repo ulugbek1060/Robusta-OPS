@@ -9,18 +9,65 @@ String cartLineKey(String menuItemId, String? sizeId) =>
 /// The menu item id of a [cartLineKey].
 String menuItemIdOfKey(String key) => key.split('~').first;
 
-/// A line as the app sends it with `PUT /cart`.
+/// A shelf product line's identity: product, pack and grind (docs/products.md).
+/// Matches the server's `lineId`; the `p:` prefix keeps it apart from drinks.
+String productLineKey(String productId, String variantId, String? grind) =>
+    'p:$productId~$variantId${grind == null ? '' : '~$grind'}';
+
+/// At most this many of one product per order (the server's limit too).
+const maxProductQty = 10;
+
+/// A line as the app sends it with `PUT /cart`: a drink, or a shelf product.
 class CartDraft {
-  const CartDraft({required this.menuItemId, required this.qty, this.sizeId});
+  const CartDraft({
+    required this.menuItemId,
+    required this.qty,
+    this.sizeId,
+    this.productId,
+    this.variantId,
+    this.grind,
+  });
+
+  /// A shelf product: [productId] in pack [variantId], ground as [grind].
+  const CartDraft.product({
+    required String this.productId,
+    required String this.variantId,
+    required this.qty,
+    this.grind,
+  }) : menuItemId = productId,
+       sizeId = null;
 
   final String menuItemId;
   final String? sizeId;
   final int qty;
+  final String? productId;
+  final String? variantId;
+  final String? grind;
 
-  String get key => cartLineKey(menuItemId, sizeId);
+  bool get isProduct => productId != null;
 
-  CartDraft withQty(int qty) =>
-      CartDraft(menuItemId: menuItemId, sizeId: sizeId, qty: qty);
+  String get key => isProduct
+      ? productLineKey(productId!, variantId!, grind)
+      : cartLineKey(menuItemId, sizeId);
+
+  CartDraft withQty(int qty) => CartDraft(
+    menuItemId: menuItemId,
+    sizeId: sizeId,
+    qty: qty,
+    productId: productId,
+    variantId: variantId,
+    grind: grind,
+  );
+
+  Map<String, Object?> toJson() => isProduct
+      ? {
+          'kind': 'product',
+          'productId': productId,
+          'variantId': variantId,
+          'qty': qty,
+          'grind': ?grind,
+        }
+      : {'menuItemId': menuItemId, 'qty': qty, 'sizeId': ?sizeId};
 }
 
 class CartLine {
@@ -36,9 +83,29 @@ class CartLine {
     this.sizeLabel,
     this.optionNames = const [],
     this.note = '',
+    this.productId,
+    this.variantId,
+    this.variantLabel,
+    this.grindId,
+    this.grindLabel,
   });
 
+  /// A drink's id — or, on a shelf product line, the product's id.
   final String menuItemId;
+
+  /// Shelf product lines only (docs/products.md).
+  final String? productId;
+  final String? variantId;
+
+  /// "250 g".
+  final String? variantLabel;
+
+  /// `whole`, `espresso`, … and its English label from the server; the app
+  /// shows its own words for it.
+  final String? grindId;
+  final String? grindLabel;
+
+  bool get isProduct => productId != null;
   final String name;
 
   /// Unit price, including the size and any option extras.
@@ -62,8 +129,23 @@ class CartLine {
   /// This drink's note for the barista.
   final String note;
 
-  /// This line's identity: the drink and its size (see [cartLineKey]).
-  String get key => lineId ?? cartLineKey(menuItemId, sizeId);
+  /// This line's identity: the drink and its size (see [cartLineKey]), or the
+  /// product, pack and grind (see [productLineKey]).
+  String get key =>
+      lineId ??
+      (isProduct
+          ? productLineKey(productId!, variantId ?? '', grindId)
+          : cartLineKey(menuItemId, sizeId));
+
+  /// The line as it is sent back with `PUT /cart`.
+  CartDraft toDraft() => isProduct
+      ? CartDraft.product(
+          productId: productId!,
+          variantId: variantId ?? '',
+          qty: qty,
+          grind: grindId,
+        )
+      : CartDraft(menuItemId: menuItemId, sizeId: sizeId, qty: qty);
 
   /// Whether the server returned this line's options and note itself. Until
   /// it does, the app keeps them on the device (see LineChoices). The size is
@@ -71,7 +153,16 @@ class CartLine {
   bool get serverHasChoices => optionNames.isNotEmpty || note.isNotEmpty;
 
   factory CartLine.fromJson(Map<String, dynamic> j) => CartLine(
-    menuItemId: j['menuItemId'] as String,
+    menuItemId: j['menuItemId'] as String? ?? j['productId'] as String? ?? '',
+    productId: j['kind'] == 'product'
+        ? (j['productId'] as String? ?? j['menuItemId'] as String?)
+        : null,
+    variantId:
+        j['variantId'] as String? ??
+        (j['variant'] as Map<String, dynamic>?)?['id'] as String?,
+    variantLabel: (j['variant'] as Map<String, dynamic>?)?['label'] as String?,
+    grindId: (j['grind'] as Map<String, dynamic>?)?['id'] as String?,
+    grindLabel: (j['grind'] as Map<String, dynamic>?)?['label'] as String?,
     name: j['name'] as String? ?? '',
     price: (j['price'] as num?)?.toDouble() ?? 0,
     qty: (j['qty'] as num?)?.toInt() ?? 0,
@@ -89,7 +180,8 @@ class CartLine {
 }
 
 /// `notAtBranch`: still on the menu, but the cart's branch does not sell it.
-enum RemovedReason { unavailable, notFound, notAtBranch }
+/// `outOfStock`: a shelf product the branch has none of right now.
+enum RemovedReason { unavailable, notFound, notAtBranch, outOfStock }
 
 /// A stored line that can no longer be sold. It stays in the server cart and comes back
 /// if the item returns to the menu.
@@ -105,11 +197,12 @@ class RemovedLine {
   final RemovedReason reason;
 
   factory RemovedLine.fromJson(Map<String, dynamic> j) => RemovedLine(
-    menuItemId: j['menuItemId'] as String,
+    menuItemId: j['menuItemId'] as String? ?? j['productId'] as String? ?? '',
     name: j['name'] as String? ?? '',
     reason: switch (j['reason']) {
       'not_found' => RemovedReason.notFound,
       'not_at_branch' => RemovedReason.notAtBranch,
+      'out_of_stock' => RemovedReason.outOfStock,
       _ => RemovedReason.unavailable,
     },
   );
@@ -142,6 +235,12 @@ class Cart {
 
   /// At least one item, a branch chosen, and that branch open.
   bool get canOrder => lines.isNotEmpty && (branch?.isOpen ?? false);
+
+  /// How many of shelf product [productId] in pack [variantId] are in the
+  /// cart, all grinds together (they come off one shelf).
+  int qtyOfVariant(String productId, String variantId) => lines
+      .where((l) => l.productId == productId && l.variantId == variantId)
+      .fold(0, (sum, l) => sum + l.qty);
 
   /// How many of [menuItemId] are in the cart, all sizes together.
   int qtyOf(String menuItemId) =>

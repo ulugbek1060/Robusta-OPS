@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../../core/app_icons.dart';
+import 'onboarding_video.dart';
 
 /// Three slides, each with its own illustration drawn in code that plays
 /// out when the slide comes into view:
@@ -76,7 +77,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final slides = context.s.onboardingSlides;
     return Scaffold(
-      backgroundColor: AppColors.cream,
       body: AnimatedBuilder(
         animation: _pages,
         builder: (context, _) {
@@ -86,8 +86,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           final tint = Color.lerp(_tints[i], _tints[j], page - i)!;
           return Stack(
             children: [
-              // The backdrop: a tint and two soft discs that drift with the swipe.
+              // The backdrop: a tint, the looping video seen through a wash of
+              // the same tint (so the words stay easy to read, in dark mode
+              // too), and two soft discs that drift with the swipe.
               Positioned.fill(child: ColoredBox(color: tint)),
+              const Positioned.fill(child: OnboardingVideo()),
+              Positioned.fill(
+                child: ColoredBox(
+                  color: tint.withValues(alpha: AppColors.isDark ? 0.8 : 0.55),
+                ),
+              ),
               Positioned(
                 top: -140 - page * 30,
                 right: -120 + page * 70,

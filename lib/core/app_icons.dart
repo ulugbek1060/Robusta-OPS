@@ -237,13 +237,6 @@ abstract final class AppIcons {
     fontPackage: 'phosphor_flutter',
   );
 
-  /// Note for the barista.
-  static const IconData note = IconData(
-    0xe34c,
-    fontFamily: 'PhosphorRegular',
-    fontPackage: 'phosphor_flutter',
-  );
-
   /// Usual off.
   static const IconData bookmark = IconData(
     0xe0ea,
@@ -538,6 +531,20 @@ abstract final class AppIcons {
   static const IconData themeSystem = IconData(
     0xe1e0,
     fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  // ---- Shop (docs/products.md) ---------------------------------------------
+
+  /// Packaged goods from the shelf: beans, ground coffee, drip bags.
+  static const IconData shop = IconData(
+    0xe390,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const IconData shopActive = IconData(
+    0xe390,
+    fontFamily: 'PhosphorFill',
     fontPackage: 'phosphor_flutter',
   );
 }

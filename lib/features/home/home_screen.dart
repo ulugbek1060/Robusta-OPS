@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,8 @@ import '../../core/i18n/app_lang.dart';
 import '../../data/models/cart.dart';
 import '../../data/models/menu.dart';
 import '../../data/models/order.dart';
+import '../shop/shop_row.dart';
+import '../../state/shop_state.dart';
 import '../../state/app_state.dart';
 import '../../state/branch_state.dart';
 import '../../state/cart_state.dart';
@@ -258,6 +261,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(cartProvider);
     ref.invalidate(menuProvider);
     ref.invalidate(topSellersProvider);
+    ref.invalidate(shopProductsProvider);
     await ref.read(menuProvider.future).catchError((_) => <MenuItem>[]);
   }
 
@@ -287,6 +291,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SliverToBoxAdapter(child: BranchCarousel()),
               // What sells best, under the branches.
               const SliverToBoxAdapter(child: TopSellersRow()),
+              // Coffee to take home, from the shelf (docs/products.md).
+              const SliverToBoxAdapter(child: ShopRow()),
             ],
             SliverToBoxAdapter(
               child: FadeSlideIn(
@@ -416,8 +422,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-/// The pinned category chips: white, with a soft shadow once content
-/// scrolls under them.
+/// The pinned category chips: on the page's backdrop while in place, and
+/// frosted glass with a soft shadow once content scrolls under them.
 class _ChipBar extends SliverPersistentHeaderDelegate {
   _ChipBar({
     required this.barKey,
@@ -438,40 +444,51 @@ class _ChipBar extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
-      AnimatedContainer(
-        key: barKey,
-        duration: Motion.fast,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          boxShadow: overlaps
-              ? [
-                  BoxShadow(
-                    color: AppColors.shadow.withValues(alpha: 0.07),
-                    blurRadius: 14,
-                    offset: const Offset(0, 6),
-                  ),
-                ]
-              : const [],
-        ),
-        // Not a lazy list: every chip stays built, so any of them can be
-        // measured and slid into view (there are only a handful).
-        child: SingleChildScrollView(
-          key: const ValueKey('home-chip-bar'),
-          controller: controller,
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.page,
-            AppSpace.xs,
-            AppSpace.page,
-            AppSpace.md,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: chips,
-          ),
+      ClipRect(
+        clipBehavior: overlaps ? Clip.hardEdge : Clip.none,
+        child: BackdropFilter(
+          enabled: overlaps,
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: _chipBarBody(overlaps),
         ),
       );
+
+  Widget _chipBarBody(bool overlaps) => AnimatedContainer(
+    key: barKey,
+    duration: Motion.fast,
+    decoration: BoxDecoration(
+      color: overlaps
+          ? AppColors.cream.withValues(alpha: 0.82)
+          : AppColors.cream.withValues(alpha: 0),
+      boxShadow: overlaps
+          ? [
+              BoxShadow(
+                color: AppColors.shadow.withValues(alpha: 0.07),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ]
+          : const [],
+    ),
+    // Not a lazy list: every chip stays built, so any of them can be
+    // measured and slid into view (there are only a handful).
+    child: SingleChildScrollView(
+      key: const ValueKey('home-chip-bar'),
+      controller: controller,
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.xs,
+        AppSpace.page,
+        AppSpace.md,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: chips,
+      ),
+    ),
+  );
 
   @override
   bool shouldRebuild(_ChipBar old) => true;
@@ -1119,18 +1136,23 @@ class DrinkCard extends ConsumerWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.card,
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      child: Hero(
-                        tag: tag,
-                        child: CoffeeThumb(
-                          imageUrl: item.imageUrl,
-                          category: item.category,
-                          radius: 28,
-                          fit: BoxFit.cover,
+                    // The add button's notch is cut out of the photo, so the
+                    // page's backdrop shows through it.
+                    child: ClipPath(
+                      clipper: const _NotchedTileClipper(),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.card,
+                          borderRadius: BorderRadius.circular(28),
+                        ),
+                        child: Hero(
+                          tag: tag,
+                          child: CoffeeThumb(
+                            imageUrl: item.imageUrl,
+                            category: item.category,
+                            radius: 28,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                     ),
@@ -1325,44 +1347,37 @@ class _AddButtonState extends State<_AddButton> {
     return SizedBox(
       width: box,
       height: box,
-      child: CustomPaint(
-        painter: _NotchPainter(
-          color: AppColors.cream,
-          fillet: _AddButton._fillet,
-          radius: inner + _AddButton._gap,
-        ),
-        child: Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: const EdgeInsets.only(
-              right: _AddButton._gap,
-              bottom: _AddButton._gap,
-            ),
-            child: Pressable(
-              scale: 0.88,
-              child: Material(
-                // Deep green for the tick, in both themes.
-                color: _done ? AppPalette.light.forest : AppColors.green,
-                shape: shape,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: _tap,
-                  child: SizedBox(
-                    width: _AddButton._button,
-                    height: _AddButton._button,
-                    child: AnimatedSwitcher(
-                      duration: Motion.medium,
-                      switchInCurve: Curves.easeOutBack,
-                      transitionBuilder: (c, a) => RotationTransition(
-                        turns: Tween(begin: -0.25, end: 0.0).animate(a),
-                        child: ScaleTransition(scale: a, child: c),
-                      ),
-                      child: Icon(
-                        _done ? AppIcons.check : AppIcons.add,
-                        key: ValueKey(_done),
-                        color: AppColors.onGreen,
-                        size: AppIcon.lg,
-                      ),
+      child: Align(
+        alignment: Alignment.bottomRight,
+        child: Padding(
+          padding: const EdgeInsets.only(
+            right: _AddButton._gap,
+            bottom: _AddButton._gap,
+          ),
+          child: Pressable(
+            scale: 0.88,
+            child: Material(
+              // Deep green for the tick, in both themes.
+              color: _done ? AppPalette.light.forest : AppColors.green,
+              shape: shape,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _tap,
+                child: SizedBox(
+                  width: _AddButton._button,
+                  height: _AddButton._button,
+                  child: AnimatedSwitcher(
+                    duration: Motion.medium,
+                    switchInCurve: Curves.easeOutBack,
+                    transitionBuilder: (c, a) => RotationTransition(
+                      turns: Tween(begin: -0.25, end: 0.0).animate(a),
+                      child: ScaleTransition(scale: a, child: c),
+                    ),
+                    child: Icon(
+                      _done ? AppIcons.check : AppIcons.add,
+                      key: ValueKey(_done),
+                      color: AppColors.onGreen,
+                      size: AppIcon.lg,
                     ),
                   ),
                 ),
@@ -1375,45 +1390,49 @@ class _AddButtonState extends State<_AddButton> {
   }
 }
 
-/// The notch behind [_AddButton]: the page colour filling the tile's
-/// bottom-right corner, with a rounded inner corner and concave fillets
-/// where it meets the tile's right and bottom edges.
-class _NotchPainter extends CustomPainter {
-  const _NotchPainter({
-    required this.color,
-    required this.fillet,
-    required this.radius,
-  });
+/// The notch for [_AddButton] in a box of [size] at the tile's bottom-right
+/// corner: a rounded inner corner of [radius], and concave fillets of
+/// [fillet] where it meets the tile's right and bottom edges.
+Path _notchPath(Size size, double fillet, double radius) {
+  final w = size.width, h = size.height, f = fillet, r = radius;
+  return Path()
+    ..moveTo(w, 0)
+    // Fillet down from the tile's right edge.
+    ..arcToPoint(Offset(w - f, f), radius: Radius.circular(f))
+    ..lineTo(f + r, f)
+    // The notch's own rounded corner.
+    ..arcToPoint(Offset(f, f + r), radius: Radius.circular(r), clockwise: false)
+    ..lineTo(f, h - f)
+    // Fillet out to the tile's bottom edge.
+    ..arcToPoint(Offset(0, h), radius: Radius.circular(f))
+    ..lineTo(w, h)
+    ..close();
+}
 
-  final Color color;
-  final double fillet;
-  final double radius;
+/// The photo tile with [_AddButton]'s notch cut out of its corner.
+class _NotchedTileClipper extends CustomClipper<Path> {
+  const _NotchedTileClipper();
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height, f = fillet, r = radius;
-    final path = Path()
-      ..moveTo(w, 0)
-      // Fillet down from the tile's right edge.
-      ..arcToPoint(Offset(w - f, f), radius: Radius.circular(f))
-      ..lineTo(f + r, f)
-      // The notch's own rounded corner.
-      ..arcToPoint(
-        Offset(f, f + r),
-        radius: Radius.circular(r),
-        clockwise: false,
-      )
-      ..lineTo(f, h - f)
-      // Fillet out to the tile's bottom edge.
-      ..arcToPoint(Offset(0, h), radius: Radius.circular(f))
-      ..lineTo(w, h)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color);
+  Path getClip(Size size) {
+    const box = _AddButton._button + _AddButton._gap + _AddButton._fillet;
+    final tile = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          const Radius.circular(_AddButton.tileRadius),
+        ),
+      );
+    final notch = _notchPath(
+      const Size(box, box),
+      _AddButton._fillet,
+      _AddButton._radius + _AddButton._gap,
+    ).shift(Offset(size.width - box, size.height - box));
+    return Path.combine(PathOperation.difference, tile, notch);
   }
 
   @override
-  bool shouldRepaint(_NotchPainter old) =>
-      old.color != color || old.fillet != fillet || old.radius != radius;
+  bool shouldReclip(_NotchedTileClipper old) => false;
 }
 
 /// Every drink in the filter as a staggered (masonry) grid: two columns of

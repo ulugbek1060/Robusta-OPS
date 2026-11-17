@@ -126,8 +126,8 @@ Prices are whole sum. Write the currency as `so'm` in Uzbek and English and `—Å—
 
 ## Checklist for the language switcher
 
-1. Keep the chosen language in local storage. On first launch, use the phone's language if it is `uz` or `ru`;
-   otherwise pick a default.
+1. Keep the chosen language in local storage. Until the user picks one, the app is in **Russian**
+   (`ru`), whatever the phone's language (`LanguageController` in `lib/state/language_state.dart`).
 2. Send `Accept-Language: <lang>` on every `/api/app` request, from one interceptor.
 3. When the user changes the language:
    - update the stored value (the interceptor picks it up from then on);

@@ -44,6 +44,7 @@ dependencies:
   url_launcher: ^6.3.3
   phosphor_flutter: ^2.1.0
   yandex_mapkit: ^4.3.0
+  video_player: ^2.14.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -70,6 +71,8 @@ flutter:
   # and SVGs there are the sources and are not bundled.
   assets:
     - assets/images/
+    # The onboarding's background loop (lib/features/onboarding/onboarding_video.dart).
+    - assets/video/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

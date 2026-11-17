@@ -79,6 +79,8 @@ class LineChoices extends _StoredChoices {
     final next = {...state};
     var changed = false;
     for (final l in lines) {
+      // Shelf products carry no drink choices.
+      if (l.isProduct) continue;
       var c = next[l.key];
       if (c == null) {
         final orphan = next.keys

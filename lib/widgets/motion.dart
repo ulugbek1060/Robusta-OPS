@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'app_backdrop.dart';
+
 /// Shared timing so every animation in the app moves with the same feel.
 abstract final class Motion {
   static const fast = Duration(milliseconds: 180);
@@ -191,11 +193,17 @@ class SmoothPageTransitionsBuilder extends PageTransitionsBuilder {
 }
 
 /// App-wide page transitions: the smooth glide on Android, the native
-/// swipe-back transition on iOS.
+/// swipe-back transition on iOS. Each page sits on [AppBackdrop].
 const appPageTransitions = PageTransitionsTheme(
   builders: {
-    TargetPlatform.android: SmoothPageTransitionsBuilder(),
-    TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-    TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+    TargetPlatform.android: BackdropPageTransitionsBuilder(
+      SmoothPageTransitionsBuilder(),
+    ),
+    TargetPlatform.iOS: BackdropPageTransitionsBuilder(
+      CupertinoPageTransitionsBuilder(),
+    ),
+    TargetPlatform.macOS: BackdropPageTransitionsBuilder(
+      CupertinoPageTransitionsBuilder(),
+    ),
   },
 );

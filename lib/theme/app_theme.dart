@@ -262,7 +262,9 @@ ThemeData buildTheme() {
     useMaterial3: true,
     brightness: AppColors.current.brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.cream,
+    // Pages sit on AppBackdrop (widgets/app_backdrop.dart), drawn by the page
+    // transitions, so scaffolds let it show through.
+    scaffoldBackgroundColor: Colors.transparent,
     textTheme: text,
     splashFactory: InkSparkle.splashFactory,
     pageTransitionsTheme: appPageTransitions,

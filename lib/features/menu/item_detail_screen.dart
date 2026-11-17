@@ -177,7 +177,6 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.cream,
       body: Column(
         children: [
           Expanded(

@@ -11,15 +11,15 @@ import '../../widgets/motion.dart';
 import '../branches/branch_screen.dart';
 import 'home_screen.dart';
 
-/// Every branch as a simple card in a sideways row: its background photo and
-/// its name, nothing else, and no animation. Tapping one opens its page.
-/// Hidden while the chain has a single branch — a row of one says nothing.
+/// Every branch as a photo card in a sideways row: the photo fills the card,
+/// with the branch's logo, name, address and whether it's open laid over it.
+/// Tapping one opens its page. Hidden while the chain has a single branch — a
+/// row of one says nothing.
 class BranchCarousel extends ConsumerWidget {
   const BranchCarousel({super.key});
 
-  static const cardWidth = 164.0;
-  static const photoHeight = 120.0;
-  static const cardHeight = photoHeight + 40;
+  static const cardWidth = 264.0;
+  static const cardHeight = 188.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,7 +48,9 @@ class BranchCarousel extends ConsumerWidget {
   }
 }
 
-/// One branch: its photo (or the brand pattern) and its name under it.
+/// One branch: its photo (or the brand pattern) filling the card, a dark
+/// fade at the bottom carrying its logo, name and address, and an open/closed
+/// pill in the corner.
 class _BranchCard extends StatelessWidget {
   const _BranchCard({required this.branch});
 
@@ -58,40 +60,144 @@ class _BranchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cover = ApiConfig.resolveImage(branch.coverUrl);
     final pattern = BranchCoverPattern(seed: branch.id.hashCode);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final address = branch.address.trim();
+    return Pressable(
+      scale: 0.97,
       onTap: () => openBranch(context, branch),
-      child: SizedBox(
-        width: BranchCarousel.cardWidth,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: SizedBox(
-                width: BranchCarousel.cardWidth,
-                height: BranchCarousel.photoHeight,
-                child: cover == null
-                    ? pattern
-                    : Image.network(
-                        cover,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => pattern,
-                      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: SizedBox(
+          width: BranchCarousel.cardWidth,
+          height: BranchCarousel.cardHeight,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              cover == null
+                  ? pattern
+                  : Image.network(
+                      cover,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => pattern,
+                    ),
+              // Keeps the white text readable on any photo.
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.25, 1],
+                    colors: [Color(0x00000000), Color(0xCC000000)],
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpace.md),
-            Text(
-              branch.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: display(AppFont.titleMd, color: AppColors.ink),
-            ),
-          ],
+              Positioned(
+                top: AppSpace.lg,
+                left: AppSpace.lg,
+                child: _OpenPill(open: branch.isOpen),
+              ),
+              Positioned(
+                left: AppSpace.x3l,
+                right: AppSpace.x3l,
+                bottom: AppSpace.x2l,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    BranchLogo(branch: branch, size: 40, ring: true),
+                    const SizedBox(width: AppSpace.lg),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            branch.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: display(
+                              AppFont.titleLg,
+                              color: AppColors.onGreen,
+                            ),
+                          ),
+                          if (address.isNotEmpty) ...[
+                            const SizedBox(height: AppSpace.xxs),
+                            Row(
+                              children: [
+                                Icon(
+                                  AppIcons.location,
+                                  size: AppIcon.xs,
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                ),
+                                const SizedBox(width: AppSpace.xxs),
+                                Expanded(
+                                  child: Text(
+                                    address,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: sans(
+                                      fontSize: AppFont.body,
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.85,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// "● Open" / "● Closed" on a frosted chip over the photo.
+class _OpenPill extends StatelessWidget {
+  const _OpenPill({required this.open});
+
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpace.md,
+      vertical: AppSpace.xxs,
+    ),
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.45),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: open ? AppColors.greenSoft : AppColors.terracotta,
+          ),
+        ),
+        const SizedBox(width: AppSpace.xs),
+        Text(
+          open ? context.s.open : context.s.closed,
+          style: sans(
+            fontSize: AppFont.small,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Under the branches: what sells best (at the cart's branch, or across the

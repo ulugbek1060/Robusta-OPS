@@ -26,13 +26,16 @@ class CartRepository {
         'lines': [
           for (final l in lines)
             if (l.qty > 0)
-              {
-                'menuItemId': l.menuItemId,
-                'qty': l.qty,
-                // The line's own size wins over whatever the choice remembers.
-                ...?(choices[l.key]?.toJson()?..remove('sizeId')),
-                'sizeId': ?l.sizeId,
-              },
+              l.isProduct
+                  // A shelf product carries no drink options (docs/products.md).
+                  ? l.toJson()
+                  : {
+                      'menuItemId': l.menuItemId,
+                      'qty': l.qty,
+                      // The line's own size wins over whatever the choice remembers.
+                      ...?(choices[l.key]?.toJson()?..remove('sizeId')),
+                      'sizeId': ?l.sizeId,
+                    },
         ],
       },
     ),

@@ -16,7 +16,6 @@ import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
-import '../../widgets/settings.dart';
 import '../../widgets/swipe_button.dart';
 import '../branches/branch_sheet.dart';
 import 'pickup_picker.dart';
@@ -33,7 +32,7 @@ const placeOrderKnobKey = ValueKey('place-order-knob');
 
 /// docs/ui/cart_page.jpg: the branch and the drinks in one card, then (for a
 /// guest) who the order is for, and a fixed checkout panel at the foot —
-/// payment, a note for the barista, the total and a swipe to place it.
+/// payment, the total and a swipe to place it.
 class CartScreen extends ConsumerStatefulWidget {
   const CartScreen({super.key});
 
@@ -45,7 +44,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   static const _nameKey = 'guest_name';
   static const _phoneKey = 'guest_phone';
 
-  final _note = TextEditingController();
   late final TextEditingController _name;
   late final TextEditingController _phone;
   final _nameField = GlobalKey();
@@ -112,7 +110,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   }
 
   /// The order's note: each drink's choices (until the server keeps them per
-  /// line, docs/mobile-item-options.md), then the note typed for the barista.
+  /// line, docs/mobile-item-options.md).
   String _orderNote() {
     final s = context.s;
     final menu = ref.read(menuProvider).value ?? const <MenuItem>[];
@@ -120,7 +118,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final parts = <String>[
       for (final l in ref.read(cartProvider).value?.lines ?? const <CartLine>[])
         if (!l.serverHasChoices) ?_choiceLine(l, menu, choices[l.key], s),
-      if (_note.text.trim().isNotEmpty) _note.text.trim(),
     ];
     final note = parts.join('\n');
     return note.length > 300 ? note.substring(0, 300) : note;
@@ -183,7 +180,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               ref.read(cartProvider).value?.prepMinutes ?? 5,
             ),
           );
-      _note.clear();
       _pickup = PickupSelection.now;
       if (guest) {
         // Remembered on this device only, so the next order is one tap.
@@ -222,60 +218,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     }
   }
 
-  /// The note is written in a sheet, opened from the panel's chip.
-  Future<void> _editNote() => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.surface,
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpace.page,
-        0,
-        AppSpace.page,
-        AppSpace.page + MediaQuery.viewInsetsOf(ctx).bottom,
-      ),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SheetHeader(ctx.s.noteChip, closable: true),
-            const SizedBox(height: AppSpace.x2l),
-            TextField(
-              controller: _note,
-              autofocus: true,
-              maxLength: 300,
-              minLines: 2,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: ctx.s.noteHint,
-                counterText: '',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
-                  borderSide: BorderSide(color: AppColors.line),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
-                  borderSide: BorderSide(color: AppColors.line),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
-                  borderSide: BorderSide(color: AppColors.green, width: 1.5),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpace.x2l),
-            PillButton(label: ctx.s.done, onPressed: () => Navigator.pop(ctx)),
-          ],
-        ),
-      ),
-    ),
-  );
-
   @override
   void dispose() {
-    _note.dispose();
     _name.dispose();
     _phone.dispose();
     super.dispose();
@@ -384,13 +328,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           ),
         ),
         if (cart.lines.isNotEmpty)
-          _CheckoutPanel(
-            cart: cart,
-            note: _note,
-            placing: _placing,
-            onNote: _editNote,
-            onPlace: _place,
-          ),
+          _CheckoutPanel(cart: cart, placing: _placing, onPlace: _place),
       ],
     );
   }
@@ -497,6 +435,14 @@ class _OrderCard extends ConsumerWidget {
     Map<String, LineChoice> choices,
     S s,
   ) {
+    // A shelf product: its pack and grind (docs/products.md).
+    if (line.isProduct) {
+      return [
+        ?line.variantLabel,
+        if (line.grindId != null && line.grindId != 'whole')
+          s.grindName(line.grindId!),
+      ].join(' · ');
+    }
     if (line.serverHasChoices) {
       return [
         ?line.sizeLabel,
@@ -756,7 +702,9 @@ class _LineRow extends StatelessWidget {
         _LineStepper(
           qty: line.qty,
           onMinus: () => onQty(line.qty - 1),
-          onPlus: line.qty < 99 ? () => onQty(line.qty + 1) : null,
+          onPlus: line.qty < (line.isProduct ? maxProductQty : 99)
+              ? () => onQty(line.qty + 1)
+              : null,
         ),
       ],
     ),
@@ -853,21 +801,17 @@ class _LineStepper extends StatelessWidget {
   }
 }
 
-/// The fixed foot: payment and note chips, the total, the swipe, the terms.
+/// The fixed foot: the payment chip, the total, the swipe, the terms.
 /// It sits above the floating nav bar, which covers its bottom padding.
 class _CheckoutPanel extends ConsumerWidget {
   const _CheckoutPanel({
     required this.cart,
-    required this.note,
     required this.placing,
-    required this.onNote,
     required this.onPlace,
   });
 
   final Cart cart;
-  final TextEditingController note;
   final bool placing;
-  final VoidCallback onNote;
   final VoidCallback onPlace;
 
   @override
@@ -916,16 +860,6 @@ class _CheckoutPanel extends ConsumerWidget {
                     label: s.paymentSystem,
                     active: true,
                     onTap: () => showPaymentSheet(context),
-                  ),
-                  const SizedBox(width: AppSpace.md),
-                  ValueListenableBuilder(
-                    valueListenable: note,
-                    builder: (_, value, _) => _PanelChip(
-                      icon: AppIcons.note,
-                      label: s.noteChip,
-                      active: value.text.trim().isNotEmpty,
-                      onTap: onNote,
-                    ),
                   ),
                 ],
               ),
@@ -1012,7 +946,7 @@ class _CheckoutPanel extends ConsumerWidget {
   }
 }
 
-/// "Payment ✓" / "Note for barista": light green and ticked when set.
+/// "Payment ✓": light green and ticked when set.
 class _PanelChip extends StatelessWidget {
   const _PanelChip({
     required this.icon,
@@ -1154,15 +1088,14 @@ class _RemovedNotice extends ConsumerWidget {
         Icon(AppIcons.info, color: AppColors.terracotta, size: AppIcon.md),
         const SizedBox(width: AppSpace.md),
         Expanded(
-          child: Text(
-            line.reason == RemovedReason.notAtBranch
-                ? context.s.notAtBranch(
-                    line.name,
-                    ref.watch(currentBranchProvider)?.name ?? '',
-                  )
-                : context.s.unavailable(line.name),
-            style: const TextStyle(fontSize: AppFont.bodyMd),
-          ),
+          child: Text(switch (line.reason) {
+            RemovedReason.notAtBranch => context.s.notAtBranch(
+              line.name,
+              ref.watch(currentBranchProvider)?.name ?? '',
+            ),
+            RemovedReason.outOfStock => context.s.outOfStock(line.name),
+            _ => context.s.unavailable(line.name),
+          }, style: const TextStyle(fontSize: AppFont.bodyMd)),
         ),
         // Such a line holds the order back, so it can be taken out here.
         TextButton(

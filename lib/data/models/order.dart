@@ -46,9 +46,17 @@ class OrderLine {
     required this.price,
     required this.lineTotal,
     this.sizeLabel,
+    this.isProduct = false,
+    this.variantLabel,
+    this.grindId,
   });
 
   final String menuItemId;
+
+  /// A shelf product (docs/products.md): its pack ("250 g") and grind.
+  final bool isProduct;
+  final String? variantLabel;
+  final String? grindId;
   final String name;
   final int qty;
   final double price;
@@ -57,8 +65,11 @@ class OrderLine {
   /// "S", "M" or "L" when the drink was ordered in a size.
   final String? sizeLabel;
 
-  /// "Latte · M", or just the name.
-  String get displayName => sizeLabel == null ? name : '$name · $sizeLabel';
+  /// "Latte · M", "Brazil Santos · 250 g", or just the name.
+  String get displayName {
+    final detail = sizeLabel ?? variantLabel;
+    return detail == null ? name : '$name · $detail';
+  }
 
   factory OrderLine.fromJson(Map<String, dynamic> j) => OrderLine(
     menuItemId: j['menuItemId'] as String? ?? '',
@@ -66,6 +77,9 @@ class OrderLine {
     qty: (j['qty'] as num?)?.toInt() ?? 0,
     price: (j['price'] as num?)?.toDouble() ?? 0,
     sizeLabel: (j['size'] as Map<String, dynamic>?)?['label'] as String?,
+    isProduct: j['kind'] == 'product',
+    variantLabel: (j['variant'] as Map<String, dynamic>?)?['label'] as String?,
+    grindId: (j['grind'] as Map<String, dynamic>?)?['id'] as String?,
     lineTotal: (j['lineTotal'] as num?)?.toDouble() ?? 0,
   );
 }

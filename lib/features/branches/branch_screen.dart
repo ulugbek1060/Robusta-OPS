@@ -41,7 +41,6 @@ class BranchScreen extends ConsumerWidget {
     final topPad = MediaQuery.paddingOf(context).top;
 
     return Scaffold(
-      backgroundColor: AppColors.cream,
       body: LogoRefresh(
         onRefresh: () async {
           ref.invalidate(branchProvider(b.id));
