@@ -71,8 +71,6 @@ flutter:
   # and SVGs there are the sources and are not bundled.
   assets:
     - assets/images/
-    # The onboarding photographs (lib/features/onboarding/onboarding_screen.dart).
-    - assets/images/onboarding/
     # The onboarding's background loop (lib/features/onboarding/onboarding_video.dart).
     - assets/video/
 

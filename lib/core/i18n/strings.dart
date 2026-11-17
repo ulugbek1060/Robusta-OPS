@@ -85,47 +85,56 @@ class S {
 
   // ---- Onboarding -----------------------------------------------------------
 
-  List<(String, String)> get onboardingSlides => [
-    (
-      _t(
-        'Coffee that keeps its own pace',
-        "O'z maromidagi qahva",
-        'Кофе в своём ритме',
-      ),
-      _t(
-        'Small-batch beans, roasted three blocks from the counter you order at.',
-        "Kichik partiyalarda, buyurtma beradigan peshtaxtangizdan uch ko'cha narida qovurilgan donlar.",
-        'Зёрна небольшими партиями, обжаренные в трёх кварталах от вашей стойки.',
-      ),
+  String get onboardingTag => _t(
+    'Small-batch roastery',
+    'Kichik partiyalarda qovurilgan',
+    'Обжарка малыми партиями',
+  );
+
+  /// The headline in two lines; the second is set in the accent colour.
+  (String, String) get onboardingTitle => switch (lang) {
+    AppLang.en => ('Your coffee,', 'right on time'),
+    AppLang.uz => ('Qahvangiz', "o'z vaqtida"),
+    AppLang.ru => ('Ваш кофе', 'точно вовремя'),
+  };
+  String get onboardingBody => _t(
+    "Pick a drink and a time. It'll be hot on the counter when you walk in.",
+    "Ichimlik va vaqtni tanlang. Kelganingizda qahvangiz issiq holda kutib turadi.",
+    'Выберите напиток и время. К вашему приходу он будет горячим на стойке.',
+  );
+  String get continueWithPhone =>
+      _t('Continue with phone', 'Telefon raqam bilan', 'Войти по номеру');
+  String get continueAsGuest => _t(
+    'Look around without an account',
+    "Ro'yxatdan o'tmasdan ko'rish",
+    'Посмотреть без регистрации',
+  );
+
+  /// "By continuing you accept the [Terms] and [Privacy policy].", in pieces
+  /// so the two names can be styled: (before, terms, between, privacy, after).
+  (String, String, String, String, String) get continueTerms => switch (lang) {
+    AppLang.en => (
+      'By continuing you accept the ',
+      'Terms',
+      ' and ',
+      'Privacy policy',
+      '.',
     ),
-    (
-      _t(
-        'Order ahead, skip the line',
-        "Oldindan buyurtma bering, navbat kutmang",
-        'Закажите заранее — без очереди',
-      ),
-      _t(
-        'Pick a store, pick a time. Your cup is on the pass when you walk in.',
-        "Filialni tanlang — kirib kelganingizda qahvangiz tayyor turadi.",
-        'Выберите кофейню — к вашему приходу напиток уже будет ждать.',
-      ),
+    AppLang.uz => (
+      'Davom etib, siz ',
+      'Shartlar',
+      ' va ',
+      'Maxfiylik siyosati',
+      'ni qabul qilasiz.',
     ),
-    (
-      _t(
-        'Twelve beans, one free cup',
-        "O'n ikki don — bir piyola bepul",
-        'Двенадцать зёрен — чашка в подарок',
-      ),
-      _t(
-        'Every order fills the card. No points, no math, just coffee.',
-        "Har bir buyurtma kartani to'ldiradi. Hisob-kitobsiz, faqat qahva.",
-        'Каждый заказ заполняет карту. Никаких расчётов — просто кофе.',
-      ),
+    AppLang.ru => (
+      'Продолжая, вы принимаете ',
+      'Условия',
+      ' и ',
+      'Политику конфиденциальности',
+      '.',
     ),
-  ];
-  String get skip => _t('Skip', "O'tkazib yuborish", 'Пропустить');
-  String get next => _t('Next', 'Keyingi', 'Далее');
-  String get getStarted => _t('Get started', 'Boshlash', 'Начать');
+  };
 
   // ---- Shell ----------------------------------------------------------------
 
@@ -905,11 +914,7 @@ class S {
   // ---- Shop (docs/products.md) ----------------------------------------------
 
   String get shop => _t('Shop', "Do'kon", 'Магазин');
-  String get shopTitle => _t(
-    'Coffee to take home',
-    'Uyga kofe',
-    'Кофе домой',
-  );
+  String get shopTitle => _t('Coffee to take home', 'Uyga kofe', 'Кофе домой');
   String get shopSubtitle => _t(
     'Beans, ground coffee and drip bags from the shelf',
     'Donacha, maydalangan kofe va drip-paketlar javondan',
@@ -922,7 +927,8 @@ class S {
     "Do'konda hozircha hech narsa yo'q.",
     'В магазине пока ничего нет.',
   );
-  String fromPrice(String price) => _t('from $price', '$price dan', 'от $price');
+  String fromPrice(String price) =>
+      _t('from $price', '$price dan', 'от $price');
   String get soldOutHere =>
       _t('Out of stock here', 'Bu filialda tugagan', 'Нет в этом филиале');
   String get lowStock => _t('Only a few left', 'Kam qoldi', 'Осталось мало');
@@ -955,8 +961,11 @@ class S {
     'espresso' => _t('For espresso', 'Espresso uchun', 'Под эспрессо'),
     'moka' => _t('For moka pot', 'Geyzer uchun', 'Для гейзерной кофеварки'),
     'filter' => _t('For filter', 'Filtr uchun', 'Под фильтр'),
-    'french_press' =>
-      _t('For French press', 'French press uchun', 'Для френч-пресса'),
+    'french_press' => _t(
+      'For French press',
+      'French press uchun',
+      'Для френч-пресса',
+    ),
     'turka' => _t('For turka', 'Turka uchun', 'Для турки'),
     _ => id,
   };

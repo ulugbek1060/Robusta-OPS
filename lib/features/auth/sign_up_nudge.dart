@@ -6,7 +6,7 @@ import '../../widgets/common.dart';
 import 'phone_screen.dart';
 
 /// Opens the optional sign-up: phone number, then code. The guest's cart and orders move into the account.
-void openSignUp(BuildContext context) => Navigator.of(
+Future<void> openSignUp(BuildContext context) => Navigator.of(
   context,
 ).push(MaterialPageRoute<void>(builder: (_) => const PhoneScreen()));
 
