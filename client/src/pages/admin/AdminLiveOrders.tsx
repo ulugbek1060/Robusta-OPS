@@ -40,11 +40,11 @@ function TicketCard({ order, action }: { order: Order; action: { label: string; 
           <PickupTag order={order} />
         </div>
       )}
-      <div className="text-muted" style={{ fontSize: 12, marginBottom: 8 }}>
+      <div className="text-muted fs-12" style={{ marginBottom: 8 }}>
         {orderItemsSummary(order, (id) => t(`grind.${id}` as MsgKey))}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
-        <span className="text-muted" style={{ fontSize: 12 }}>
+        <span className="text-muted fs-12">
           {t('live.minAgo', { n: minutes })}
         </span>
         <span style={{ fontFamily: 'var(--font-heading)', fontSize: 14 }}>{sum(order.total)}</span>
@@ -98,7 +98,7 @@ function TicketColumn({
   action: { label: string; run: (id: string) => void };
 }) {
   return (
-    <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 16, boxShadow: 'var(--shadow-sm)' }}>
+    <div className="surface" style={{ padding: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
         <h3 style={{ fontSize: 16, margin: 0 }}>{title}</h3>
         <span className={`tag ${tagClass}`}>{tickets.length}</span>
@@ -108,7 +108,7 @@ function TicketColumn({
           <TicketCard key={o.id} order={o} action={{ label: action.label, onClick: () => action.run(o.id) }} />
         ))}
         {tickets.length === 0 && (
-          <div className="text-muted" style={{ padding: '30px 0', textAlign: 'center', fontSize: 13 }}>
+          <div className="text-muted fs-13" style={{ padding: '30px 0', textAlign: 'center' }}>
             {empty}
           </div>
         )}
@@ -169,12 +169,12 @@ export default function AdminLiveOrders({ onCounterOrder }: { onCounterOrder: ()
       </div>
       <div className="ad-kpi" style={{ marginBottom: 20 }}>
         {tiles.map((tile) => (
-          <div key={tile.label} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '16px 18px', boxShadow: 'var(--shadow-sm)' }}>
-            <div className="text-muted" style={{ fontSize: 12 }}>
+          <div key={tile.label} className="surface" style={{ padding: '16px 18px' }}>
+            <div className="text-muted fs-12">
               {tile.label}
             </div>
             <div style={{ fontFamily: 'var(--font-heading)', fontSize: 24, margin: '5px 0 2px', letterSpacing: '-0.02em' }}>{tile.value}</div>
-            {tile.sub && <div className="text-muted" style={{ fontSize: 12 }}>{tile.sub}</div>}
+            {tile.sub && <div className="text-muted fs-12">{tile.sub}</div>}
           </div>
         ))}
       </div>

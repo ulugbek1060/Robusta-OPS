@@ -60,7 +60,7 @@ export function SizeEditor({ rows, onChange }: { rows: SizeRow[]; onChange: (row
       <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>
         {t('sizes.title')}
       </div>
-      <div className="text-muted" style={{ fontSize: 12, marginBottom: 8 }}>
+      <div className="text-muted fs-12" style={{ marginBottom: 8 }}>
         {t('sizes.hint')}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -93,7 +93,7 @@ export function SizeEditor({ rows, onChange }: { rows: SizeRow[]; onChange: (row
         ))}
       </div>
       {def && (
-        <div className="text-muted" style={{ fontSize: 12, marginTop: 6 }}>
+        <div className="text-muted fs-12" style={{ marginTop: 6 }}>
           {t('sizes.defaultIs', { size: SIZE_LABELS[def.id] })}
         </div>
       )}

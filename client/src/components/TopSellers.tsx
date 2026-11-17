@@ -31,20 +31,20 @@ export function TopSellers({ branchId, limit = 8, action }: { branchId?: string;
   const anyTop = rows?.some((r) => r.reason === 'top') ?? false;
 
   return (
-    <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
+    <div className="surface" style={{ padding: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap' }}>
         <h3 style={{ fontSize: 18, margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
           <Fire weight="fill" style={{ color: 'var(--color-accent)' }} /> {t('top.title')}
         </h3>
-        <div style={{ marginLeft: 'auto' }}>{action}</div>
+        <div className="ml-auto">{action}</div>
       </div>
-      <div className="text-muted" style={{ fontSize: 13, marginBottom: 14 }}>
+      <div className="text-muted fs-13" style={{ marginBottom: 14 }}>
         {rows && !anyTop ? t('top.allPicked') : t('top.subtitle')}
       </div>
 
-      {failed && <div className="text-muted" style={{ fontSize: 13 }}>{t('common.somethingWrong')}</div>}
-      {!rows && !failed && <div className="text-muted" style={{ fontSize: 13 }}>{t('common.loading')}</div>}
-      {rows && rows.length === 0 && <div className="text-muted" style={{ fontSize: 13 }}>{t('top.empty')}</div>}
+      {failed && <div className="text-muted fs-13">{t('common.somethingWrong')}</div>}
+      {!rows && !failed && <div className="text-muted fs-13">{t('common.loading')}</div>}
+      {rows && rows.length === 0 && <div className="text-muted fs-13">{t('top.empty')}</div>}
 
       {rows && rows.length > 0 && (
         <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(150px, 170px)', gap: 12, overflowX: 'auto', paddingBottom: 6 }}>
@@ -71,8 +71,8 @@ export function TopSellers({ branchId, limit = 8, action }: { branchId?: string;
                 </span>
               </div>
               <div style={{ padding: '8px 10px' }}>
-                <div style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</div>
-                <div className="text-muted" style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+                <div className="nowrap" style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</div>
+                <div className="text-muted fs-12 num">
                   {r.sizes.length > 0 ? r.sizes.map((s) => `${s.label} ${sum(s.price)}`).join(' · ') : sum(r.price)}
                 </div>
               </div>

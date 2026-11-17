@@ -15,7 +15,7 @@ export const LANG_NAMES: Record<Lang, string> = {
 
 const STORAGE_KEY = 'robusta.lang';
 
-function isLang(v: unknown): v is Lang {
+export function isLang(v: unknown): v is Lang {
   return typeof v === 'string' && (LANGS as readonly string[]).includes(v);
 }
 

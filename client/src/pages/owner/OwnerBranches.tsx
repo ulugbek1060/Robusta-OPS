@@ -63,7 +63,7 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
       )}
 
       {!loading && branches.length === 0 && (
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 32, boxShadow: 'var(--shadow-sm)', textAlign: 'center' }}>
+        <div className="surface" style={{ padding: 32, textAlign: 'center' }}>
           <h3 style={{ fontSize: 18, margin: '0 0 6px' }}>{t('overview.noBranches')}</h3>
           <p className="text-muted" style={{ fontSize: 14, margin: 0 }}>
             {t('branches.emptyHint')}
@@ -80,16 +80,16 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
               <BranchLogo branch={b} size={52} style={{ position: 'absolute', left: 20, bottom: -22, border: '3px solid var(--color-surface)' }} />
             </div>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-              <div style={{ minWidth: 0 }}>
+              <div className="min-w-0">
                 <h3 style={{ fontSize: 18, margin: '0 0 3px' }}>{b.name}</h3>
-                <div className="text-muted" style={{ fontSize: 13 }}>
+                <div className="text-muted fs-13">
                   {b.address || t('branches.noAddress')}
                 </div>
                 {b.bio && (
-                  <p style={{ fontSize: 13, margin: '6px 0 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{b.bio}</p>
+                  <p className="fs-13" style={{ margin: '6px 0 0', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{b.bio}</p>
                 )}
               </div>
-              <div style={{ marginLeft: 'auto', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+              <div className="ml-auto shrink-0" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                 <span className={`tag ${b.isOpen ? 'tag-teal' : 'tag-neutral'}`}>{b.isOpen ? t('common.isOpen') : t('common.isClosed')}</span>
                 {!isActiveBranch(b) && (
                   <span className="tag tag-danger" title={t('branches.inactiveHint')}>
@@ -101,9 +101,9 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
 
             {/* Location — a coordinate pair, with a link out to a map. */}
             {hasLocation(b) ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13 }}>
+              <div className="fs-13" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <MapPin weight="fill" style={{ color: 'var(--color-accent)', fontSize: 15, flexShrink: 0 }} />
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCoords(b.lat, b.lng)}</span>
+                <span className="num">{formatCoords(b.lat, b.lng)}</span>
                 <a
                   href={mapsUrl(b.lat, b.lng)}
                   target="_blank"
@@ -115,13 +115,13 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
                 </a>
               </div>
             ) : (
-              <div className="text-muted" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <div className="text-muted fs-13" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <MapPin style={{ fontSize: 15, flexShrink: 0, opacity: 0.6 }} />
                 {t('branches.noLocation')}
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: 18, fontSize: 13 }}>
+            <div className="fs-13" style={{ display: 'flex', gap: 18 }}>
               <div>
                 <div className="text-muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                   {t('branches.hours')}
@@ -135,7 +135,7 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
                 {staffCount(b.id)}
               </div>
               {b.phone && (
-                <div style={{ minWidth: 0 }}>
+                <div className="min-w-0">
                   <div className="text-muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                     {t('col.phone')}
                   </div>

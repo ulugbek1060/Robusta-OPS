@@ -7,3 +7,10 @@ export function oneOf<T extends string>(list: readonly T[], v: unknown): v is T 
 export function trimmedText(v: unknown): string {
   return typeof v === 'string' ? v.trim() : '';
 }
+
+/** A `YYYY-MM-DD` query value as a date, or null when absent or unreadable. */
+export function queryDate(v: unknown): Date | null {
+  if (typeof v !== 'string' || !v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d;
+}

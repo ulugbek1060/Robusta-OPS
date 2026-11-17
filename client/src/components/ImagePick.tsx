@@ -79,8 +79,8 @@ export function ImagePick({
       >
         {shown ? <img src={shown} alt={label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <ImageIcon style={{ fontSize: 22, opacity: 0.45 }} />}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
+      <div className="min-w-0" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="fs-13" style={{ fontWeight: 600 }}>{label}</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" onChange={choose} style={{ display: 'none' }} />
           <button className="btn btn-secondary" type="button" onClick={() => input.current?.click()}>
@@ -93,7 +93,7 @@ export function ImagePick({
           )}
         </div>
         {hint && (
-          <div className="text-muted" style={{ fontSize: 12 }}>
+          <div className="text-muted fs-12">
             {hint}
           </div>
         )}

@@ -62,7 +62,7 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
       </div>
       <div style={{ fontSize: 14 }}>{order.customerName}</div>
       {order.customerPhone && (
-        <div className="text-muted" style={{ fontSize: 12 }}>
+        <div className="text-muted fs-12">
           {order.customerPhone}
         </div>
       )}
@@ -81,7 +81,7 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
       {order.note && <div className="po-note">“{order.note}”</div>}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 'auto' }}>
-        <span className="text-muted" style={{ fontSize: 12 }}>
+        <span className="text-muted fs-12">
           {t('common.total')}
         </span>
         <span style={{ fontFamily: 'var(--font-heading)', fontSize: 15 }}>{sum(order.total)}</span>
@@ -91,7 +91,7 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
 
       {confirming ? (
         <div className="po-confirm">
-          <div style={{ fontSize: 13 }}>{t('pending.declineConfirm')}</div>
+          <div className="fs-13">{t('pending.declineConfirm')}</div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-secondary btn-block" onClick={onBack} disabled={busy}>
               {t('common.back')}
@@ -248,7 +248,7 @@ export default function PendingOrdersAlert() {
       <div className="po-panel">
         <div className="po-head">
           <BellRinging weight="fill" className="po-bell" />
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="min-w-0" style={{ flex: 1 }}>
             <h3 id="po-title" style={{ margin: 0, fontSize: 18 }}>
               {t('pending.waiting', { n: pending.length })}
               {pageCount > 1 && (
@@ -258,14 +258,14 @@ export default function PendingOrdersAlert() {
                 </span>
               )}
             </h3>
-            <div className="text-muted" style={{ fontSize: 12 }}>
+            <div className="text-muted fs-12">
               {t('pending.hint')}
             </div>
           </div>
           {onPage.length > 1 &&
             (confirmAll ? (
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span style={{ fontSize: 13 }}>{t('pending.acceptAsk', { n: onPage.length })}</span>
+                <span className="fs-13">{t('pending.acceptAsk', { n: onPage.length })}</span>
                 <button className="btn btn-secondary" onClick={() => setConfirmAll(false)}>
                   {t('common.back')}
                 </button>

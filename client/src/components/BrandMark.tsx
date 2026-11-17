@@ -3,5 +3,5 @@
  * "Robusta" next to it, so screen readers skip the image.
  */
 export function BrandMark({ size }: { size: number }) {
-  return <img src="/robusta-badge.svg" alt="" width={size} height={size} style={{ display: 'block', flexShrink: 0 }} />;
+  return <img src="/robusta-badge.svg" alt="" width={size} height={size} className="shrink-0" style={{ display: 'block' }} />;
 }

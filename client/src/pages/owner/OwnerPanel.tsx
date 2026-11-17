@@ -74,15 +74,15 @@ export default function OwnerPanel({ onLogout, onOpenBranch }: { onLogout: () =>
       <main className="ad-main">
         <header style={{ display: 'flex', gap: 14, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 24 }}>
           <div>
-            <div className="text-muted" style={{ fontSize: 12, letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 5 }}>
+            <div className="text-muted fs-12" style={{ letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 5 }}>
               {t(meta.kicker)}
             </div>
             <h1 style={{ fontSize: 'clamp(22px, 4vw, 30px)', margin: 0, letterSpacing: '-0.025em' }}>{t(meta.title)}</h1>
-            <div className="text-muted" style={{ fontSize: 13, marginTop: 4 }}>
+            <div className="text-muted fs-13" style={{ marginTop: 4 }}>
               {t(meta.subtitle)}
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', alignItems: 'center' }}>
+          <div className="ml-auto" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button className="btn btn-secondary btn-icon" onClick={() => refreshAll()} title={t('common.refresh')}>
               <ArrowsClockwise />
             </button>

@@ -13,9 +13,9 @@ import { useT } from '../../i18n/I18nContext';
 function Row({ label, value }: { label: string; value: string | null }) {
   if (!value) return null;
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
+    <div className="fs-13" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
       <span className="text-muted">{label}</span>
-      <span style={{ textAlign: 'right' }}>{value}</span>
+      <span className="text-right">{value}</span>
     </div>
   );
 }
@@ -79,7 +79,7 @@ export default function MenuItemDetail({
   return (
     <aside className="ow-detail">
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
-        <div style={{ minWidth: 0 }}>
+        <div className="min-w-0">
           <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase' }}>
             {t('menuDetail.kicker')}
           </div>
@@ -104,7 +104,7 @@ export default function MenuItemDetail({
         {item.imageUrl ? (
           <img src={item.imageUrl} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         ) : (
-          <div className="text-muted" style={{ display: 'grid', justifyItems: 'center', gap: 6, fontSize: 12 }}>
+          <div className="text-muted fs-12" style={{ display: 'grid', justifyItems: 'center', gap: 6 }}>
             <ImageIcon style={{ fontSize: 26, opacity: 0.5 }} />
             {t('menuDetail.noPhoto')}
           </div>
@@ -118,12 +118,12 @@ export default function MenuItemDetail({
       </div>
 
       {chainHere && (
-        <div className="text-muted" style={{ fontSize: 12, marginBottom: 12, padding: '8px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--color-neutral-900)' }}>
+        <div className="text-muted fs-12" style={{ marginBottom: 12, padding: '8px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--color-neutral-900)' }}>
           {t('menu.chainReadonly')}
         </div>
       )}
       {ownerBranch && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, marginBottom: 12 }}>
+        <div className="fs-13" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
           <Storefront style={{ flexShrink: 0 }} /> {t('menu.onlyAt', { name: ownerBranch })}
         </div>
       )}
@@ -133,12 +133,12 @@ export default function MenuItemDetail({
         <input type="checkbox" checked={item.available} onChange={toggle} disabled={busy || chainOff} />
         {chainHere ? t('menu.activeHere') : t('menu.activeToggle')}
       </label>
-      <div className="text-muted" style={{ fontSize: 12, marginBottom: 14 }}>
+      <div className="text-muted fs-12" style={{ marginBottom: 14 }}>
         {chainOff ? t('menu.chainOff') : item.available ? t('menu.activeHint') : t('menu.inactiveHint')}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <span className="text-muted" style={{ fontSize: 12 }}>
+        <span className="text-muted fs-12">
           {t('sizes.title')}
         </span>
         {/* In the branch panel, the sizes as sold here. */}
@@ -146,7 +146,7 @@ export default function MenuItemDetail({
       </div>
 
       {item.description && (
-        <p style={{ fontSize: 13, margin: '0 0 16px' }}>{item.description}</p>
+        <p className="fs-13" style={{ margin: '0 0 16px' }}>{item.description}</p>
       )}
 
       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 8 }}>{t('menuDetail.details')}</div>
@@ -157,24 +157,24 @@ export default function MenuItemDetail({
         <Row label={t('field.calories')} value={typeof item.calories === 'number' ? t('unit.kcal', { n: item.calories }) : null} />
         <Row label={t('field.prep')} value={typeof item.prepMinutes === 'number' ? t('unit.min', { n: item.prepMinutes }) : null} />
         {!item.roast && !item.origin && item.caffeineMg == null && item.calories == null && item.prepMinutes == null && (
-          <div className="text-muted" style={{ fontSize: 13 }}>
+          <div className="text-muted fs-13">
             {t('menuDetail.nothing')}
           </div>
         )}
       </div>
 
       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 8 }}>
-        {t('menuForm.ingredients')} {ingredients.length > 0 && <span className="text-muted" style={{ fontSize: 13 }}>({ingredients.length})</span>}
+        {t('menuForm.ingredients')} {ingredients.length > 0 && <span className="text-muted fs-13">({ingredients.length})</span>}
       </div>
       <div style={{ display: 'grid', gap: 6, marginBottom: 18 }}>
         {ingredients.map((ing, i) => (
-          <div key={`${ing.name}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
+          <div key={`${ing.name}-${i}`} className="fs-13" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
             <span>{ing.name}</span>
-            {ing.amount && <span className="text-muted" style={{ whiteSpace: 'nowrap' }}>{ing.amount}</span>}
+            {ing.amount && <span className="text-muted nowrap">{ing.amount}</span>}
           </div>
         ))}
         {ingredients.length === 0 && (
-          <div className="text-muted" style={{ fontSize: 13 }}>
+          <div className="text-muted fs-13">
             {t('menuDetail.noIngredients')}
           </div>
         )}
@@ -241,15 +241,15 @@ function AtBranches({ item, fallbackCount }: { item: MenuItem; fallbackCount: nu
         <Storefront style={{ flexShrink: 0 }} /> {t('menuDetail.branches')}
       </div>
       {!rows ? (
-        <div className="text-muted" style={{ fontSize: 12 }}>
+        <div className="text-muted fs-12">
           {t('menuDetail.servedAt', { n: fallbackCount })}
         </div>
       ) : (
         <div style={{ display: 'grid', gap: 6 }}>
           {rows.map((r) => (
-            <div key={r.branchId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, alignItems: 'baseline' }}>
+            <div key={r.branchId} className="fs-13" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline' }}>
               <span>{r.branchName}</span>
-              <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+              <span className="text-right num">
                 {!r.effective.listed ? (
                   <span className="text-muted">{t('branchMenu.notSoldHere')}</span>
                 ) : (
@@ -265,7 +265,7 @@ function AtBranches({ item, fallbackCount }: { item: MenuItem; fallbackCount: nu
               </span>
             </div>
           ))}
-          <div className="text-muted" style={{ fontSize: 12 }}>
+          <div className="text-muted fs-12">
             {t('menuDetail.branchesHint')}
           </div>
         </div>

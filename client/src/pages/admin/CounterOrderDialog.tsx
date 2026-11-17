@@ -147,11 +147,11 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
               const grind = grindOf(pick);
               return (
                 <div key={pick.key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderBottom: '1px solid var(--color-divider)' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="min-w-0" style={{ flex: 1 }}>
                     <div style={{ fontSize: 14 }}>
                       {pick.product.name} · {pick.variant.label}
                     </div>
-                    <div className="text-muted" style={{ fontSize: 12 }}>
+                    <div className="text-muted fs-12">
                       {sum(pick.variant.price)} · {t('counter.left', { n: pick.variant.free })}
                     </div>
                     {grind && (
@@ -188,9 +188,9 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
             const qty = qtyById[key] || 0;
             return (
               <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderBottom: '1px solid var(--color-divider)' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="min-w-0" style={{ flex: 1 }}>
                   <div style={{ fontSize: 14 }}>{label}</div>
-                  <div className="text-muted" style={{ fontSize: 12 }}>
+                  <div className="text-muted fs-12">
                     {sum(price)} · {t(`category.${item.category}`)}
                   </div>
                 </div>
@@ -204,7 +204,7 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
               </div>
             );
           })}
-          {available.length === 0 && <div className="text-muted" style={{ fontSize: 13, padding: '20px 0' }}>{t('counter.noItems')}</div>}
+          {available.length === 0 && <div className="text-muted fs-13" style={{ padding: '20px 0' }}>{t('counter.noItems')}</div>}
         </div>
 
         <div className="field">
@@ -230,7 +230,7 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('counter.notePlaceholder')} />
         </div>
 
-        {error && <div style={{ fontSize: 13, color: '#c0392b' }}>{error}</div>}
+        {error && <div className="fs-13" style={{ color: '#c0392b' }}>{error}</div>}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{sum(total)}</div>

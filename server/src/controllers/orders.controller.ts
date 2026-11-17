@@ -11,7 +11,7 @@ import { publishOrder } from '../lib/orderEvents.js';
 import { nextTicketId } from '../lib/ticketIds.js';
 import { afterRejected, isExpired } from '../lib/orderAcceptance.js';
 import { roundSum } from '../lib/money.js';
-import { oneOf } from '../lib/parse.js';
+import { oneOf, queryDate } from '../lib/parse.js';
 import { chooseSize, priceIn, sizeView } from '../lib/sizes.js';
 import { itemsAt } from '../lib/branchMenu.js';
 import { DAY_MS, daysBeforeNow } from '../lib/time.js';
@@ -39,13 +39,6 @@ function outOfStock(res: Response, result: Shortage) {
     code: 'OUT_OF_STOCK',
     short,
   });
-}
-
-/** A `YYYY-MM-DD` query value as a date, or null when absent or unreadable. */
-function queryDate(v: unknown): Date | null {
-  if (typeof v !== 'string' || !v) return null;
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 /**

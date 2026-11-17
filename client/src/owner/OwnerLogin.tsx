@@ -89,7 +89,7 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
           </div>
         </div>
 
-        {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+        {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
 
         <button className="btn btn-primary btn-block" type="submit" disabled={submitting} style={{ padding: 12, gap: 8 }}>
           {submitting ? t('auth.signingIn') : t('ownerLogin.submit')}
@@ -97,7 +97,7 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
         </button>
       </form>
 
-      <div style={{ marginTop: 18, fontSize: 13 }}>
+      <div className="fs-13" style={{ marginTop: 18 }}>
         <a href="/" className="btn btn-ghost" style={{ padding: 0 }}>
           {t('ownerLogin.staffLink')}
         </a>

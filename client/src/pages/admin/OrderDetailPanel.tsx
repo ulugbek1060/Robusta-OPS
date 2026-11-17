@@ -75,17 +75,17 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
 
       <div style={{ display: 'flex', gap: 26, marginBottom: 20 }}>
         <div>
-          <div className="text-muted" style={{ fontSize: 12 }}>
+          <div className="text-muted fs-12">
             {t('col.customer')}
           </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15 }}>{order.customerName}</div>
-          <div className="text-muted" style={{ fontSize: 12 }}>
+          <div className="text-muted fs-12">
             {order.customerPhone || t('order.noPhone')}
           </div>
         </div>
         {order.pickupAt && (
           <div>
-            <div className="text-muted" style={{ fontSize: 12 }}>
+            <div className="text-muted fs-12">
               {t('pickup.label')}
             </div>
             <PickupTag order={order} />
@@ -96,7 +96,7 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 10 }}>{t('order.items')}</div>
       <div style={{ display: 'grid', gap: 8, marginBottom: 16 }}>
         {order.lines.map((l, i) => (
-          <div key={`${l.menuItemId}-${l.size?.id ?? ''}-${i}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+          <div key={`${l.menuItemId}-${l.size?.id ?? ''}-${i}`} className="fs-13" style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span>
               {l.qty > 1 ? `${lineName(l, grindLabel)} × ${l.qty}` : lineName(l, grindLabel)}
               {l.kind === 'product' && (
@@ -121,12 +121,12 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
       </div>
 
       {order.note && (
-        <div style={{ fontSize: 13, marginBottom: 16, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--color-bg)' }}>
+        <div className="fs-13" style={{ marginBottom: 16, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--color-bg)' }}>
           {order.note}
         </div>
       )}
 
-      <div className="text-muted" style={{ fontSize: 12, marginBottom: 16 }}>
+      <div className="text-muted fs-12" style={{ marginBottom: 16 }}>
         {t('order.placed', { at: stamp(order.placedAt) })}
         {order.readyAt && <> · {t('order.ready', { at: stamp(order.readyAt) })}</>}
         {order.completedAt && <> · {t('order.completed', { at: stamp(order.completedAt) })}</>}

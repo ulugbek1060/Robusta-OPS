@@ -9,13 +9,13 @@ import { TopSellers } from '../../components/TopSellers';
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 18, boxShadow: 'var(--shadow-sm)' }}>
+    <div className="surface" style={{ padding: 18 }}>
       <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
         {label}
       </div>
       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 26, letterSpacing: '-0.02em' }}>{value}</div>
       {hint && (
-        <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+        <div className="text-muted fs-12" style={{ marginTop: 4 }}>
           {hint}
         </div>
       )}
@@ -36,7 +36,7 @@ export default function OwnerOverview({ onOpenBranch }: { onOpenBranch: (b: Bran
   }
   if (!overview || overview.branches.length === 0) {
     return (
-      <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 32, boxShadow: 'var(--shadow-sm)', textAlign: 'center' }}>
+      <div className="surface" style={{ padding: 32, textAlign: 'center' }}>
         <h3 style={{ fontSize: 18, margin: '0 0 6px' }}>{t('overview.noBranches')}</h3>
         <p className="text-muted" style={{ fontSize: 14, margin: 0 }}>
           {t('overview.addFirst')}
@@ -63,19 +63,19 @@ export default function OwnerOverview({ onOpenBranch }: { onOpenBranch: (b: Bran
 
       <OverviewTopSellers branches={overview.branches.map((r) => r.branch)} />
 
-      <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', padding: 4 }}>
+      <div className="surface" style={{ padding: 4 }}>
         <div className="ad-scroll">
           <table className="table">
             <thead>
               <tr>
                 <th>{t('col.branch')}</th>
                 <th>{t('col.status')}</th>
-                <th style={{ textAlign: 'right' }}>{t('overview.revenue', { days: period })}</th>
-                <th style={{ textAlign: 'right' }}>{t('col.tickets')}</th>
-                <th style={{ textAlign: 'right' }}>{t('col.open')}</th>
-                <th style={{ textAlign: 'right' }}>{t('col.staff')}</th>
-                <th style={{ textAlign: 'right' }}>{t('col.menu')}</th>
-                <th style={{ textAlign: 'right' }}>{t('col.customers')}</th>
+                <th className="text-right">{t('overview.revenue', { days: period })}</th>
+                <th className="text-right">{t('col.tickets')}</th>
+                <th className="text-right">{t('col.open')}</th>
+                <th className="text-right">{t('col.staff')}</th>
+                <th className="text-right">{t('col.menu')}</th>
+                <th className="text-right">{t('col.customers')}</th>
                 <th />
               </tr>
             </thead>
@@ -84,20 +84,20 @@ export default function OwnerOverview({ onOpenBranch }: { onOpenBranch: (b: Bran
                 <tr key={row.branch.id}>
                   <td>
                     <div style={{ fontFamily: 'var(--font-heading)' }}>{row.branch.name}</div>
-                    <div className="text-muted" style={{ fontSize: 12 }}>
+                    <div className="text-muted fs-12">
                       {row.branch.address || '—'}
                     </div>
                   </td>
                   <td>
                     <span className={`tag ${row.branch.isOpen ? 'tag-teal' : 'tag-neutral'}`}>{row.branch.isOpen ? t('common.isOpen') : t('common.isClosed')}</span>
                   </td>
-                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{shortSum(row.revenue30d)}</td>
-                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.orders30d}</td>
-                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.openTickets}</td>
-                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.workers}</td>
-                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.menuItems}</td>
-                  <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.customers}</td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td className="text-right num">{shortSum(row.revenue30d)}</td>
+                  <td className="text-right num">{row.orders30d}</td>
+                  <td className="text-right num">{row.openTickets}</td>
+                  <td className="text-right num">{row.workers}</td>
+                  <td className="text-right num">{row.menuItems}</td>
+                  <td className="text-right num">{row.customers}</td>
+                  <td className="text-right">
                     <button className="btn btn-ghost" onClick={() => onOpenBranch(row.branch)} style={{ gap: 5, whiteSpace: 'nowrap' }}>
                       {t('common.open')} <ArrowRight />
                     </button>

@@ -5,7 +5,7 @@ import { PRODUCT_CATEGORIES, Product } from '../models/Product.js';
 import { ROAST_LEVELS } from '../models/MenuItem.js';
 import { andFilters, readPageQuery, searchFilter } from '../lib/pagination.js';
 import { oneOf } from '../lib/parse.js';
-import { APP_VISIBLE_BRANCH } from '../lib/branchVisibility.js';
+import { APP_VISIBLE_BRANCH, readBranchParam, refuseBranch } from '../lib/branchVisibility.js';
 import { grindView } from '../lib/grind.js';
 import { LOW_STOCK, freeOf, loadStock, onSale, orderedGrinds, priceAt, stockKey, type StockRow } from '../lib/stock.js';
 
@@ -83,17 +83,6 @@ function appProduct(p: Raw, stock: Map<string, StockRow> | null) {
   };
 }
 
-/** `?branchId=`: a live branch's id, null when absent, undefined when it names none. */
-async function readBranch(req: Request): Promise<string | null | undefined> {
-  const id = req.query.branchId;
-  if (typeof id !== 'string' || !id) return null;
-  return (await Branch.exists({ id, ...APP_VISIBLE_BRANCH })) ? id : undefined;
-}
-
-function refuseBranch(res: Response) {
-  res.status(404).json({ error: 'Branch not found', code: 'BRANCH_NOT_FOUND' });
-}
-
 async function catalogue(branchId: string | null, filter: Record<string, unknown>) {
   const raw = await Product.find(andFilters(LIVE, filter), FIELDS).sort({ category: 1, name: 1, _id: 1 }).lean<Raw[]>();
   const stock = branchId ? await loadStock(branchId, raw.map((p) => p.id)) : null;
@@ -102,7 +91,7 @@ async function catalogue(branchId: string | null, filter: Record<string, unknown
 
 /** `GET /shop/categories?branchId=` — the categories that have something, with counts. */
 export async function shopCategories(req: Request, res: Response) {
-  const branchId = await readBranch(req);
+  const branchId = await readBranchParam(req);
   if (branchId === undefined) {
     refuseBranch(res);
     return;
@@ -120,7 +109,7 @@ export async function shopCategories(req: Request, res: Response) {
  * With a branch, what it has comes first.
  */
 export async function listShopProducts(req: Request, res: Response) {
-  const branchId = await readBranch(req);
+  const branchId = await readBranchParam(req);
   if (branchId === undefined) {
     refuseBranch(res);
     return;
@@ -157,7 +146,7 @@ export async function listShopProducts(req: Request, res: Response) {
 
 /** `GET /shop/products/:id?branchId=` */
 export async function getShopProduct(req: Request, res: Response) {
-  const branchId = await readBranch(req);
+  const branchId = await readBranchParam(req);
   if (branchId === undefined) {
     refuseBranch(res);
     return;

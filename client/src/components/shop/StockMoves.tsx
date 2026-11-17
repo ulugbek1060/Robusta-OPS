@@ -89,7 +89,7 @@ export default function StockMoves({
         </a>
       </div>
 
-      {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+      {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
 
       <div className="ad-scroll" style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)' }}>
         <table className="table" style={{ minWidth: costs ? 1000 : 760 }}>
@@ -99,10 +99,10 @@ export default function StockMoves({
               {branches && <th>{t('moves.branch')}</th>}
               <th>{t('moves.what')}</th>
               <th>{t('moves.reason')}</th>
-              <th style={{ textAlign: 'right' }}>{t('moves.change')}</th>
-              <th style={{ textAlign: 'right' }}>{t('moves.after')}</th>
-              <th style={{ textAlign: 'right' }}>{t('moves.price')}</th>
-              {costs && <th style={{ textAlign: 'right' }}>{t('moves.cost')}</th>}
+              <th className="text-right">{t('moves.change')}</th>
+              <th className="text-right">{t('moves.after')}</th>
+              <th className="text-right">{t('moves.price')}</th>
+              {costs && <th className="text-right">{t('moves.cost')}</th>}
               <th>{t('moves.by')}</th>
               <th>{t('moves.note')}</th>
             </tr>
@@ -110,7 +110,7 @@ export default function StockMoves({
           <tbody>
             {data?.docs.map((m) => (
               <tr key={m.id}>
-                <td style={{ whiteSpace: 'nowrap' }}>{new Date(m.at).toLocaleString()}</td>
+                <td className="nowrap">{new Date(m.at).toLocaleString()}</td>
                 {branches && <td>{branchName(m.branchId)}</td>}
                 <td>
                   {m.productName} <span className="text-muted">· {m.variantLabel}</span>
@@ -121,17 +121,17 @@ export default function StockMoves({
                 <td style={{ textAlign: 'right', fontFamily: 'var(--font-heading)', color: m.delta > 0 ? 'var(--color-green-ink)' : undefined }}>
                   {m.delta > 0 ? `+${m.delta}` : m.delta}
                 </td>
-                <td style={{ textAlign: 'right' }}>{m.qtyAfter}</td>
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{m.unitPrice ? sum(m.unitPrice) : ''}</td>
+                <td className="text-right">{m.qtyAfter}</td>
+                <td className="text-right nowrap">{m.unitPrice ? sum(m.unitPrice) : ''}</td>
                 {costs && (
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} title={m.costTotal != null ? sum(Math.abs(m.costTotal)) : undefined}>
+                  <td className="text-right nowrap" title={m.costTotal != null ? sum(Math.abs(m.costTotal)) : undefined}>
                     {m.unitCost != null ? sum(m.unitCost) : '—'}
                   </td>
                 )}
                 <td>{m.byName}</td>
                 <td className="text-muted">
                   {m.orderId ? t('moves.order', { id: m.orderId }) : m.note}
-                  {(m.supplier || m.invoiceNo) && <div style={{ fontSize: 12 }}>{[m.supplier, m.invoiceNo].filter(Boolean).join(' · ')}</div>}
+                  {(m.supplier || m.invoiceNo) && <div className="fs-12">{[m.supplier, m.invoiceNo].filter(Boolean).join(' · ')}</div>}
                 </td>
               </tr>
             ))}

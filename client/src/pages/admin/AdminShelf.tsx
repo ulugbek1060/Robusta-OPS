@@ -68,7 +68,7 @@ export default function AdminShelf() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--color-accent-100)', color: 'var(--color-accent-400)', fontSize: 13 }}>
+      <div className="fs-13" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--color-accent-100)', color: 'var(--color-accent-400)' }}>
         <Info weight="fill" style={{ flexShrink: 0 }} />
         <span>{t('shelf.banner')}</span>
       </div>
@@ -106,15 +106,15 @@ export default function AdminShelf() {
             </form>
           </div>
           {costs && docs && (
-            <div className="text-muted" style={{ fontSize: 13 }}>
+            <div className="text-muted fs-13">
               {t('shelf.value', { value: sum(docs.reduce((a, p) => a + p.variants.reduce((b, v) => b + (v.stockValue ?? 0), 0), 0)) })}
             </div>
           )}
 
-          {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+          {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
           {!docs && !error && <div className="text-muted" style={{ padding: '40px 0', textAlign: 'center' }}>{t('common.loading')}</div>}
           {docs && rows.length === 0 && (
-            <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 32, boxShadow: 'var(--shadow-sm)', textAlign: 'center' }}>
+            <div className="surface" style={{ padding: 32, textAlign: 'center' }}>
               <Package style={{ fontSize: 28, opacity: 0.5 }} />
               <h3 style={{ fontSize: 18, margin: '6px 0 0' }}>{docs.length === 0 ? t('shelf.empty') : t('ownerMenu.nothing')}</h3>
             </div>
@@ -122,14 +122,14 @@ export default function AdminShelf() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {rows.map((p) => (
-              <section key={p.id} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <section key={p.id} className="surface" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <div style={{ width: 44, height: 44, borderRadius: 'var(--radius-sm)', background: 'var(--color-neutral-900)', overflow: 'hidden', flexShrink: 0, display: 'grid', placeItems: 'center' }}>
+                  <div className="shrink-0" style={{ width: 44, height: 44, borderRadius: 'var(--radius-sm)', background: 'var(--color-neutral-900)', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
                     {p.imageUrls[0] ? <img src={p.imageUrls[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Package style={{ opacity: 0.4 }} />}
                   </div>
-                  <div style={{ minWidth: 0 }}>
+                  <div className="min-w-0">
                     <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15 }}>{p.name}</div>
-                    <div className="text-muted" style={{ fontSize: 12 }}>
+                    <div className="text-muted fs-12">
                       {t(`pcat.${p.category}`)}
                       {p.active ? '' : ` · ${t('shop.inactive')}`}
                     </div>
@@ -137,14 +137,14 @@ export default function AdminShelf() {
                 </div>
                 {p.variants.map((v) => (
                   <div key={v.id} className="sh-shelf-row" style={v.enabled ? undefined : { opacity: 0.55 }}>
-                    <div style={{ minWidth: 0 }}>
+                    <div className="min-w-0">
                       <strong>{v.label}</strong> <span className="text-muted">· {sum(v.price)}</span>
                     </div>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span className={`tag ${v.free === 0 ? 'tag-danger' : v.low ? 'tag-accent' : 'tag-teal'}`} title={t('shelf.free')}>
                         {t('shelf.freeN', { n: v.free })}
                       </span>
-                      <span className="text-muted" style={{ fontSize: 12 }}>
+                      <span className="text-muted fs-12">
                         {t('shelf.onShelf')}: {v.qty}
                         {v.reserved > 0 && <span title={t('shelf.heldHint')}> · {t('shelf.held')}: {v.reserved}</span>}
                         {costs && <span title={t('stock.avgCost')}> · {v.avgCost != null ? t('stock.costShort', { cost: sum(v.avgCost) }) : t('stock.costUnknown')}</span>}
@@ -243,7 +243,7 @@ function MoveDialog({ target, costs, onClose, onDone }: { target: Target; costs:
         </div>
         <div>
           <div style={{ fontFamily: 'var(--font-heading)' }}>{product.name} · {variant.label}</div>
-          <div className="text-muted" style={{ fontSize: 13 }}>
+          <div className="text-muted fs-13">
             {t('shelf.onShelf')}: {variant.qty} · {t('shelf.held')}: {variant.reserved} · {t('shelf.free')}: {variant.free}
           </div>
         </div>
@@ -251,7 +251,7 @@ function MoveDialog({ target, costs, onClose, onDone }: { target: Target; costs:
           <label>{kind === 'adjust' ? t('shelf.countQty') : t('shelf.qty')}</label>
           <input className="input" type="number" min={kind === 'adjust' ? 0 : 1} step="1" autoFocus value={qty} onChange={(e) => setQty(e.target.value)} />
           {kind === 'adjust' && variant.reserved > 0 && (
-            <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>{t('shelf.adjustHint', { n: variant.reserved })}</div>
+            <div className="text-muted fs-12" style={{ marginTop: 4 }}>{t('shelf.adjustHint', { n: variant.reserved })}</div>
           )}
         </div>
         {kind === 'receive' && (
@@ -260,7 +260,7 @@ function MoveDialog({ target, costs, onClose, onDone }: { target: Target; costs:
               <label>{t('shelf.unitCost')}</label>
               <input className="input" type="number" min="0" step="500" value={cost} onChange={(e) => setCost(e.target.value)} placeholder={t('counter.optional')} />
               {cost.trim() !== '' && Number(qty) > 0 && Number(cost) > 0 && (
-                <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+                <div className="text-muted fs-12" style={{ marginTop: 4 }}>
                   {t('shelf.receiptTotal', { qty, cost: sum(Number(cost)), total: sum(Number(qty) * Number(cost)) })}
                   {costs && variant.avgCost != null && variant.qty > 0 && (
                     <> · {t('shelf.newAvg', { avg: sum(Math.round((variant.qty * variant.avgCost + Number(qty) * Number(cost)) / (variant.qty + Number(qty)))) })}</>
@@ -284,7 +284,7 @@ function MoveDialog({ target, costs, onClose, onDone }: { target: Target; costs:
           <label>{kind === 'writeoff' ? t('shelf.reason') : t('shelf.note')}</label>
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'writeoff' ? t('shelf.writeoffPlaceholder') : t('counter.optional')} />
         </div>
-        {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+        {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button className="btn btn-secondary" type="button" onClick={onClose}>{t('common.cancel')}</button>
           <button className={`btn ${kind === 'writeoff' ? 'btn-danger' : 'btn-primary'}`} type="submit" disabled={saving}>

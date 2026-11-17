@@ -55,8 +55,8 @@ export default function AdminAnalytics() {
 
       <div className="ad-kpi" style={{ marginBottom: 16 }}>
         {kpis.map((k) => (
-          <div key={k.label} style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: '18px 20px', boxShadow: 'var(--shadow-sm)' }}>
-            <div className="text-muted" style={{ fontSize: 12 }}>
+          <div key={k.label} className="surface" style={{ padding: '18px 20px' }}>
+            <div className="text-muted fs-12">
               {k.label}
             </div>
             <div style={{ fontFamily: 'var(--font-heading)', fontSize: 26, margin: '6px 0 2px', letterSpacing: '-0.02em' }}>{k.value}</div>
@@ -65,10 +65,10 @@ export default function AdminAnalytics() {
       </div>
 
       <div className="ad-two" style={{ marginBottom: 16 }}>
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
+        <div className="surface" style={{ padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
             <h3 style={{ fontSize: 17, margin: 0 }}>{t('analytics.revenueLast', { n: range })}</h3>
-            <span className="text-muted" style={{ fontSize: 12 }}>
+            <span className="text-muted fs-12">
               {t('analytics.total', { amount: sum(data.revenue) })}
             </span>
           </div>
@@ -88,12 +88,12 @@ export default function AdminAnalytics() {
             ))}
           </div>
         </div>
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
+        <div className="surface" style={{ padding: 20 }}>
           <h3 style={{ fontSize: 17, margin: '0 0 14px' }}>{t('analytics.topSellers')}</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {data.topItems.map((item) => (
               <div key={item.name}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 5 }}>
+                <div className="fs-13" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 5 }}>
                   <span>{item.name}</span>
                   <span className="text-muted">{sum(item.revenue)}</span>
                 </div>
@@ -105,19 +105,19 @@ export default function AdminAnalytics() {
                 </div>
               </div>
             ))}
-            {data.topItems.length === 0 && <div className="text-muted" style={{ fontSize: 13 }}>{t('analytics.noSales')}</div>}
+            {data.topItems.length === 0 && <div className="text-muted fs-13">{t('analytics.noSales')}</div>}
           </div>
         </div>
       </div>
 
-      <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)' }}>
+      <div className="surface" style={{ padding: 20 }}>
         <h3 style={{ fontSize: 17, margin: '0 0 14px' }}>{t('analytics.byChannel')}</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {(Object.keys(data.perChannel) as (keyof typeof data.perChannel)[]).map((c) => {
             const s = data.perChannel[c];
             return (
               <div key={c}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 5 }}>
+                <div className="fs-13" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 5 }}>
                   <span>{t(`channel.${c}`)}</span>
                   <span className="text-muted">
                     {sum(s.revenue)} · {t('analytics.tickets', { n: s.orders })}
@@ -134,17 +134,17 @@ export default function AdminAnalytics() {
 
       {/* Shelf goods, apart from drinks (docs/products.md). */}
       {data.shop && data.shop.units > 0 && (
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 20, boxShadow: 'var(--shadow-sm)', marginTop: 16 }}>
+        <div className="surface" style={{ padding: 20, marginTop: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14, gap: 12, flexWrap: 'wrap' }}>
             <h3 style={{ fontSize: 17, margin: 0 }}>{t('analytics.shop')}</h3>
-            <span className="text-muted" style={{ fontSize: 12 }}>
+            <span className="text-muted fs-12">
               {sum(data.shop.revenue)} · {t('analytics.shopHint', { n: data.shop.units })}
             </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {data.shop.topProducts.map((item) => (
               <div key={item.name}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 5 }}>
+                <div className="fs-13" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 5 }}>
                   <span>{item.name}</span>
                   <span className="text-muted">{sum(item.revenue)}</span>
                 </div>

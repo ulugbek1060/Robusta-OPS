@@ -196,7 +196,7 @@ server {
     }
 
     location / {
-        try_files $uri /index.html;    # React Router (/catalog, /owner, /privacy…)
+        try_files $uri /index.html;    # React Router (/catalog, /owner, /privacy-policy, /terms-of-use…)
     }
 }
 EOF

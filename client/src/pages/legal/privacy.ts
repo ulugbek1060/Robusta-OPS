@@ -1,4 +1,4 @@
-import type { Lang } from '../../i18n/lang';
+import type { LegalDoc, LegalText } from './legalDoc';
 
 /**
  * The privacy policy text, one full copy per language. It lives here rather
@@ -8,33 +8,10 @@ import type { Lang } from '../../i18n/lang';
  * new (location, email, payments…), this page has to say so before it ships.
  */
 
-/** Where people write about their data. Change it here and every language follows. */
-export const PRIVACY_CONTACT = {
-  email: 'robustauz@gmail.com',
-  // Display form; `tel:` links strip the spaces.
-  phone: '+998 97 766 58 53',
-  site: 'robusta.uz',
-};
-
 /** Shown as "last updated"; bump it whenever the text below changes. */
-export const PRIVACY_UPDATED = '2026-10-13';
+const UPDATED = '2026-11-17';
 
-export interface PrivacySection {
-  heading: string;
-  paragraphs?: string[];
-  list?: string[];
-}
-
-export interface PrivacyDoc {
-  title: string;
-  updatedLabel: string;
-  intro: string;
-  sections: PrivacySection[];
-  contactLabel: string;
-  phoneLabel: string;
-}
-
-const en: PrivacyDoc = {
+const en: LegalDoc = {
   title: 'Privacy policy',
   updatedLabel: 'Last updated',
   intro:
@@ -65,7 +42,7 @@ const en: PrivacyDoc = {
     {
       heading: 'Who we share it with',
       paragraphs: [
-        'We do not sell your personal data. We share it only with the services that make the app work: an SMS provider that delivers sign-in codes, and Google Firebase Cloud Messaging, which delivers push notifications. Staff at the branch that prepares your order see your name, phone number and order. We may also disclose data when the law of the Republic of Uzbekistan requires it.',
+        'We do not sell your personal data. We share it only with the services that make the app work: an SMS provider that delivers sign-in codes, and Google Firebase Cloud Messaging, which delivers push notifications. The branch map in the app is provided by Yandex MapKit: when you open it, your device loads map tiles from Yandex, which receives the technical data any such request carries (such as your IP address and device type) under the Yandex Maps terms of use. We do not send your location to Yandex. Staff at the branch that prepares your order see your name, phone number and order. We may also disclose data when the law of the Republic of Uzbekistan requires it.',
       ],
     },
     {
@@ -93,6 +70,12 @@ const en: PrivacyDoc = {
       ],
     },
     {
+      heading: 'How we protect it',
+      paragraphs: [
+        'The app and website talk to our servers only over encrypted HTTPS connections. Sign-in tokens are kept in your phone’s secure storage, staff passwords are stored only as hashes, and only the staff of the branch handling your order can see it.',
+      ],
+    },
+    {
       heading: 'Children',
       paragraphs: ['The app is not directed at children under 13, and we do not knowingly collect their data.'],
     },
@@ -103,11 +86,14 @@ const en: PrivacyDoc = {
       ],
     },
   ],
-  contactLabel: 'Questions? Write to us:',
-  phoneLabel: 'or call:',
+  contactHeading: 'Contact us',
+  contactLabel: 'Questions about your data, or want it corrected or deleted? Get in touch — we usually reply within a few working days.',
+  emailLabel: 'Email',
+  phoneLabel: 'Phone',
+  siteLabel: 'Website',
 };
 
-const ru: PrivacyDoc = {
+const ru: LegalDoc = {
   title: 'Политика конфиденциальности',
   updatedLabel: 'Обновлено',
   intro:
@@ -138,7 +124,7 @@ const ru: PrivacyDoc = {
     {
       heading: 'Кому мы их передаём',
       paragraphs: [
-        'Мы не продаём ваши персональные данные. Мы передаём их только сервисам, без которых приложение не работает: SMS-провайдеру, который доставляет коды входа, и Google Firebase Cloud Messaging, который доставляет push-уведомления. Сотрудники филиала, готовящего ваш заказ, видят ваше имя, номер телефона и заказ. Мы также можем раскрыть данные, если этого требует законодательство Республики Узбекистан.',
+        'Мы не продаём ваши персональные данные. Мы передаём их только сервисам, без которых приложение не работает: SMS-провайдеру, который доставляет коды входа, и Google Firebase Cloud Messaging, который доставляет push-уведомления. Карта филиалов в приложении работает на Yandex MapKit: при её открытии устройство загружает карту с серверов Яндекса, которые получают обычные технические данные такого запроса (например, IP-адрес и тип устройства) по условиям использования Яндекс Карт. Ваше местоположение мы Яндексу не передаём. Сотрудники филиала, готовящего ваш заказ, видят ваше имя, номер телефона и заказ. Мы также можем раскрыть данные, если этого требует законодательство Республики Узбекистан.',
       ],
     },
     {
@@ -166,6 +152,12 @@ const ru: PrivacyDoc = {
       ],
     },
     {
+      heading: 'Как мы их защищаем',
+      paragraphs: [
+        'Приложение и сайт обмениваются данными с нашими серверами только по зашифрованному соединению HTTPS. Токены входа хранятся в защищённом хранилище телефона, пароли сотрудников — только в виде хешей, а ваш заказ видят лишь сотрудники филиала, который его готовит.',
+      ],
+    },
+    {
       heading: 'Дети',
       paragraphs: ['Приложение не предназначено для детей младше 13 лет, и мы сознательно не собираем их данные.'],
     },
@@ -176,11 +168,14 @@ const ru: PrivacyDoc = {
       ],
     },
   ],
-  contactLabel: 'Есть вопросы? Напишите нам:',
-  phoneLabel: 'или позвоните:',
+  contactHeading: 'Контакты',
+  contactLabel: 'Есть вопросы о ваших данных или хотите их исправить или удалить? Свяжитесь с нами — обычно мы отвечаем в течение нескольких рабочих дней.',
+  emailLabel: 'Эл. почта',
+  phoneLabel: 'Телефон',
+  siteLabel: 'Сайт',
 };
 
-const uz: PrivacyDoc = {
+const uz: LegalDoc = {
   title: 'Maxfiylik siyosati',
   updatedLabel: 'Yangilangan',
   intro:
@@ -211,7 +206,7 @@ const uz: PrivacyDoc = {
     {
       heading: 'Kimlarga beramiz',
       paragraphs: [
-        "Biz shaxsiy ma'lumotlaringizni sotmaymiz. Ularni faqat ilova ishlashi uchun zarur xizmatlarga beramiz: kirish kodlarini yetkazadigan SMS-provayderga va push-bildirishnomalarni yetkazadigan Google Firebase Cloud Messaging'ga. Buyurtmangizni tayyorlaydigan filial xodimlari ismingiz, telefon raqamingiz va buyurtmangizni ko'radi. O'zbekiston Respublikasi qonunchiligi talab qilganda ham ma'lumotlarni oshkor qilishimiz mumkin.",
+        "Biz shaxsiy ma'lumotlaringizni sotmaymiz. Ularni faqat ilova ishlashi uchun zarur xizmatlarga beramiz: kirish kodlarini yetkazadigan SMS-provayderga va push-bildirishnomalarni yetkazadigan Google Firebase Cloud Messaging'ga. Ilovadagi filiallar xaritasi Yandex MapKit asosida ishlaydi: uni ochganingizda qurilmangiz xaritani Yandex serverlaridan yuklaydi va ular bunday so'rovning odatiy texnik ma'lumotlarini (masalan, IP-manzil va qurilma turi) Yandex Xaritalari foydalanish shartlari asosida oladi. Joylashuvingizni Yandex'ga yubormaymiz. Buyurtmangizni tayyorlaydigan filial xodimlari ismingiz, telefon raqamingiz va buyurtmangizni ko'radi. O'zbekiston Respublikasi qonunchiligi talab qilganda ham ma'lumotlarni oshkor qilishimiz mumkin.",
       ],
     },
     {
@@ -239,6 +234,12 @@ const uz: PrivacyDoc = {
       ],
     },
     {
+      heading: 'Ularni qanday himoya qilamiz',
+      paragraphs: [
+        "Ilova va sayt serverlarimiz bilan faqat shifrlangan HTTPS ulanishi orqali ma'lumot almashadi. Kirish tokenlari telefoningizning himoyalangan xotirasida saqlanadi, xodimlar parollari faqat xesh ko'rinishida saqlanadi, buyurtmangizni esa faqat uni tayyorlayotgan filial xodimlari ko'radi.",
+      ],
+    },
+    {
       heading: 'Bolalar',
       paragraphs: ["Ilova 13 yoshgacha bo'lgan bolalar uchun mo'ljallanmagan va biz ularning ma'lumotlarini ataylab to'plamaymiz."],
     },
@@ -249,8 +250,11 @@ const uz: PrivacyDoc = {
       ],
     },
   ],
-  contactLabel: 'Savollar bormi? Bizga yozing:',
-  phoneLabel: "yoki qo'ng'iroq qiling:",
+  contactHeading: "Biz bilan bog'lanish",
+  contactLabel: "Ma'lumotlaringiz haqida savollaringiz bormi yoki ularni tuzatish yoxud o'chirishni xohlaysizmi? Biz bilan bog'laning — odatda bir necha ish kuni ichida javob beramiz.",
+  emailLabel: 'Elektron pochta',
+  phoneLabel: 'Telefon',
+  siteLabel: 'Sayt',
 };
 
-export const PRIVACY: Record<Lang, PrivacyDoc> = { en, ru, uz };
+export const PRIVACY: LegalText = { docs: { en, ru, uz }, updated: UPDATED };

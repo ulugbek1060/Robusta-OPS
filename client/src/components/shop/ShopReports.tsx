@@ -143,17 +143,17 @@ export function TurnoverView({
         </a>
       </Filters>
 
-      {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+      {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
       {!data && !error && <div className="text-muted" style={{ padding: '30px 0', textAlign: 'center' }}>{t('common.loading')}</div>}
 
       {data && data.warnings.length > 0 && (
-        <div role="status" style={{ display: 'flex', gap: 8, padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--color-accent-100)', fontSize: 13 }}>
+        <div role="status" className="fs-13" style={{ display: 'flex', gap: 8, padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--color-accent-100)' }}>
           <Warning style={{ flexShrink: 0, marginTop: 2 }} />
           {t('turnover.mismatch', { n: data.warnings.length })}
         </div>
       )}
       {data && data.totals.unknownCostUnits > 0 && (
-        <div className="text-muted" style={{ fontSize: 13 }}>
+        <div className="text-muted fs-13">
           {t('turnover.unknownCost', { n: data.totals.unknownCostUnits })}
         </div>
       )}
@@ -165,7 +165,7 @@ export function TurnoverView({
               <tr>
                 <th>{t(`turnover.by.${groupBy}`)}</th>
                 {cols.map((c) => (
-                  <th key={c.key} style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <th key={c.key} className="text-right nowrap">
                     {t(c.label)}
                   </th>
                 ))}
@@ -174,9 +174,9 @@ export function TurnoverView({
             <tbody>
               {data.rows.map((r, i) => (
                 <tr key={i}>
-                  <td style={{ whiteSpace: 'nowrap' }}>{label(r)}</td>
+                  <td className="nowrap">{label(r)}</td>
                   {cols.map((c) => (
-                    <td key={c.key} style={{ textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                    <td key={c.key} className="text-right nowrap num">
                       {cell(r, c)}
                     </td>
                   ))}
@@ -195,7 +195,7 @@ export function TurnoverView({
                 <tr style={{ fontFamily: 'var(--font-heading)' }}>
                   <td>{t('common.total')}</td>
                   {cols.map((c) => (
-                    <td key={c.key} style={{ textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', padding: '12px 14px' }}>
+                    <td key={c.key} className="text-right nowrap num" style={{ padding: '12px 14px' }}>
                       {cell(data.totals, c)}
                     </td>
                   ))}
@@ -205,7 +205,7 @@ export function TurnoverView({
           </table>
         </div>
       )}
-      <div className="text-muted" style={{ fontSize: 12 }}>
+      <div className="text-muted fs-12">
         {t('turnover.hint')}
       </div>
     </div>
@@ -216,7 +216,7 @@ export function TurnoverView({
 
 function Delta({ now, before, invert }: { now: number; before: number; invert?: boolean }) {
   const { t } = useT();
-  if (!before) return <span className="text-muted" style={{ fontSize: 12 }}>{t('stats.noPrev')}</span>;
+  if (!before) return <span className="text-muted fs-12">{t('stats.noPrev')}</span>;
   const pct = Math.round(((now - before) / Math.abs(before)) * 100);
   const good = invert ? pct <= 0 : pct >= 0;
   return (
@@ -230,9 +230,9 @@ function Delta({ now, before, invert }: { now: number; before: number; invert?: 
 function Kpi({ label, value, sub, children }: { label: string; value: string; sub?: string; children?: React.ReactNode }) {
   return (
     <div style={{ ...card, padding: 16 }}>
-      <div className="text-muted" style={{ fontSize: 12 }}>{label}</div>
+      <div className="text-muted fs-12">{label}</div>
       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 22, margin: '4px 0 2px', letterSpacing: '-0.02em' }}>{value}</div>
-      {sub && <div className="text-muted" style={{ fontSize: 12 }}>{sub}</div>}
+      {sub && <div className="text-muted fs-12">{sub}</div>}
       {children}
     </div>
   );
@@ -320,12 +320,12 @@ function BarList({
   const { t } = useT();
   const value = (r: (typeof rows)[number]) => r[measure];
   const max = Math.max(1, ...rows.map(value));
-  if (rows.length === 0) return <div className="text-muted" style={{ fontSize: 13 }}>{t('analytics.noSales')}</div>;
+  if (rows.length === 0) return <div className="text-muted fs-13">{t('analytics.noSales')}</div>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {rows.map((r, i) => (
         <div key={i}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13, marginBottom: 5 }}>
+          <div className="fs-13" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 5 }}>
             <span>{label(i)}</span>
             <span className="text-muted">{measure === 'units' ? t('stats.units', { n: r.units }) : sum(r[measure])}</span>
           </div>
@@ -370,12 +370,12 @@ export function StatsView({ load, branches }: { load: (q: ReportQuery) => Promis
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <DateRangePicker value={range} onChange={setRange} />
       <Filters branches={branches} branchId={branchId} setBranchId={setBranchId} category={category} setCategory={setCategory} />
-      {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+      {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
       {!data && !error && <div className="text-muted" style={{ padding: '30px 0', textAlign: 'center' }}>{t('common.loading')}</div>}
 
       {data && k && p && (
         <>
-          <div className="text-muted" style={{ fontSize: 12 }}>
+          <div className="text-muted fs-12">
             {t('stats.period', { from: data.from, to: data.to, pfrom: p.from, pto: p.to })}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
@@ -395,7 +395,7 @@ export function StatsView({ load, branches }: { load: (q: ReportQuery) => Promis
             </Kpi>
           </div>
           {(k.unknownCostUnits > 0 || k.stockUnitsWithoutCost > 0) && (
-            <div className="text-muted" style={{ fontSize: 13 }}>
+            <div className="text-muted fs-13">
               {t('stats.unknownCost', { n: k.unknownCostUnits, m: k.stockUnitsWithoutCost })}
             </div>
           )}
@@ -403,9 +403,9 @@ export function StatsView({ load, branches }: { load: (q: ReportQuery) => Promis
           <div style={card}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12, gap: 12, flexWrap: 'wrap' }}>
               <h3 style={{ fontSize: 16, margin: 0 }}>{data.bucket === 'week' ? t('stats.revenueWeekly') : t('stats.revenueDaily')}</h3>
-              <span className="text-muted" style={{ fontSize: 12 }}>{t('analytics.total', { amount: sum(k.revenue) })}</span>
+              <span className="text-muted fs-12">{t('analytics.total', { amount: sum(k.revenue) })}</span>
             </div>
-            {empty ? <div className="text-muted" style={{ fontSize: 13 }}>{t('analytics.noSales')}</div> : <RevenueChart series={data.series} bucket={data.bucket} />}
+            {empty ? <div className="text-muted fs-13">{t('analytics.noSales')}</div> : <RevenueChart series={data.series} bucket={data.bucket} />}
           </div>
 
           <div className="ad-two">
@@ -448,10 +448,10 @@ export function StatsView({ load, branches }: { load: (q: ReportQuery) => Promis
                     <tr key={`${w.productId}~${w.variantId}`}>
                       <td>
                         {w.name} · {w.variant}
-                        {w.notes.length > 0 && <div className="text-muted" style={{ fontSize: 12 }}>{w.notes.join(' · ')}</div>}
+                        {w.notes.length > 0 && <div className="text-muted fs-12">{w.notes.join(' · ')}</div>}
                       </td>
-                      <td style={{ textAlign: 'right' }}>{t('stats.units', { n: w.units })}</td>
-                      <td style={{ textAlign: 'right' }}>{sum(w.value)}</td>
+                      <td className="text-right">{t('stats.units', { n: w.units })}</td>
+                      <td className="text-right">{sum(w.value)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -466,15 +466,15 @@ export function StatsView({ load, branches }: { load: (q: ReportQuery) => Promis
 
 function ShelfTable({ rows, branches, empty }: { rows: ShopStats['slowMovers']; branches: boolean; empty: string }) {
   const { t } = useT();
-  if (rows.length === 0) return <div className="text-muted" style={{ fontSize: 13 }}>{empty}</div>;
+  if (rows.length === 0) return <div className="text-muted fs-13">{empty}</div>;
   return (
     <table className="table">
       <thead>
         <tr>
           <th>{t('stock.product')}</th>
-          <th style={{ textAlign: 'right' }}>{t('shelf.onShelf')}</th>
-          <th style={{ textAlign: 'right' }}>{t('turnover.sold')}</th>
-          <th style={{ textAlign: 'right' }}>{t('turnover.daysOfStock')}</th>
+          <th className="text-right">{t('shelf.onShelf')}</th>
+          <th className="text-right">{t('turnover.sold')}</th>
+          <th className="text-right">{t('turnover.daysOfStock')}</th>
         </tr>
       </thead>
       <tbody>
@@ -482,11 +482,11 @@ function ShelfTable({ rows, branches, empty }: { rows: ShopStats['slowMovers']; 
           <tr key={`${r.branchId}|${r.productId}|${r.variantId}`}>
             <td>
               {r.name} · {r.variant}
-              {branches && <div className="text-muted" style={{ fontSize: 12 }}>{r.branch}</div>}
+              {branches && <div className="text-muted fs-12">{r.branch}</div>}
             </td>
-            <td style={{ textAlign: 'right' }}>{r.qty}</td>
-            <td style={{ textAlign: 'right' }}>{r.sold}</td>
-            <td style={{ textAlign: 'right' }}>{r.daysOfStock ?? '—'}</td>
+            <td className="text-right">{r.qty}</td>
+            <td className="text-right">{r.sold}</td>
+            <td className="text-right">{r.daysOfStock ?? '—'}</td>
           </tr>
         ))}
       </tbody>

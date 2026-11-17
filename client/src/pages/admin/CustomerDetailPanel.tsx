@@ -92,19 +92,19 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
 
       <div style={{ display: 'flex', gap: 26, margin: '18px 0 20px' }}>
         <div>
-          <div className="text-muted" style={{ fontSize: 12 }}>
+          <div className="text-muted fs-12">
             {t('col.orders')}
           </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{history.length}</div>
         </div>
         <div>
-          <div className="text-muted" style={{ fontSize: 12 }}>
+          <div className="text-muted fs-12">
             {t('col.spent')}
           </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{sum(spent)}</div>
         </div>
         <div>
-          <div className="text-muted" style={{ fontSize: 12 }}>
+          <div className="text-muted fs-12">
             {t('col.points')}
           </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{customer.loyaltyPoints}</div>
@@ -149,7 +149,7 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
             <label>{t('field.email')}</label>
             <input className="input" value={draft.email} onChange={setField('email')} />
           </div>
-          {error && <span style={{ fontSize: 12, color: '#c0392b' }}>{error}</span>}
+          {error && <span className="fs-12" style={{ color: '#c0392b' }}>{error}</span>}
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-ghost" onClick={() => { setDraft(draftOf(customer)); setEditing(false); setError(''); }}>
               {t('common.cancel')}
@@ -160,7 +160,7 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
           </div>
         </div>
       ) : (
-        <div style={{ fontSize: 13, marginBottom: 20 }}>
+        <div className="fs-13" style={{ marginBottom: 20 }}>
           <div style={{ marginBottom: 3 }}>{customer.phone}</div>
           <div className="text-muted">{customer.email || t('customer.noEmail')}</div>
         </div>
@@ -169,9 +169,9 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15, marginBottom: 10 }}>{t('nav.history')}</div>
       <div style={{ display: 'grid', gap: 10 }}>
         {history.slice(0, 12).map((o) => (
-          <div key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+          <div key={o.id} className="fs-13" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: 13 }}>#{o.id}</div>
+              <div className="fs-13" style={{ fontFamily: 'var(--font-heading)' }}>#{o.id}</div>
               <div className="text-muted" style={{ fontSize: 11 }}>
                 {o.placedAt.slice(0, 10)}
               </div>
@@ -179,10 +179,10 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
             <span className={`tag ${STATUS_TAG_CLASS[o.status]}`} style={{ marginLeft: 'auto' }}>
               {t(`status.${o.status}`)}
             </span>
-            <span style={{ whiteSpace: 'nowrap' }}>{sum(o.total)}</span>
+            <span className="nowrap">{sum(o.total)}</span>
           </div>
         ))}
-        {history.length === 0 && <div className="text-muted" style={{ fontSize: 13 }}>{t('customer.noOrders')}</div>}
+        {history.length === 0 && <div className="text-muted fs-13">{t('customer.noOrders')}</div>}
       </div>
     </div>
   );

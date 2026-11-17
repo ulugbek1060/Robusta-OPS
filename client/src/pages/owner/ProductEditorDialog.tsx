@@ -225,7 +225,7 @@ export default function ProductEditorDialog({ product, onClose, onSaved }: { pro
           )}
           <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={chooseFiles} style={{ display: 'none' }} />
         </div>
-        <div className="text-muted" style={{ fontSize: 12 }}>
+        <div className="text-muted fs-12">
           {t('pform.photoHint')}
           {!product && pending.length > 0 ? ` ${t('menuForm.photoLater')}` : ''}
         </div>
@@ -314,7 +314,7 @@ export default function ProductEditorDialog({ product, onClose, onSaved }: { pro
                 </button>
               ))}
             </div>
-            <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+            <div className="text-muted fs-12" style={{ marginTop: 4 }}>
               {t('pform.grindsHint')}
             </div>
           </div>
@@ -378,7 +378,7 @@ export default function ProductEditorDialog({ product, onClose, onSaved }: { pro
             <input className="input" value={form.packageCode} onChange={(e) => set('packageCode', e.target.value)} />
           </div>
         </div>
-        <div className="text-muted" style={{ fontSize: 12, marginTop: -4 }}>
+        <div className="text-muted fs-12" style={{ marginTop: -4 }}>
           {t('pform.fiscalHint')}
         </div>
 
@@ -387,7 +387,7 @@ export default function ProductEditorDialog({ product, onClose, onSaved }: { pro
           {t('pform.active')}
         </label>
 
-        {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+        {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
           {product && (

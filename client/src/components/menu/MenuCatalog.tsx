@@ -151,7 +151,7 @@ export default function MenuCatalog() {
       )}
 
       {!loading && rows.length === 0 && (
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 32, boxShadow: 'var(--shadow-sm)', textAlign: 'center' }}>
+        <div className="surface" style={{ padding: 32, textAlign: 'center' }}>
           <h3 style={{ fontSize: 18, margin: '0 0 6px' }}>{menu.length === 0 ? t('ownerMenu.empty') : t('ownerMenu.nothing')}</h3>
           <p className="text-muted" style={{ fontSize: 14, margin: 0 }}>
             {menu.length === 0 ? t('ownerMenu.emptyHint') : t('ownerMenu.nothingHint')}
@@ -189,7 +189,7 @@ export default function MenuCatalog() {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                  <div style={{ minWidth: 0 }}>
+                  <div className="min-w-0">
                     <h3 style={{ fontSize: 16, margin: '0 0 2px' }}>{item.name}</h3>
                     <span className="tag tag-neutral">{t(`category.${item.category}`)}</span>
                     {enabledSizes(item).length > 0 && (
@@ -198,18 +198,18 @@ export default function MenuCatalog() {
                       </span>
                     )}
                   </div>
-                  <div style={{ marginLeft: 'auto', fontFamily: 'var(--font-heading)', fontSize: 16, flexShrink: 0, textAlign: 'right' }}>
+                  <div className="ml-auto shrink-0 text-right" style={{ fontFamily: 'var(--font-heading)', fontSize: 16 }}>
                     {listedHere(item) ? priceText(soldHere(item)) : <span className="tag tag-neutral">{t('branchMenu.notSoldHere')}</span>}
                   </div>
                 </div>
 
                 {item.description && (
-                  <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
+                  <p className="text-muted fs-13" style={{ margin: 0 }}>
                     {item.description}
                   </p>
                 )}
 
-                <div className="text-muted" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 12 }}>
+                <div className="text-muted fs-12" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                   <Chip icon={<Coffee />} value={item.roast ? t(`roast.${item.roast}`) : null} />
                   <Chip icon={<Fire />} value={typeof item.caffeineMg === 'number' ? t('unit.mg', { n: item.caffeineMg }) : null} />
                   <Chip icon={<Drop />} value={typeof item.calories === 'number' ? t('unit.kcal', { n: item.calories }) : null} />
@@ -229,7 +229,7 @@ export default function MenuCatalog() {
                       </span>
                     )
                   )}
-                  <span className="text-muted" style={{ marginLeft: 'auto', fontSize: 12 }}>
+                  <span className="text-muted ml-auto fs-12">
                     {t('ownerMenu.viewDetails')}
                   </span>
                 </div>

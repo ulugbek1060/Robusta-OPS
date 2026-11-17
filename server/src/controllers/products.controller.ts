@@ -6,7 +6,7 @@ import { ROAST_LEVELS } from '../models/MenuItem.js';
 import { StockMove, STOCK_REASONS } from '../models/StockMove.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { andFilters, archivedScope, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
-import { oneOf, trimmedText } from '../lib/parse.js';
+import { oneOf, queryDate, trimmedText } from '../lib/parse.js';
 import { setUnset } from '../lib/update.js';
 import { UPLOAD_ROUTE, removeUploadedFile } from '../lib/upload.js';
 import { freeOf, orderedGrinds, stockKey, type StockRow } from '../lib/stock.js';
@@ -424,12 +424,6 @@ export async function updateBranchStock(req: Request, res: Response) {
 }
 
 /* — history — */
-
-function queryDate(v: unknown): Date | null {
-  if (typeof v !== 'string' || !v) return null;
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
 
 /**
  * Stock history, newest first. The owner may filter by `?branchId`; in the

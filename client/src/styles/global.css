@@ -97,6 +97,41 @@ button {
   color: color-mix(in srgb, var(--color-text) 55%, transparent);
 }
 
+/*
+ * Utilities for the styles that used to be repeated inline. They are
+ * `!important` so they win exactly as the inline styles they replace did —
+ * over component rules like `.ad-table td`, whatever their specificity.
+ */
+.surface {
+  background: var(--color-surface) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+.fs-12 {
+  font-size: 12px !important;
+}
+.fs-13 {
+  font-size: 13px !important;
+}
+.text-right {
+  text-align: right !important;
+}
+.num {
+  font-variant-numeric: tabular-nums !important;
+}
+.nowrap {
+  white-space: nowrap !important;
+}
+.ml-auto {
+  margin-left: auto !important;
+}
+.min-w-0 {
+  min-width: 0 !important;
+}
+.shrink-0 {
+  flex-shrink: 0 !important;
+}
+
 /* — buttons — */
 .btn {
   display: inline-flex;
@@ -412,7 +447,7 @@ textarea.input {
   }
 }
 
-/* — Landing page (/) and privacy policy (/privacy) — */
+/* — Landing page (/) and legal pages (/privacy-policy, /terms-of-use) — */
 .lp {
   /* The landing wears the customer app's olive green, not the admin's. */
   --color-accent: #4f6b2c;
@@ -801,7 +836,7 @@ textarea.input {
   background: #0d0a08;
 }
 
-/* — Privacy policy — */
+/* — Legal pages (privacy policy, terms of use) — */
 .pp {
   width: min(760px, 100%);
   margin: 0 auto;
@@ -832,11 +867,84 @@ textarea.input {
 .pp li {
   color: color-mix(in srgb, var(--color-text) 82%, transparent);
 }
+.pp p,
+.pp li,
+.pp h1,
+.pp h2 {
+  overflow-wrap: anywhere;
+}
 .pp-contact {
-  padding: 18px 20px;
+  margin-top: 36px;
+  padding: 20px;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
+}
+.pp-contact > p {
+  margin: 0 0 14px;
+}
+.pp .pp-contact-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pp-contact-list a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-100);
+  color: var(--color-accent-400);
+  text-decoration: none;
+  font-weight: 600;
+}
+.pp-contact-list a:hover {
+  background: var(--color-accent-200);
+}
+.pp-contact-list svg {
+  flex: none;
+}
+.pp-contact-list span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pp-contact-list small {
+  font-size: 12px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+}
+@media (max-width: 720px) {
+  .pp .pp-contact-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .pp {
+    padding-top: 12px;
+    padding-bottom: 40px;
+  }
+  .pp-intro {
+    font-size: 15px;
+  }
+  .pp section {
+    margin-top: 22px;
+  }
+  .pp h2 {
+    font-size: 18px;
+  }
+  .pp ul {
+    padding-left: 18px;
+  }
+  .pp-contact {
+    padding: 16px;
+  }
 }
 
 /* — Robusta admin (CRM) layout primitives — */

@@ -91,7 +91,7 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
           <div className="field">
             <label style={{ display: 'flex' }}>
               {t('branchForm.bio')}
-              <span className="text-muted" style={{ marginLeft: 'auto', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+              <span className="text-muted ml-auto fs-12 num">
                 {form.bio.length} / {MAX_BIO}
               </span>
             </label>
@@ -128,7 +128,7 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
               <input className="input" type="number" step="any" min={-180} max={180} value={form.lng} onChange={field('lng')} placeholder="69.27968" />
             </div>
           </div>
-          <div className="text-muted" style={{ fontSize: 12, marginTop: 2 }}>
+          <div className="text-muted fs-12" style={{ marginTop: 2 }}>
             {t('branchForm.coordHint')}
           </div>
         </div>
@@ -152,11 +152,11 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
           <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))} />
           {t('branchForm.active')}
         </label>
-        <div className="text-muted" style={{ fontSize: 12, marginTop: -6 }}>
+        <div className="text-muted fs-12" style={{ marginTop: -6 }}>
           {t('branchForm.activeHint')}
         </div>
 
-        {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+        {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
           <button className="btn btn-secondary" type="button" onClick={onClose}>

@@ -110,7 +110,7 @@ export default function WorkerFormDialog({ worker, onClose }: { worker: Worker |
           {t('workerForm.canSignIn')}
         </label>
 
-        {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+        {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
           <button className="btn btn-secondary" type="button" onClick={onClose}>

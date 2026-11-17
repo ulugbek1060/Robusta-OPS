@@ -33,7 +33,7 @@ export default function AdminSettings() {
 
   return (
     <div className="ad-two">
-      <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 22, boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="surface" style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <h3 style={{ fontSize: 18, margin: 0 }}>{t('settings.title')}</h3>
         <div className="field">
           <label>{t('settings.storeName')}</label>
@@ -61,7 +61,7 @@ export default function AdminSettings() {
           {saving ? t('common.saving') : t('settings.save')}
         </button>
       </div>
-      <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 22, boxShadow: 'var(--shadow-sm)' }}>
+      <div className="surface" style={{ padding: 22 }}>
         <h3 style={{ fontSize: 18, margin: '0 0 12px' }}>{t('settings.glance')}</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>

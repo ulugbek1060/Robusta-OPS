@@ -27,7 +27,7 @@ export default function AdminCustomers() {
 
   return (
     <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="min-w-0" style={{ flex: 1 }}>
         <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
           <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('customers.search')} style={{ width: 'auto', minWidth: 260 }} />
         </div>
@@ -49,13 +49,13 @@ export default function AdminCustomers() {
                 return (
                   <tr key={c.id} onClick={() => setSelectedId(c.id)} style={{ cursor: 'pointer', background: active ? 'color-mix(in srgb, var(--color-accent) 6%, transparent)' : undefined }}>
                     <td style={{ fontSize: 14, fontFamily: 'var(--font-heading)' }}>{c.name}</td>
-                    <td style={{ fontSize: 13 }}>{c.phone}</td>
-                    <td style={{ fontSize: 13 }}>{ordersFor(c.id)}</td>
-                    <td style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{sum(spentFor(c.id))}</td>
+                    <td className="fs-13">{c.phone}</td>
+                    <td className="fs-13">{ordersFor(c.id)}</td>
+                    <td className="fs-13 nowrap">{sum(spentFor(c.id))}</td>
                     <td>
                       <span className="tag tag-teal">{t('common.pts', { n: c.loyaltyPoints })}</span>
                     </td>
-                    <td className="text-muted" style={{ fontSize: 12 }}>
+                    <td className="text-muted fs-12">
                       {lastOrderFor(c.id)}
                     </td>
                   </tr>

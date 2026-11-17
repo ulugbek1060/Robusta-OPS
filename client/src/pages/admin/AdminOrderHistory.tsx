@@ -67,7 +67,7 @@ export default function AdminOrderHistory() {
 
   return (
     <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="min-w-0" style={{ flex: 1 }}>
         <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
           <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('history.search')} style={{ width: 'auto', minWidth: 260 }} />
           {(['All', ...STATUSES] as const).map((s) => {
@@ -93,11 +93,11 @@ export default function AdminOrderHistory() {
         </div>
 
         <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
-          <span className="text-muted" style={{ fontSize: 12 }}>
+          <span className="text-muted fs-12">
             {t('history.between')}
           </span>
           <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: 'auto' }} />
-          <span className="text-muted" style={{ fontSize: 12 }}>
+          <span className="text-muted fs-12">
             {t('history.and')}
           </span>
           <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: 'auto' }} />
@@ -129,21 +129,21 @@ export default function AdminOrderHistory() {
                   <tr key={o.id} onClick={() => setSelectedId(o.id)} style={{ cursor: 'pointer', background: active ? 'color-mix(in srgb, var(--color-accent) 6%, transparent)' : undefined }}>
                     <td>
                       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 14 }}>#{o.id}</div>
-                      <div className="text-muted" style={{ fontSize: 12 }}>
+                      <div className="text-muted fs-12">
                         {o.placedAt.slice(0, 10)}
                       </div>
                     </td>
-                    <td style={{ fontSize: 13 }}>
+                    <td className="fs-13">
                       {o.customerName}
-                      <div className="text-muted" style={{ fontSize: 12 }}>
+                      <div className="text-muted fs-12">
                         {o.customerPhone || '—'}
                       </div>
                     </td>
                     <td>
                       <span className="tag tag-neutral">{t(`channel.${o.channel}`)}</span>
                     </td>
-                    <td style={{ fontSize: 13, maxWidth: 220 }}>{orderItemsSummary(o, (id) => t(`grind.${id}` as MsgKey))}</td>
-                    <td style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{sum(o.total)}</td>
+                    <td className="fs-13" style={{ maxWidth: 220 }}>{orderItemsSummary(o, (id) => t(`grind.${id}` as MsgKey))}</td>
+                    <td className="nowrap" style={{ fontSize: 14 }}>{sum(o.total)}</td>
                     <td>
                       <span className={`tag ${STATUS_TAG_CLASS[o.status]}`}>
                         {t(`status.${o.status}`)}
@@ -169,10 +169,10 @@ export default function AdminOrderHistory() {
           <Pagination {...paged} onPage={paged.setPage} onLimit={paged.setLimit} />
         </div>
 
-        <div style={{ display: 'flex', gap: 26, flexWrap: 'wrap', marginTop: 16, padding: '16px 20px', background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)' }}>
+        <div className="surface" style={{ display: 'flex', gap: 26, flexWrap: 'wrap', marginTop: 16, padding: '16px 20px' }}>
           {totals.map((total) => (
             <div key={total.k}>
-              <div className="text-muted" style={{ fontSize: 12 }}>
+              <div className="text-muted fs-12">
                 {total.k}
               </div>
               <div style={{ fontFamily: 'var(--font-heading)', fontSize: 20 }}>{total.v}</div>

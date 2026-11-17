@@ -52,13 +52,13 @@ export default function Pagination({
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 4px 4px' }}>
-      <span className="text-muted" style={{ fontSize: 12 }}>
+      <span className="text-muted fs-12">
         {t('pager.range', { first: num(first), last: num(last), total: num(totalDocs) })}
       </span>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginLeft: 'auto' }}>
+      <div className="ml-auto" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         {arrow(-1, hasPrevPage)}
-        <span className="text-muted" style={{ fontSize: 12, minWidth: 92, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
+        <span className="text-muted fs-12 num" style={{ minWidth: 92, textAlign: 'center' }}>
           {t('pager.page', { page, pages: totalPages })}
         </span>
         {arrow(1, hasNextPage)}

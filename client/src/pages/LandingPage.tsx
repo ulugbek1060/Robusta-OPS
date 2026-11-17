@@ -7,6 +7,7 @@ import { BrandMark } from '../components/BrandMark';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { PhoneMockup } from '../components/PhoneMockup';
 import { useT } from '../i18n/I18nContext';
+import { LEGAL_PATHS } from './legal/legalDoc';
 
 /**
  * The public front page at `/`: what the Robusta app does, shown on three app
@@ -71,7 +72,7 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
           <div className="lp-stores">
             <span className="lp-store">App Store</span>
             <span className="lp-store">Google Play</span>
-            <span className="text-muted" style={{ fontSize: 13 }}>
+            <span className="text-muted fs-13">
               {t('landing.storesSoon')}
             </span>
           </div>
@@ -173,7 +174,7 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
               </div>
             </div>
 
-            {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+            {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
 
             <button className="btn btn-primary btn-block" type="submit" disabled={submitting} style={{ padding: 12, gap: 8 }}>
               {submitting ? t('auth.signingIn') : t('auth.signIn')}
@@ -181,7 +182,7 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
             </button>
           </form>
 
-          <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--color-divider)', fontSize: 13 }}>
+          <div className="fs-13" style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--color-divider)' }}>
             <a href="/owner" className="btn btn-ghost" style={{ padding: 0 }}>
               {t('landing.ownerLink')}
             </a>
@@ -191,7 +192,8 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
 
       <footer className="lp-footer">
         <span className="text-muted">© {new Date().getFullYear()} Robusta</span>
-        <a href="/privacy">{t('privacy.link')}</a>
+        <a href={LEGAL_PATHS.privacy}>{t('privacy.link')}</a>
+        <a href={LEGAL_PATHS.terms}>{t('terms.link')}</a>
         <a href="/owner">{t('landing.footerOwner')}</a>
       </footer>
     </div>

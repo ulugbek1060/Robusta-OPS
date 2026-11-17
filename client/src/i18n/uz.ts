@@ -162,6 +162,7 @@ export const uz: Messages = {
   'landing.footerOwner': 'Ega paneli',
   'privacy.link': 'Maxfiylik siyosati',
   'privacy.back': 'Bosh sahifaga',
+  'terms.link': 'Foydalanish shartlari',
 
   'ownerLogin.title': 'Ega sifatida kirish',
   'ownerLogin.subtitle': 'Barcha filiallar, xodimlar va menyuni boshqaring.',

@@ -161,6 +161,7 @@ export const ru: Messages = {
   'landing.footerOwner': 'Панель владельца',
   'privacy.link': 'Политика конфиденциальности',
   'privacy.back': 'На главную',
+  'terms.link': 'Условия использования',
 
   'ownerLogin.title': 'Вход для владельца',
   'ownerLogin.subtitle': 'Управляйте всеми филиалами, персоналом и меню.',

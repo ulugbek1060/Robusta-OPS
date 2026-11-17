@@ -182,7 +182,7 @@ export default function MenuItemEditorDialog({ item, onClose }: { item: MenuItem
               <ImageIcon style={{ fontSize: 22, opacity: 0.45 }} />
             )}
           </div>
-          <div style={{ minWidth: 0 }}>
+          <div className="min-w-0">
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseFile} style={{ display: 'none' }} />
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button className="btn btn-secondary" type="button" onClick={() => fileInput.current?.click()}>
@@ -194,7 +194,7 @@ export default function MenuItemEditorDialog({ item, onClose }: { item: MenuItem
                 </button>
               )}
             </div>
-            <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+            <div className="text-muted fs-12" style={{ marginTop: 4 }}>
               {t('menuForm.photoHint')}
               {!item && pending ? ` ${t('menuForm.photoLater')}` : ''}
             </div>
@@ -246,7 +246,7 @@ export default function MenuItemEditorDialog({ item, onClose }: { item: MenuItem
                 </option>
               ))}
             </select>
-            <div className="text-muted" style={{ fontSize: 12, marginTop: 4 }}>
+            <div className="text-muted fs-12" style={{ marginTop: 4 }}>
               {t('menuForm.soldAtHint')}
             </div>
           </div>
@@ -331,7 +331,7 @@ export default function MenuItemEditorDialog({ item, onClose }: { item: MenuItem
           {t('menu.activeCheckbox')}
         </label>
 
-        {error && <div style={{ fontSize: 13, color: 'var(--color-accent-300)' }}>{error}</div>}
+        {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
           <button className="btn btn-secondary" type="button" onClick={onClose}>

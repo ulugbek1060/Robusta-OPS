@@ -167,6 +167,7 @@ export const en = {
   'landing.footerOwner': 'Owner panel',
   'privacy.link': 'Privacy policy',
   'privacy.back': 'Back to home',
+  'terms.link': 'Terms of use',
 
   'ownerLogin.title': 'Owner sign-in',
   'ownerLogin.subtitle': 'Manage every filial, its staff and its menu.',

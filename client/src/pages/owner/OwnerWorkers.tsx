@@ -48,7 +48,7 @@ export default function OwnerWorkers() {
       </div>
 
       {branches.length === 0 && !loading && (
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', padding: 32, boxShadow: 'var(--shadow-sm)', textAlign: 'center' }}>
+        <div className="surface" style={{ padding: 32, textAlign: 'center' }}>
           <h3 style={{ fontSize: 18, margin: '0 0 6px' }}>{t('workers.needBranch')}</h3>
           <p className="text-muted" style={{ fontSize: 14, margin: 0 }}>
             {t('workers.needBranchHint')}
@@ -57,7 +57,7 @@ export default function OwnerWorkers() {
       )}
 
       {branches.length > 0 && (
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', padding: 4 }}>
+        <div className="surface" style={{ padding: 4 }}>
           <div className="ad-scroll">
             <table className="table">
               <thead>
@@ -74,13 +74,13 @@ export default function OwnerWorkers() {
                 {rows.map((w) => (
                   <tr key={w.id}>
                     <td style={{ fontFamily: 'var(--font-heading)' }}>{w.name}</td>
-                    <td style={{ fontVariantNumeric: 'tabular-nums' }}>{prettyPhone(w.phone)}</td>
+                    <td className="num">{prettyPhone(w.phone)}</td>
                     <td>{branchName(w.branchId)}</td>
                     <td>{t(`role.${w.role}`)}</td>
                     <td>
                       <span className={`tag ${w.active ? 'tag-teal' : 'tag-neutral'}`}>{w.active ? t('workers.active') : t('workers.disabled')}</span>
                     </td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <td className="text-right nowrap">
                       <button className="btn btn-ghost btn-icon" onClick={() => setEditing(w)} title={t('common.edit')}>
                         <PencilSimple />
                       </button>

@@ -75,14 +75,14 @@ export default function BranchMenuPage({ branch, onBack }: { branch: Branch; onB
           <ArrowLeft /> {t('branchMenu.back')}
         </button>
         <BranchLogo branch={branch} size={36} />
-        <div style={{ minWidth: 0 }}>
+        <div className="min-w-0">
           <h2 style={{ fontSize: 20, margin: 0 }}>{t('branchMenu.title', { name: branch.name })}</h2>
-          <div className="text-muted" style={{ fontSize: 13 }}>
+          <div className="text-muted fs-13">
             {t('branchMenu.subtitle')}
           </div>
         </div>
         {others.length > 0 && (
-          <div style={{ display: 'flex', gap: 6, marginLeft: 'auto', alignItems: 'center' }}>
+          <div className="ml-auto" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <select className="input" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} aria-label={t('branchMenu.copyFrom')} style={{ width: 'auto' }}>
               <option value="">{t('branchMenu.copyFrom')}</option>
               {others.map((b) => (
@@ -127,7 +127,7 @@ export default function BranchMenuPage({ branch, onBack }: { branch: Branch; onB
       )}
 
       {rows && (
-        <div style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', overflow: 'hidden' }}>
+        <div className="surface" style={{ overflow: 'hidden' }}>
           {shown.length === 0 && (
             <div className="text-muted" style={{ padding: 24, textAlign: 'center', fontSize: 14 }}>
               {changedOnly ? t('branchMenu.noneChanged') : t('branchMenu.noneFound')}
@@ -250,9 +250,9 @@ function BranchMenuLine({ branchId, row, onSaved }: { branchId: string; row: Bra
     <div style={{ display: 'flex', gap: 14, alignItems: 'center', padding: '12px 16px', borderTop: '1px solid var(--color-divider)', flexWrap: 'wrap', opacity: row.available ? 1 : 0.6 }}>
       <label className="radio" style={{ gap: 10, minWidth: 200, flex: '1 1 200px' }} title={row.listed ? t('branchMenu.stopSelling') : t('branchMenu.startSelling')}>
         <input type="checkbox" checked={row.listed} disabled={busy} onChange={(e) => void patch({ listed: e.target.checked })} />
-        <span style={{ minWidth: 0 }}>
+        <span className="min-w-0">
           <span style={{ display: 'block', fontSize: 14, textDecoration: row.listed ? 'none' : 'line-through' }}>{row.name}</span>
-          <span className="text-muted" style={{ fontSize: 12 }}>
+          <span className="text-muted fs-12">
             {t(`category.${row.category}`)}
             {!row.available && ` · ${t('branchMenu.offChainWide')}`}
             {row.available && !row.listed && ` · ${t('branchMenu.notSoldHere')}`}
@@ -274,10 +274,10 @@ function BranchMenuLine({ branchId, row, onSaved }: { branchId: string; row: Bra
         )}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', minWidth: 120, justifyContent: 'flex-end' }}>
-        {error && <span style={{ fontSize: 12, color: 'var(--color-accent-300)' }}>{error}</span>}
+      <div className="ml-auto" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 120, justifyContent: 'flex-end' }}>
+        {error && <span className="fs-12" style={{ color: 'var(--color-accent-300)' }}>{error}</span>}
         {saved && !error && (
-          <span className="text-muted" style={{ fontSize: 12 }}>
+          <span className="text-muted fs-12">
             {t('branchMenu.saved')}
           </span>
         )}

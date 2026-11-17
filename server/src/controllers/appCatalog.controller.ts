@@ -6,7 +6,7 @@ import { oneOf } from '../lib/parse.js';
 import { appSizes } from '../lib/sizes.js';
 import { itemsAt, loadOverrides, menuScope, resolveItem } from '../lib/branchMenu.js';
 import { readLimit, topSellers } from '../lib/topSellers.js';
-import { APP_VISIBLE_BRANCH } from '../lib/branchVisibility.js';
+import { APP_VISIBLE_BRANCH, readBranchParam, refuseBranch } from '../lib/branchVisibility.js';
 
 // What the app may see of a menu item. `available` and `archived` are absent on
 // purpose: everything served here is orderable, so they would always be the
@@ -65,17 +65,6 @@ export async function getBranch(req: Request, res: Response) {
     return;
   }
   res.json(branch);
-}
-
-/** `?branchId=`: a live branch's id, `null` when absent; `undefined` when it names no live branch. */
-async function readBranchParam(req: Request): Promise<string | null | undefined> {
-  const id = req.query.branchId;
-  if (typeof id !== 'string' || !id) return null;
-  return (await Branch.exists({ id, ...APP_VISIBLE_BRANCH })) ? id : undefined;
-}
-
-function refuseBranch(res: Response) {
-  res.status(404).json({ error: 'Branch not found', code: 'BRANCH_NOT_FOUND' });
 }
 
 /** Drops what the app must not see of a resolved item. */
