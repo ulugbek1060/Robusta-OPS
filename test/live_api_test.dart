@@ -52,7 +52,9 @@ void main() {
       expect(await store.read(), isNotEmpty);
       expect((await repo.me()).workerId, session.workerId);
 
-      final orders = await repo.allOrders();
+      final now = DateTime.now();
+      final midnight = DateTime(now.year, now.month, now.day);
+      final orders = await repo.liveOrders(midnight);
       final menu = await repo.menu();
       expect(menu, isNotEmpty);
 
@@ -97,7 +99,7 @@ void main() {
           OrderStatus.completed,
         ]),
       );
-      expect((await repo.allOrders()).length, orders.length + 1);
+      expect((await repo.liveOrders(midnight)).length, orders.length + 1);
 
       // Availability toggles, and is put back.
       final off = await repo.setAvailable(item.id, false);
@@ -137,7 +139,10 @@ void main() {
 
       // A forged cookie is refused and reported as an expired session.
       await store.write('not-a-real-token');
-      await expectLater(repo.allOrders(), throwsA(isA<ApiException>()));
+      await expectLater(
+        repo.liveOrders(midnight),
+        throwsA(isA<ApiException>()),
+      );
       expect(unauthorized, 1);
       expect(await store.read(), isNull);
     },

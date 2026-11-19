@@ -24,6 +24,9 @@ class CustomerDetailScreen extends ConsumerStatefulWidget {
 
 class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
   Customer? _customer;
+
+  /// All of the customer's tickets, from the server; the list shows the latest 50.
+  int? _orderCount;
   List<Order> _orders = const [];
   List<PointsMove>? _moves;
   Object? _error;
@@ -59,6 +62,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       if (!mounted) return;
       setState(() {
         _customer = c;
+        _orderCount = c.orderCount;
         _orders = orders;
         _name.text = c.name;
         _phone.text = c.phone;
@@ -317,7 +321,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                   ),
                   const SizedBox(height: AppSpace.x5l),
                   Text(
-                    '${s.orders.toUpperCase()} · ${_orders.length}',
+                    '${s.orders.toUpperCase()} · ${_orderCount ?? _orders.length}',
                     style: overline(context),
                   ),
                   const SizedBox(height: AppSpace.sm),

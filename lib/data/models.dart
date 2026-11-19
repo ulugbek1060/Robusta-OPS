@@ -458,6 +458,9 @@ class Customer {
     required this.email,
     required this.loyaltyPoints,
     this.createdAt,
+    this.orderCount,
+    this.spent,
+    this.lastOrderAt,
   });
 
   final String id;
@@ -467,6 +470,14 @@ class Customer {
   final int loyaltyPoints;
   final DateTime? createdAt;
 
+  /// Worked out by the server over all of the customer's tickets (list rows
+  /// and the detail answer); null from routes that do not send them.
+  final int? orderCount;
+
+  /// Completed tickets only.
+  final num? spent;
+  final DateTime? lastOrderAt;
+
   factory Customer.fromJson(Json j) => Customer(
     id: _str(j['id']),
     name: _str(j['name']),
@@ -474,6 +485,25 @@ class Customer {
     email: _str(j['email']),
     loyaltyPoints: (_num(j['loyaltyPoints']) ?? 0).toInt(),
     createdAt: _date(j['createdAt']),
+    orderCount: _num(j['orderCount'])?.toInt(),
+    spent: _num(j['spent']),
+    lastOrderAt: _date(j['lastOrderAt']),
+  );
+}
+
+/// The whole branch's loyalty figures, sent with the members list.
+class LoyaltySummary {
+  const LoyaltySummary({this.outstanding = 0, this.enrolled = 0});
+
+  /// Points held by all customers together.
+  final int outstanding;
+
+  /// Customers holding any points.
+  final int enrolled;
+
+  factory LoyaltySummary.fromJson(Json? j) => LoyaltySummary(
+    outstanding: (_num(j?['outstanding']) ?? 0).toInt(),
+    enrolled: (_num(j?['enrolled']) ?? 0).toInt(),
   );
 }
 

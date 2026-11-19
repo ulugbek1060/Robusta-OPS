@@ -27,8 +27,13 @@ class AdminRepository {
   // ---- Orders ----
 
   /// The whole open queue and recent tickets, for the live board.
-  Future<List<Order>> allOrders() async => Paged.fromJson(
-    await _api.get('/admin/orders', query: {'all': 'true'}),
+  /// What the live board needs: every open ticket plus anything placed or
+  /// completed since [since] (local midnight) — never the whole history.
+  Future<List<Order>> liveOrders(DateTime since) async => Paged.fromJson(
+    await _api.get(
+      '/admin/orders',
+      query: {'all': 'true', 'live': since.toUtc().toIso8601String()},
+    ),
     Order.fromJson,
   ).docs;
 
@@ -172,15 +177,27 @@ class AdminRepository {
     Customer.fromJson,
   );
 
-  Future<List<Customer>> allCustomers() async => Paged.fromJson(
-    await _api.get('/admin/customers', query: {'all': 'true'}),
-    Customer.fromJson,
-  ).docs;
+  /// The loyalty view, a page at a time: customers holding points, most
+  /// first, with the branch-wide [LoyaltySummary].
+  Future<(Paged<Customer>, LoyaltySummary)> loyaltyMembers({
+    int page = 1,
+    int limit = 25,
+  }) async {
+    final j = await _api.get(
+      '/admin/customers',
+      query: {'members': 'true', 'page': page, 'limit': limit},
+    );
+    return (
+      Paged.fromJson(j, Customer.fromJson),
+      LoyaltySummary.fromJson(j['summary'] as Json?),
+    );
+  }
 
+  /// The customer with totals over all their tickets, and the latest 50 of them.
   Future<(Customer, List<Order>)> customer(String id) async {
     final j = await _api.get('/admin/customers/$id');
     return (
-      Customer.fromJson(j['customer'] as Json),
+      Customer.fromJson({...j['customer'] as Json, ...?(j['stats'] as Json?)}),
       [
         for (final o in j['orders'] as List? ?? const [])
           Order.fromJson(o as Json),

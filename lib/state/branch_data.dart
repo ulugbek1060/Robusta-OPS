@@ -111,8 +111,3 @@ final analyticsProvider = FutureProvider.autoDispose
     .family<AnalyticsSummary, int>(
       (ref, days) => ref.watch(repoProvider).analytics(days),
     );
-
-/// Every customer of the branch, for the loyalty screen.
-final allCustomersProvider = FutureProvider.autoDispose<List<Customer>>(
-  (ref) => ref.watch(repoProvider).allCustomers(),
-);

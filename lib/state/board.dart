@@ -17,8 +17,8 @@ class BoardState {
     this.live = false,
   });
 
-  /// Every ticket of this branch the server returned, newest first, kept
-  /// current by the order stream.
+  /// The live slice of this branch's tickets — every open one plus today's —
+  /// kept current by the order stream. History pages from the server itself.
   final List<Order> orders;
   final bool loading;
 
@@ -54,7 +54,7 @@ class BoardState {
 
 /// The branch's ticket queue: the web panel's AdminContext, for a phone.
 ///
-/// Loads every ticket once, then follows `GET /admin/orders/stream` (one
+/// Loads the open and today's tickets once, then follows `GET /admin/orders/stream` (one
 /// event per ticket placed or changed anywhere: the mobile app, another
 /// till, the owner's view). After a dropped connection the whole list is
 /// fetched again, since events sent while it was down are gone.
@@ -87,7 +87,9 @@ class BoardController extends Notifier<BoardState> {
 
   Future<void> refresh() async {
     try {
-      final orders = await ref.read(repoProvider).allOrders();
+      final now = DateTime.now();
+      final midnight = DateTime(now.year, now.month, now.day);
+      final orders = await ref.read(repoProvider).liveOrders(midnight);
       if (_disposed) return;
       state = state.copyWith(orders: orders, loading: false, clearError: true);
     } catch (e) {
