@@ -309,20 +309,6 @@ abstract final class AppIcons {
     fontPackage: 'phosphor_flutter',
   );
 
-  /// FAQ.
-  static const IconData faq = IconData(
-    0xe2ce,
-    fontFamily: 'PhosphorRegular',
-    fontPackage: 'phosphor_flutter',
-  );
-
-  /// Something is wrong in the app.
-  static const IconData appProblem = IconData(
-    0xe5d4,
-    fontFamily: 'PhosphorRegular',
-    fontPackage: 'phosphor_flutter',
-  );
-
   /// Email.
   static const IconData mail = IconData(
     0xe218,

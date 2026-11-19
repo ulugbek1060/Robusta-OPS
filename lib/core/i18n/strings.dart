@@ -762,12 +762,6 @@ class S {
     'Savollar, muammolar, aloqa',
     'Вопросы, проблемы, связь',
   );
-  String get faq => _t('FAQ', 'Savol-javoblar', 'Вопросы и ответы');
-  String get appProblem => _t(
-    "Something's wrong in the app",
-    'Ilovada muammo bor',
-    'Проблема в приложении',
-  );
   String get reportProblem => _t(
     'Report a problem',
     'Muammo haqida xabar berish',
@@ -776,11 +770,6 @@ class S {
   String get terms => _t('Terms', 'Shartlar', 'Условия');
   String get privacyPolicy =>
       _t('Privacy policy', 'Maxfiylik siyosati', 'Политика конфиденциальности');
-  String get mapTerms => _t(
-    'Yandex Maps terms of use',
-    'Yandex Xaritalar foydalanish shartlari',
-    'Условия использования Яндекс Карт',
-  );
   String get notAvailableYet =>
       _t('Not available yet.', 'Hozircha mavjud emas.', 'Пока недоступно.');
   String get couldNotOpen => _t(

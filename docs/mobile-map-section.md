@@ -27,8 +27,9 @@ mode, which matches the app's dark theme. The trade-offs in the table still appl
 - The free tier is capped (see the pricing links below). Regularly going over it can get the key
   **permanently blocked**, which takes the map section down. Watch daily users in the Yandex developer
   dashboard, and move to a paid plan before the cap.
-- Free use requires a link to the Yandex Maps terms in the app. It's in **Profile → Help → Yandex Maps
-  terms of use** (`SupportInfo.mapTermsUrl`, https://yandex.ru/legal/maps_termsofuse/).
+- Free use requires a link to the Yandex Maps terms in the app. That link was in **Profile → Help**
+  and was **removed on 2026-11-19** at the owner's request. Until it is back somewhere in the app
+  (or the key is on a paid plan), the app does not meet this condition.
 - The native SDK (the `lite` variant) makes the app bigger.
 
 The **Directions** button is unchanged: it opens the Yandex Maps app when it's installed.
@@ -121,14 +122,13 @@ Already done in the project:
 | `lib/features/home/home_screen.dart` | header coffee button → map button |
 | `lib/features/profile/profile_screen.dart` | "Branches on the map" row |
 | `lib/core/i18n/strings.dart`, `lib/core/app_icons.dart` | new strings and icons |
-| `lib/core/support_info.dart`, `lib/features/profile/profile_sheets.dart` | Yandex Maps terms link in the Help sheet |
 | `android/app/build.gradle.kts`, `AndroidManifest.xml`, `MainApplication.kt` | API key, MapKit dependency, minSdk 26, `<queries>` |
 | `ios/Runner/AppDelegate.swift`, `Info.plist`, `Flutter/*.xcconfig`, `Podfile`, `project.pbxproj` | MapKit key, URL schemes, iOS 15 |
 
 ## Checks before release
 
 - [ ] The map renders on a **release** build on both platforms (the key is set on CI too).
-- [x] The app links to the Yandex Maps terms (Profile → Help), a condition of free use.
+- [ ] The app links to the Yandex Maps terms, a condition of free use (removed from Help on 2026-11-19).
 - [ ] Daily users are well under the free cap, or a paid plan is in place.
 - [ ] Pins are the same size on Android and iOS, and the dark theme shows the night map.
 - [ ] With no branch coordinates, the map screen shows the "no location yet" card.

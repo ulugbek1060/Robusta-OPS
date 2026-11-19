@@ -287,16 +287,6 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
       SettingsGroup(
         children: [
           SettingsRow(
-            icon: AppIcons.faq,
-            title: ctx.s.faq,
-            onTap: () => _open(ctx, SupportInfo.faqUrl),
-          ),
-          SettingsRow(
-            icon: AppIcons.appProblem,
-            title: ctx.s.appProblem,
-            onTap: () => _open(ctx, SupportInfo.appProblemUrl),
-          ),
-          SettingsRow(
             icon: AppIcons.mail,
             title: ctx.s.reportProblem,
             subtitle: SupportInfo.email,
@@ -316,11 +306,6 @@ Future<void> showSupportSheet(BuildContext context) => _showSheet<void>(
             icon: AppIcons.privacy,
             title: ctx.s.privacyPolicy,
             onTap: () => _open(ctx, SupportInfo.privacyUrlFor(ctx.lang.code)),
-          ),
-          SettingsRow(
-            icon: AppIcons.map,
-            title: ctx.s.mapTerms,
-            onTap: () => _open(ctx, SupportInfo.mapTermsUrl),
           ),
         ],
       ),
