@@ -4,7 +4,8 @@ import { useAdmin } from './AdminContext';
 import { useUi } from '../../state/UiContext';
 import { STATUS_TAG_CLASS } from '../../lib/adminCalc';
 import { sum } from '../../lib/format';
-import type { Customer } from '../../types/customer';
+import type { Customer, CustomerStats } from '../../types/customer';
+import type { Order } from '../../types/order';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
 import { api } from '../../lib/api';
@@ -16,8 +17,17 @@ function draftOf(c: Customer): Draft {
   return { name: c.name, phone: c.phone, email: c.email };
 }
 
-export default function CustomerDetailPanel({ customer, onClose }: { customer: Customer; onClose: () => void }) {
-  const { orders, updateCustomer, adjustPoints } = useAdmin();
+export default function CustomerDetailPanel({
+  customer,
+  onClose,
+  onChanged,
+}: {
+  customer: Customer;
+  onClose: () => void;
+  /** After an edit or a points correction, so the list behind can refresh its row. */
+  onChanged?: () => void;
+}) {
+  const { updateCustomer, adjustPoints } = useAdmin();
   const { flash } = useUi();
   const { t } = useT();
   const [editing, setEditing] = useState(false);
@@ -55,6 +65,7 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
     setError('');
     try {
       await updateCustomer(customer.id, draft);
+      onChanged?.();
       setEditing(false);
     } catch (err) {
       setError(errorMessage(err, t('customer.saveFailed')));
@@ -71,6 +82,7 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
     setError('');
     try {
       await adjustPoints(customer.id, delta, pointsNote.trim());
+      onChanged?.();
       flash(t('customer.pointsFlash', { delta: `${delta > 0 ? '+' : ''}${delta}` }));
       setPointsInput('');
       setPointsNote('');
@@ -80,8 +92,23 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
     }
   };
 
-  const history = orders.filter((o) => o.customerId === customer.id).sort((a, b) => (a.placedAt < b.placedAt ? 1 : -1));
-  const spent = history.filter((o) => o.status === 'completed').reduce((a, o) => a + o.total, 0);
+  // This customer's own tickets and totals, from the server — not by sifting
+  // the branch's whole order history on the client.
+  const [detail, setDetail] = useState<{ orders: Order[]; stats: CustomerStats } | null>(null);
+  useEffect(() => {
+    let live = true;
+    setDetail(null);
+    api
+      .getCustomer(customer.id)
+      .then((d) => live && setDetail({ orders: d.orders, stats: d.stats }))
+      .catch(() => live && setDetail({ orders: [], stats: { orderCount: 0, spent: 0, lastOrderAt: null } }));
+    return () => {
+      live = false;
+    };
+  }, [customer.id, customer.loyaltyPoints]);
+  const history = detail?.orders ?? [];
+  const spent = detail?.stats.spent ?? 0;
+  const orderCount = detail?.stats.orderCount ?? 0;
 
   return (
     <>
@@ -104,13 +131,13 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
           <div className="text-muted fs-12">
             {t('col.orders')}
           </div>
-          <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{history.length}</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{detail ? orderCount : '…'}</div>
         </div>
         <div>
           <div className="text-muted fs-12">
             {t('col.spent')}
           </div>
-          <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{sum(spent)}</div>
+          <div style={{ fontFamily: 'var(--font-heading)', fontSize: 18 }}>{detail ? sum(spent) : '…'}</div>
         </div>
         <div>
           <div className="text-muted fs-12">
@@ -224,7 +251,7 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
             <span className="nowrap">{sum(o.total)}</span>
           </div>
         ))}
-        {history.length === 0 && <div className="text-muted fs-13">{t('customer.noOrders')}</div>}
+        {detail && history.length === 0 && <div className="text-muted fs-13">{t('customer.noOrders')}</div>}
       </div>
     </aside>
     </>

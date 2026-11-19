@@ -1,6 +1,6 @@
 import type { Order, OrderStatus } from '../types/order';
 import type { MenuItem, SizeId } from '../types/menuItem';
-import type { Customer } from '../types/customer';
+import type { Customer, CustomerRow, CustomerStats } from '../types/customer';
 import type { Branch } from '../types/branch';
 import { getActiveBranch, request, requestForm, type PageParams } from './http';
 import { qs, type Page } from './paged';
@@ -46,8 +46,14 @@ export type CustomerPatch = Partial<Pick<Customer, 'name' | 'phone' | 'email'>>;
 export const api = {
   listOrders: (params: PageParams & { status?: OrderStatus; channel?: string; days?: number; from?: string; to?: string } = {}) =>
     request<Page<Order>>(`/admin/orders${qs({ ...params })}`),
-  /** The whole open queue, for the Live orders board. */
-  allOrders: () => request<Page<Order>>('/admin/orders?all=true').then((p) => p.docs),
+  /**
+   * What the Live orders board needs: every open ticket plus anything placed or
+   * completed since `since` (local midnight) — not the branch's whole history.
+   */
+  liveOrders: (since: Date) => request<Page<Order>>(`/admin/orders${qs({ all: true, live: since.toISOString() })}`).then((p) => p.docs),
+  /** How many orders match, without downloading them. */
+  countOrders: (params: { status?: OrderStatus } = {}) =>
+    request<Page<Order>>(`/admin/orders${qs({ ...params, limit: 1 })}`).then((p) => p.totalDocs),
   /**
    * Live feed of this branch's tickets as they are placed or change status.
    * EventSource cannot send headers, so the owner's branch goes in the query;
@@ -77,9 +83,9 @@ export const api = {
   setSizeEnabled: (id: string, sizeId: SizeId, enabled: boolean) =>
     request<MenuItem>(`/admin/menu/${id}/sizes/${sizeId}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
 
-  listCustomers: (params: PageParams = {}) => request<Page<Customer>>(`/admin/customers${qs({ ...params })}`),
-  allCustomers: () => request<Page<Customer>>('/admin/customers?all=true').then((p) => p.docs),
-  getCustomer: (id: string) => request<{ customer: Customer; orders: Order[] }>(`/admin/customers/${id}`),
+  listCustomers: (params: PageParams = {}) => request<Page<CustomerRow>>(`/admin/customers${qs({ ...params })}`),
+  /** The customer, their latest 50 tickets, and totals over all of them. */
+  getCustomer: (id: string) => request<{ customer: Customer; orders: Order[]; stats: CustomerStats }>(`/admin/customers/${id}`),
   updateCustomer: (id: string, patch: CustomerPatch) =>
     request<Customer>(`/admin/customers/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   /** A manual correction; `note` (why) is required and lands in the points history. */

@@ -4,26 +4,21 @@ import { api } from '../../lib/api';
 import { usePagedList } from './usePagedList';
 import Pagination from './Pagination';
 import CustomerDetailPanel from './CustomerDetailPanel';
-import type { Customer } from '../../types/customer';
+import type { CustomerRow } from '../../types/customer';
 import { sum } from '../../lib/format';
 import { useT } from '../../i18n/I18nContext';
 
 export default function AdminCustomers() {
-  const { orders, q, setQ } = useAdmin();
+  const { q, setQ } = useAdmin();
   const { t } = useT();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const paged = usePagedList<Customer>((page, limit) => api.listCustomers({ page, limit, q: q.trim() || undefined }), [q], { debounceMs: 250 });
+  // One page at a time; each row carries its own order stats from the server.
+  const paged = usePagedList<CustomerRow>((page, limit) => api.listCustomers({ page, limit, q: q.trim() || undefined }), [q], { debounceMs: 250 });
 
   const rows = paged.docs;
   const selected = rows.find((c) => c.id === selectedId) || null;
 
-  const spentFor = (customerId: string) => orders.filter((o) => o.customerId === customerId && o.status === 'completed').reduce((a, o) => a + o.total, 0);
-  const ordersFor = (customerId: string) => orders.filter((o) => o.customerId === customerId).length;
-  const lastOrderFor = (customerId: string) => {
-    const own = orders.filter((o) => o.customerId === customerId).sort((a, b) => (a.placedAt < b.placedAt ? 1 : -1));
-    return own[0]?.placedAt.slice(0, 10) || '—';
-  };
 
   return (
     <div className="split">
@@ -50,13 +45,13 @@ export default function AdminCustomers() {
                   <tr key={c.id} onClick={() => setSelectedId(c.id)} className={`is-clickable${active ? ' is-selected' : ''}`}>
                     <td style={{ fontSize: 14, fontFamily: 'var(--font-heading)' }}>{c.name}</td>
                     <td className="fs-13">{c.phone}</td>
-                    <td className="fs-13">{ordersFor(c.id)}</td>
-                    <td className="fs-13 nowrap">{sum(spentFor(c.id))}</td>
+                    <td className="fs-13">{c.orderCount ?? 0}</td>
+                    <td className="fs-13 nowrap">{sum(c.spent ?? 0)}</td>
                     <td>
                       <span className="tag tag-teal">{t('common.pts', { n: c.loyaltyPoints })}</span>
                     </td>
                     <td className="text-muted fs-12">
-                      {lastOrderFor(c.id)}
+                      {c.lastOrderAt?.slice(0, 10) || '—'}
                     </td>
                   </tr>
                 );
@@ -72,7 +67,7 @@ export default function AdminCustomers() {
         </div>
       </div>
 
-      {selected && <CustomerDetailPanel customer={selected} onClose={() => setSelectedId(null)} />}
+      {selected && <CustomerDetailPanel customer={selected} onClose={() => setSelectedId(null)} onChanged={paged.reload} />}
     </div>
   );
 }

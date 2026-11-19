@@ -107,5 +107,11 @@ export type OrderDoc = InferSchemaType<typeof orderSchema>;
 orderSchema.plugin(mongoosePaginate);
 // The expiry sweep looks for pending tickets whose time is up.
 orderSchema.index({ status: 1, acceptBy: 1 });
+// Branch lists: history newest-first, the live board's open queue, and a
+// customer's own tickets (their stats on the Customers page).
+orderSchema.index({ branchId: 1, placedAt: -1, _id: -1 });
+orderSchema.index({ branchId: 1, status: 1 });
+orderSchema.index({ branchId: 1, completedAt: -1 });
+orderSchema.index({ branchId: 1, customerId: 1, placedAt: -1 });
 
 export const Order = model('Order', orderSchema);

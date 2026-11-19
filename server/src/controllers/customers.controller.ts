@@ -24,11 +24,46 @@ export async function findOrCreateCustomer(branchId: string, name: string, phone
   return Customer.create({ id, branchId, name: name.trim() || 'Guest', phone: trimmedPhone });
 }
 
+export interface CustomerStats {
+  orderCount: number;
+  /** Sum of completed tickets only. */
+  spent: number;
+  lastOrderAt: Date | null;
+}
+
+const NO_STATS: CustomerStats = { orderCount: 0, spent: 0, lastOrderAt: null };
+
+/**
+ * Order count, money spent and last visit for the given customers, in one
+ * aggregate over just those ids — so the Customers table never needs the
+ * branch's whole order history on the client.
+ */
+async function statsFor(branchId: string | undefined, customerIds: string[]): Promise<Map<string, CustomerStats>> {
+  if (customerIds.length === 0) return new Map();
+  const rows = await Order.aggregate<{ _id: string } & CustomerStats>([
+    { $match: { ...(branchId ? { branchId } : {}), customerId: { $in: customerIds } } },
+    {
+      $group: {
+        _id: '$customerId',
+        orderCount: { $sum: 1 },
+        spent: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, '$total', 0] } },
+        lastOrderAt: { $max: '$placedAt' },
+      },
+    },
+  ]);
+  return new Map(rows.map(({ _id, ...stats }) => [_id, stats]));
+}
+
 export async function listCustomers(req: Request, res: Response) {
   const query = readPageQuery(req);
   const filter = andFilters(branchFilter(req), searchFilter(req.query.q, ['name', 'phone', 'email']));
-  res.json(await paginate(Customer, filter, query, { sort: { name: 1, _id: 1 } }));
+  const page = await paginate<{ id: string; branchId: string }>(Customer, filter, query, { sort: { name: 1, _id: 1 } });
+  const stats = await statsFor(req.branchId, page.docs.map((c) => c.id));
+  res.json({ ...page, docs: page.docs.map((c) => ({ ...c, ...(stats.get(c.id) ?? NO_STATS) })) });
 }
+
+/** How many of a customer's tickets the detail panel shows; the totals still count them all. */
+const RECENT_ORDERS = 50;
 
 export async function getCustomer(req: Request, res: Response) {
   const branchId = req.branchId as string;
@@ -37,8 +72,11 @@ export async function getCustomer(req: Request, res: Response) {
     res.status(404).json({ error: 'Customer not found' });
     return;
   }
-  const orders = await Order.find({ customerId: customer.id, branchId }, { _id: 0 }).sort({ placedAt: -1 }).lean();
-  res.json({ customer, orders });
+  const [orders, stats] = await Promise.all([
+    Order.find({ customerId: customer.id, branchId }, { _id: 0 }).sort({ placedAt: -1, _id: -1 }).limit(RECENT_ORDERS).lean(),
+    statsFor(branchId, [customer.id]),
+  ]);
+  res.json({ customer, orders, stats: stats.get(customer.id) ?? NO_STATS });
 }
 
 export async function updateCustomer(req: Request, res: Response) {

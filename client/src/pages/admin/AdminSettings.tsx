@@ -5,7 +5,7 @@ import { api } from '../../lib/api';
 import { useT } from '../../i18n/I18nContext';
 
 export default function AdminSettings() {
-  const { store, refreshStore, orders } = useAdmin();
+  const { store, refreshStore } = useAdmin();
   const { flash } = useUi();
   const { t } = useT();
   const [form, setForm] = useState({ name: '', address: '', opensAt: '', closesAt: '', isOpen: true });
@@ -29,7 +29,17 @@ export default function AdminSettings() {
     }
   };
 
-  const completedCount = orders.filter((o) => o.status === 'completed').length;
+  // Counted on the server: the context only holds today's live orders.
+  const [counts, setCounts] = useState<{ completed: number; total: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    Promise.all([api.countOrders({ status: 'completed' }), api.countOrders()])
+      .then(([completed, total]) => live && setCounts({ completed, total }))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   return (
     <div className="ad-two">
@@ -66,11 +76,11 @@ export default function AdminSettings() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span className="text-muted">{t('settings.completed')}</span>
-            <span>{completedCount}</span>
+            <span className="num">{counts ? counts.completed.toLocaleString() : '…'}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span className="text-muted">{t('settings.total')}</span>
-            <span>{orders.length}</span>
+            <span className="num">{counts ? counts.total.toLocaleString() : '…'}</span>
           </div>
         </div>
       </div>

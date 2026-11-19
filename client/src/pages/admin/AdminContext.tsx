@@ -18,11 +18,9 @@ interface AdminContextValue {
   loadingMenu: boolean;
   refreshMenu: () => Promise<void>;
 
-  customers: Customer[];
-  loadingCustomers: boolean;
-  refreshCustomers: () => Promise<void>;
-  updateCustomer: (id: string, patch: CustomerPatch) => Promise<void>;
-  adjustPoints: (id: string, delta: number, note: string) => Promise<void>;
+  /** Both resolve to the saved row, so the screen showing it can update. */
+  updateCustomer: (id: string, patch: CustomerPatch) => Promise<Customer>;
+  adjustPoints: (id: string, delta: number, note: string) => Promise<Customer>;
 
   store: Store | null;
   refreshStore: () => Promise<void>;
@@ -43,8 +41,6 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [loadingMenu, setLoadingMenu] = useState(true);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [loadingCustomers, setLoadingCustomers] = useState(true);
   const [store, setStore] = useState<Store | null>(null);
   const [q, setQ] = useState('');
 
@@ -58,18 +54,17 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   // one before the POST returns; the barista who rang it up needs no chime.
   const creating = useRef(0);
 
-  // These fetch everything — they feed the live board, the KPI strip, the
-  // counter-order picker and the customer grouping, all of which need the
-  // whole set rather than a single page. The big tables page against the
-  // server themselves through usePagedList.
+  // Only the live slice of orders is kept here: every open ticket plus today's
+  // (for the board, its KPI strip and the accept alert). History and customers
+  // grow without bound, so those tables page against the server themselves
+  // through usePagedList. The menu is a bounded list the counter picker needs whole.
   const refreshOrders = useCallback(async () => {
-    setOrders(await api.allOrders());
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    setOrders(await api.liveOrders(midnight));
   }, []);
   const refreshMenu = useCallback(async () => {
     setMenu(await api.allMenu());
-  }, []);
-  const refreshCustomers = useCallback(async () => {
-    setCustomers(await api.allCustomers());
   }, []);
   const refreshStore = useCallback(async () => {
     setStore(await api.getStore());
@@ -78,9 +73,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refreshOrders().finally(() => setLoadingOrders(false));
     refreshMenu().finally(() => setLoadingMenu(false));
-    refreshCustomers().finally(() => setLoadingCustomers(false));
     refreshStore().catch(() => undefined);
-  }, [refreshOrders, refreshMenu, refreshCustomers, refreshStore]);
+  }, [refreshOrders, refreshMenu, refreshStore]);
 
   // Tickets placed elsewhere — the mobile app, another till — arrive over this
   // stream. After a dropped connection the whole list is refetched, since any
@@ -136,19 +130,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       throw err;
     }
     setOrders((prev) => replaceById(prev, updated));
-    // Completing a ticket credits loyalty points on the server.
-    if (status === 'completed') await refreshCustomers().catch(() => undefined);
-  }, [refreshCustomers]);
-
-  const updateCustomer = useCallback(async (id: string, patch: CustomerPatch) => {
-    const updated = await api.updateCustomer(id, patch);
-    setCustomers((prev) => replaceById(prev, updated));
   }, []);
 
-  const adjustPoints = useCallback(async (id: string, delta: number, note: string) => {
-    const updated = await api.adjustPoints(id, delta, note);
-    setCustomers((prev) => replaceById(prev, updated));
-  }, []);
+  const updateCustomer = useCallback((id: string, patch: CustomerPatch) => api.updateCustomer(id, patch), []);
+  const adjustPoints = useCallback((id: string, delta: number, note: string) => api.adjustPoints(id, delta, note), []);
 
   return (
     <AdminContext.Provider
@@ -161,9 +146,6 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         menu,
         loadingMenu,
         refreshMenu,
-        customers,
-        loadingCustomers,
-        refreshCustomers,
         updateCustomer,
         adjustPoints,
         store,

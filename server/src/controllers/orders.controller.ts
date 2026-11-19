@@ -61,14 +61,31 @@ function placedFilter(req: Request): Record<string, unknown> | null {
   return Number.isFinite(days) && days > 0 ? { placedAt: { $gte: daysBeforeNow(days) } } : null;
 }
 
+/** Tickets still on the board: waiting to be accepted, being made, or on the pass. */
+const OPEN_STATUSES = ['pending', 'new', 'ready'];
+
 /**
- * Orders for this branch, newest first, one page at a time. `?all=true` is what
- * the Live orders board uses — it needs the whole open queue, not a page of it.
+ * `?live=<ISO time>` narrows the list to what the Live orders board needs: every
+ * open ticket, whenever it was placed, plus anything placed or completed since
+ * that time (the client sends its own local midnight, for "today" figures).
+ * Without it, `?all=true` would hand over the branch's entire history.
+ */
+function liveFilter(req: Request): Record<string, unknown> | null {
+  if (typeof req.query.live !== 'string') return null;
+  const since = new Date(req.query.live);
+  if (Number.isNaN(since.getTime())) return { status: { $in: OPEN_STATUSES } };
+  return { $or: [{ status: { $in: OPEN_STATUSES } }, { placedAt: { $gte: since } }, { completedAt: { $gte: since } }] };
+}
+
+/**
+ * Orders for this branch, newest first, one page at a time. The Live orders
+ * board asks for `?all=true&live=…` — the whole open queue, not a page of it.
  */
 export async function listOrders(req: Request, res: Response) {
   const { status, channel } = req.query;
   const filter = andFilters(
     branchFilter(req),
+    liveFilter(req),
     oneOf(ORDER_STATUSES, status) ? { status } : null,
     oneOf(CHANNELS, channel) ? { channel } : null,
     placedFilter(req),
