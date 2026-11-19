@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import type { Request, Response } from 'express';
 import { AppCustomer, isProfileComplete } from '../models/AppCustomer.js';
-import { OtpCode } from '../models/OtpCode.js';
+import { OtpCode, type OtpPurpose } from '../models/OtpCode.js';
 import { Cart } from '../models/Cart.js';
 import { Order } from '../models/Order.js';
 import { PushDevice } from '../models/PushDevice.js';
@@ -18,7 +18,7 @@ import {
   hashesMatch,
 } from '../lib/otp.js';
 import { CUSTOMER_TOKEN_TTL_SECONDS, newGuestId, readGuestId, signCustomerToken, signGuestToken } from '../middleware/customerSession.js';
-import { profileView } from './appProfile.controller.js';
+import { deleteAccount, profileView } from './appProfile.controller.js';
 import { HOUR_MS } from '../lib/time.js';
 import { otpSmsText } from '../lib/i18n.js';
 import { env } from '../config/env.js';
@@ -82,10 +82,12 @@ async function adoptGuest(req: Request, customerId: string) {
 }
 
 /**
- * Step 1: send a 6-digit code. The answer is the same whether or not the phone
- * already has an account, so this cannot be used to find out who is registered.
+ * Sends a 6-digit code for `purpose` and answers the request. The answer is the
+ * same whether or not the phone already has an account, so this cannot be used
+ * to find out who is registered. Sign-in and deletion codes share one row per
+ * phone, and so share the resend and hourly limits.
  */
-export async function requestOtp(req: Request, res: Response) {
+async function issueCode(req: Request, res: Response, purpose: OtpPurpose) {
   const phone = normalizePhone((req.body as { phone?: unknown })?.phone);
   if (!isValidPhone(phone)) {
     res.status(400).json({ error: 'Enter a valid phone number.' });
@@ -129,6 +131,7 @@ export async function requestOtp(req: Request, res: Response) {
     {
       $set: {
         codeHash: hashCode(phone, code),
+        purpose,
         expiresAt: new Date(now + OTP_TTL_SECONDS * 1000),
         attempts: 0,
         sentAt: [...recent, now].map((t) => new Date(t)),
@@ -139,6 +142,7 @@ export async function requestOtp(req: Request, res: Response) {
   );
 
   try {
+    // The same text for both purposes: it is the one SMS template approved with Eskiz.
     if (sms) await sms.send(phone, otpSmsText(req.lang, code, OTP_TTL_SECONDS / 60));
   } catch (err) {
     // The send stays counted against the limits, so a failing gateway cannot
@@ -158,41 +162,47 @@ export async function requestOtp(req: Request, res: Response) {
 }
 
 /**
- * Step 2: trade the code for a token. First verification of a phone creates the
- * account with an empty profile (`isNewUser: true`); the app then sends the
- * person to the profile screen while `profileComplete` is false.
+ * Checks and uses up a code sent for `purpose`. Returns the phone it proves,
+ * or null after answering the request with the reason it was refused.
  */
-export async function verifyOtp(req: Request, res: Response) {
+async function takeCode(req: Request, res: Response, purpose: OtpPurpose): Promise<string | null> {
   const body = (req.body ?? {}) as { phone?: unknown; code?: unknown };
   const phone = normalizePhone(body.phone);
   const code = typeof body.code === 'string' ? body.code.trim() : '';
   if (!isValidPhone(phone) || !/^\d{6}$/.test(code)) {
     res.status(400).json({ error: 'Enter your phone number and the 6-digit code.' });
-    return;
+    return null;
   }
 
   const ipCheck = verifyLimiter.take(req.ip ?? 'unknown');
   if (!ipCheck.ok) {
     tooMany(res, ipCheck.retryAfterSec, 'Too many attempts. Try again later.');
-    return;
+    return null;
   }
 
   // Spend one of the code's guesses *before* looking at whether it was right.
   // The increment is atomic and conditional on attempts < max, so a burst of
   // parallel guesses still gets at most OTP_MAX_ATTEMPTS looks at the answer.
+  // `$ne: 'delete'` rather than `'login'` keeps rows written before `purpose` existed.
   const row = await OtpCode.findOneAndUpdate(
-    { phone, codeHash: { $ne: null }, expiresAt: { $gt: new Date() }, attempts: { $lt: OTP_MAX_ATTEMPTS } },
+    {
+      phone,
+      purpose: purpose === 'delete' ? 'delete' : { $ne: 'delete' },
+      codeHash: { $ne: null },
+      expiresAt: { $gt: new Date() },
+      attempts: { $lt: OTP_MAX_ATTEMPTS },
+    },
     { $inc: { attempts: 1 } },
     { new: true, lean: true }
   );
   if (!row || !row.codeHash) {
     res.status(400).json({ error: 'That code has expired or was used too many times. Request a new one.', code: 'OTP_EXPIRED' });
-    return;
+    return null;
   }
 
   if (!hashesMatch(hashCode(phone, code), row.codeHash)) {
     res.status(400).json({ error: 'Incorrect code.', code: 'OTP_INCORRECT', attemptsLeft: Math.max(0, OTP_MAX_ATTEMPTS - row.attempts) });
-    return;
+    return null;
   }
 
   // Single use. Two requests carrying the right code can both get this far;
@@ -200,8 +210,24 @@ export async function verifyOtp(req: Request, res: Response) {
   const consumed = await OtpCode.updateOne({ _id: row._id, codeHash: row.codeHash }, { $set: { codeHash: null } });
   if (consumed.modifiedCount !== 1) {
     res.status(400).json({ error: 'That code has already been used.', code: 'OTP_EXPIRED' });
-    return;
+    return null;
   }
+  return phone;
+}
+
+/** Step 1 of signing in: send a code. */
+export async function requestOtp(req: Request, res: Response) {
+  await issueCode(req, res, 'login');
+}
+
+/**
+ * Step 2: trade the code for a token. First verification of a phone creates the
+ * account with an empty profile (`isNewUser: true`); the app then sends the
+ * person to the profile screen while `profileComplete` is false.
+ */
+export async function verifyOtp(req: Request, res: Response) {
+  const phone = await takeCode(req, res, 'login');
+  if (!phone) return;
 
   const result = await AppCustomer.findOneAndUpdate(
     { phone },
@@ -232,4 +258,25 @@ export async function logout(req: Request, res: Response) {
   await AppCustomer.updateOne({ id }, { $inc: { tokenVersion: 1 } });
   await PushDevice.deleteMany({ ownerKind: 'customer', ownerId: id });
   res.json({ ok: true });
+}
+
+/**
+ * Deleting an account from the website (robusta.uz/delete-account), for people
+ * who no longer have the app. Step 1 sends a code to the number.
+ */
+export async function requestDeletionCode(req: Request, res: Response) {
+  await issueCode(req, res, 'delete');
+}
+
+/**
+ * Step 2: the code proves the number is theirs, and the account goes, exactly
+ * as the app's own Delete account does. `deleted: false` when the number had
+ * no account, which only the number's owner can learn.
+ */
+export async function confirmDeletion(req: Request, res: Response) {
+  const phone = await takeCode(req, res, 'delete');
+  if (!phone) return;
+  const account = await AppCustomer.findOne({ phone }, { id: 1, phone: 1 }).lean();
+  if (account) await deleteAccount(account.id, account.phone);
+  res.json({ ok: true, deleted: !!account });
 }

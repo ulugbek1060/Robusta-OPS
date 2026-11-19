@@ -13,6 +13,9 @@ const otpCodeSchema = new Schema(
     phone: { type: String, required: true, unique: true },
     // HMAC of the code, never the code itself. `null` once it has been used.
     codeHash: { type: String, default: null },
+    // What the code was sent for. A sign-in code cannot delete an account and
+    // a deletion code cannot sign in. Rows from before this field are sign-in.
+    purpose: { type: String, enum: ['login', 'delete'], default: 'login' },
     expiresAt: { type: Date, required: true },
     // Wrong (and right) guesses spent on the current code.
     attempts: { type: Number, required: true, default: 0 },
@@ -24,5 +27,7 @@ const otpCodeSchema = new Schema(
 );
 
 otpCodeSchema.index({ purgeAt: 1 }, { expireAfterSeconds: 0 });
+
+export type OtpPurpose = 'login' | 'delete';
 
 export const OtpCode = model('OtpCode', otpCodeSchema);

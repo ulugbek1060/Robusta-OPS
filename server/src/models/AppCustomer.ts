@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType } from 'mongoose';
+import mongoosePaginate from 'mongoose-paginate-v2';
 
 /**
  * A mobile-app account. Unlike `Customer` (one record per phone *per branch*,
@@ -26,6 +27,9 @@ const appCustomerSchema = new Schema(
   },
   { versionKey: false }
 );
+
+appCustomerSchema.index({ createdAt: -1 });
+appCustomerSchema.plugin(mongoosePaginate);
 
 export type AppCustomerDoc = InferSchemaType<typeof appCustomerSchema>;
 

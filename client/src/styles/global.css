@@ -920,6 +920,72 @@ textarea.input {
   font-weight: 500;
   color: color-mix(in srgb, var(--color-text) 55%, transparent);
 }
+.pp-delete {
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.pp-delete h2 {
+  margin-top: 0;
+}
+.pp-delete form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.pp-delete form p {
+  margin: 0;
+}
+.pp-delete .field {
+  display: grid;
+  gap: 6px;
+  width: min(320px, 100%);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pp-delete-phone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pp-delete-phone .input {
+  flex: 1;
+  min-width: 0;
+}
+.pp-delete-code {
+  letter-spacing: 0.3em;
+  font-size: 18px;
+}
+.pp-delete-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+}
+.pp-delete-check input {
+  margin-top: 3px;
+}
+.pp-delete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pp-delete-error {
+  margin: 12px 0 0;
+  color: var(--color-accent-300) !important;
+}
+.pp-delete-done {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: var(--color-green-ink);
+}
+.pp-delete-done p {
+  margin: 0;
+}
 @media (max-width: 720px) {
   .pp .pp-contact-list {
     grid-template-columns: minmax(0, 1fr);
@@ -1115,6 +1181,23 @@ textarea.input {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.ow-users-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.ow-users-search svg {
+  position: absolute;
+  left: 12px;
+  color: color-mix(in srgb, var(--color-text) 50%, transparent);
+  pointer-events: none;
+}
+.ow-shop-toolbar .ow-users-search input.input {
+  width: 100%;
+  padding-left: 36px;
 }
 .ow-shop-toolbar .input {
   width: auto;

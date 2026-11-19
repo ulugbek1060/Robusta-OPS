@@ -2,6 +2,7 @@ import type { LegalDoc, LegalText } from './legalDoc';
 
 /**
  * How to delete a Robusta account, for people who no longer have the app.
+ * The page itself carries the form (DeleteAccountForm), so no request to us is needed.
  * Google Play requires this page (the "delete account URL" in the Data safety
  * form); the App Store needs the in-app button it describes. Keep it true to
  * what DELETE /api/app/me removes (server/src/controllers/appProfile.controller.ts).
@@ -13,7 +14,7 @@ const en: LegalDoc = {
   title: 'Delete your Robusta account',
   updatedLabel: 'Last updated',
   intro:
-    'This page explains how to delete your account in the Robusta app (developer: Robusta, robusta.uz) and what happens to your data. You can do it yourself in the app, or ask us to do it for you.',
+    'This page explains how to delete your account in the Robusta app (developer: Robusta, robusta.uz) and what happens to your data. You can do it yourself in the app or with the form on this page, using an SMS code sent to your number.',
   sections: [
     {
       heading: 'In the app',
@@ -25,9 +26,15 @@ const en: LegalDoc = {
       ],
     },
     {
-      heading: 'Without the app',
+      heading: 'On this page, without the app',
+      list: [
+        'Enter the phone number you sign in with and press Send code.',
+        'Enter the 6-digit code from the SMS.',
+        'Tick the box to confirm and press Delete account.',
+        'Your account is deleted at once and you are signed out on every device.',
+      ],
       paragraphs: [
-        'Write to us by email or call us using the contacts below. Tell us the phone number you signed in with. We will confirm it is your number and delete the account, and let you know when it is done.',
+        'If you no longer have that phone number, contact us using the details below and we will help.',
       ],
     },
     {
@@ -47,7 +54,7 @@ const en: LegalDoc = {
     },
   ],
   contactHeading: 'Contact us',
-  contactLabel: 'To delete your account without the app, or with any question about your data, get in touch. We usually reply within a few working days.',
+  contactLabel: 'If you no longer have your number, or have any question about your data, get in touch. We usually reply within a few working days.',
   emailLabel: 'Email',
   phoneLabel: 'Phone',
   siteLabel: 'Website',
@@ -57,7 +64,7 @@ const ru: LegalDoc = {
   title: 'Удаление аккаунта Robusta',
   updatedLabel: 'Обновлено',
   intro:
-    'Здесь описано, как удалить аккаунт в приложении Robusta (разработчик: Robusta, robusta.uz) и что происходит с вашими данными. Удалить аккаунт можно самостоятельно в приложении или попросить об этом нас.',
+    'Здесь описано, как удалить аккаунт в приложении Robusta (разработчик: Robusta, robusta.uz) и что происходит с вашими данными. Удалить аккаунт можно самостоятельно в приложении или в форме на этой странице, подтвердив номер кодом из SMS.',
   sections: [
     {
       heading: 'В приложении',
@@ -69,9 +76,15 @@ const ru: LegalDoc = {
       ],
     },
     {
-      heading: 'Без приложения',
+      heading: 'На этой странице, без приложения',
+      list: [
+        'Введите номер телефона, с которым вы входите, и нажмите «Получить код».',
+        'Введите 6-значный код из SMS.',
+        'Отметьте подтверждение и нажмите «Удалить аккаунт».',
+        'Аккаунт удаляется сразу, сеанс завершается на всех устройствах.',
+      ],
       paragraphs: [
-        'Напишите нам на почту или позвоните по контактам ниже и укажите номер телефона, с которым вы входили. Мы убедимся, что это ваш номер, удалим аккаунт и сообщим вам об этом.',
+        'Если у вас больше нет этого номера, свяжитесь с нами по контактам ниже, и мы поможем.',
       ],
     },
     {
@@ -91,7 +104,7 @@ const ru: LegalDoc = {
     },
   ],
   contactHeading: 'Связаться с нами',
-  contactLabel: 'Чтобы удалить аккаунт без приложения или задать вопрос о ваших данных, свяжитесь с нами. Обычно мы отвечаем в течение нескольких рабочих дней.',
+  contactLabel: 'Если у вас больше нет этого номера или есть вопрос о ваших данных, свяжитесь с нами. Обычно мы отвечаем в течение нескольких рабочих дней.',
   emailLabel: 'Почта',
   phoneLabel: 'Телефон',
   siteLabel: 'Сайт',
@@ -101,7 +114,7 @@ const uz: LegalDoc = {
   title: "Robusta akkauntini o'chirish",
   updatedLabel: 'Yangilangan',
   intro:
-    "Bu sahifada Robusta ilovasidagi (dasturchi: Robusta, robusta.uz) akkauntni qanday o'chirish va ma'lumotlaringiz bilan nima bo'lishi tushuntirilgan. Akkauntni ilovada o'zingiz o'chirishingiz yoki buni bizdan so'rashingiz mumkin.",
+    "Bu sahifada Robusta ilovasidagi (dasturchi: Robusta, robusta.uz) akkauntni qanday o'chirish va ma'lumotlaringiz bilan nima bo'lishi tushuntirilgan. Akkauntni ilovada yoki shu sahifadagi forma orqali, raqamingizga keladigan SMS kod bilan o'zingiz o'chirishingiz mumkin.",
   sections: [
     {
       heading: 'Ilovada',
@@ -113,9 +126,15 @@ const uz: LegalDoc = {
       ],
     },
     {
-      heading: 'Ilovasiz',
+      heading: 'Shu sahifada, ilovasiz',
+      list: [
+        "Akkauntga kiradigan telefon raqamingizni kiriting va «Kod olish» tugmasini bosing.",
+        'SMS dagi 6 xonali kodni kiriting.',
+        "Tasdiqlash belgisini qo'ying va «Akkauntni o'chirish» tugmasini bosing.",
+        "Akkaunt darhol o'chiriladi va barcha qurilmalarda seans yakunlanadi.",
+      ],
       paragraphs: [
-        "Quyidagi kontaktlar orqali bizga email yozing yoki qo'ng'iroq qiling va akkauntga kirgan telefon raqamingizni ayting. Raqam sizniki ekanini tekshiramiz, akkauntni o'chiramiz va sizga xabar beramiz.",
+        "Agar bu raqam endi sizda bo'lmasa, quyidagi kontaktlar orqali biz bilan bog'laning, yordam beramiz.",
       ],
     },
     {
@@ -135,7 +154,7 @@ const uz: LegalDoc = {
     },
   ],
   contactHeading: "Biz bilan bog'lanish",
-  contactLabel: "Akkauntni ilovasiz o'chirish yoki ma'lumotlaringiz haqida savol uchun biz bilan bog'laning. Odatda bir necha ish kuni ichida javob beramiz.",
+  contactLabel: "Raqamingiz endi sizda bo'lmasa yoki ma'lumotlaringiz haqida savolingiz bo'lsa, biz bilan bog'laning. Odatda bir necha ish kuni ichida javob beramiz.",
   emailLabel: 'Email',
   phoneLabel: 'Telefon',
   siteLabel: 'Sayt',

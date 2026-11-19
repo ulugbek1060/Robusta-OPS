@@ -6,6 +6,7 @@ import type { Ingredient, MenuItem, MenuSize, SizeId } from '../types/menuItem';
 import type { Worker, WorkerRole } from '../types/worker';
 import type { OwnerSession } from '../types/session';
 import type { Product, ProductPayload, ReportQuery, ShopStats } from '../types/product';
+import type { AppUser } from '../types/appUser';
 import type { LoyaltyRules, LoyaltySettings, PointsMismatch, PointsMove, PointsQuery } from '../types/loyalty';
 
 export interface OwnerOverviewRow {
@@ -138,6 +139,8 @@ export const ownerApi = {
   saveLoyaltySettings: (rules: Partial<LoyaltyRules>) =>
     request<LoyaltySettings>('/owner/loyalty/settings', { method: 'PUT', body: JSON.stringify(rules) }),
   pointsMoves: (q: PointsQuery = {}) => request<Page<PointsMove>>(`/owner/loyalty/moves${qs({ ...q })}`),
+
+  appUsers: (params: PageParams & { q?: string } = {}) => request<Page<AppUser>>(`/owner/app-users${qs({ ...params })}`),
   pointsMovesCsvUrl: (q: Omit<PointsQuery, 'page' | 'limit'> = {}) => `/api/owner/loyalty/moves${qs({ ...q, format: 'csv' })}`,
   pointsMismatches: () => request<{ docs: PointsMismatch[] }>('/owner/loyalty/mismatches'),
 };

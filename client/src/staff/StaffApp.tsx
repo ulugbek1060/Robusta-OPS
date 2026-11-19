@@ -10,6 +10,7 @@ import { LEGAL_PATHS } from '../pages/legal/legalDoc';
 import { PRIVACY } from '../pages/legal/privacy';
 import { TERMS } from '../pages/legal/terms';
 import { DELETION } from '../pages/legal/deletion';
+import DeleteAccountForm from '../pages/legal/DeleteAccountForm';
 import { AdminProvider } from '../pages/admin/AdminContext';
 import AdminLayout from '../pages/admin/AdminLayout';
 import type { StaffSession } from '../types/session';
@@ -30,7 +31,13 @@ export default function StaffApp() {
   if (PRIVACY_PATHS.includes(path)) return <LegalPage text={PRIVACY} />;
   if (path === LEGAL_PATHS.terms) return <LegalPage text={TERMS} />;
   // Google Play's "delete account URL".
-  if (path === LEGAL_PATHS.deletion) return <LegalPage text={DELETION} />;
+  if (path === LEGAL_PATHS.deletion) {
+    return (
+      <LegalPage text={DELETION}>
+        <DeleteAccountForm />
+      </LegalPage>
+    );
+  }
   return <StaffShell />;
 }
 

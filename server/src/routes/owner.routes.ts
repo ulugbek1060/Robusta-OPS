@@ -9,6 +9,7 @@ import {
   createBranch,
   createWorker,
   deleteWorker,
+  listAppUsers,
   listBranches,
   listWorkers,
   ownerOverview,
@@ -74,6 +75,9 @@ ownerRouter.get('/branches/:id/menu', wrap(listBranchMenu));
 ownerRouter.patch('/branches/:id/menu/:itemId', wrap(updateBranchMenuItem));
 ownerRouter.delete('/branches/:id/menu/:itemId', wrap(resetBranchMenuItem));
 ownerRouter.post('/branches/:id/menu/copy-from/:otherId', wrap(copyBranchMenu));
+
+// People signed up in the mobile app (read-only; they delete their own accounts).
+ownerRouter.get('/app-users', wrap(listAppUsers));
 
 ownerRouter.get('/workers', wrap(listWorkers));
 ownerRouter.post('/workers', wrap(createWorker));

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ArrowLeft, EnvelopeSimple, Globe, Phone } from '@phosphor-icons/react';
 import { BrandMark } from '../../components/BrandMark';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
@@ -11,7 +11,8 @@ import { CONTACT, LEGAL_PATHS, type LegalText } from './legalDoc';
  * readable signed in or out, in whichever language the switcher is set to.
  * The mobile app adds `?lang=uz|ru|en` so the page opens in the app's language.
  */
-export default function LegalPage({ text }: { text: LegalText }) {
+/** `children` go right after the intro: the deletion page's form. */
+export default function LegalPage({ text, children }: { text: LegalText; children?: ReactNode }) {
   const { lang, setLang, t } = useT();
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export default function LegalPage({ text }: { text: LegalText }) {
           {doc.updatedLabel}: {formatDate(text.updated, lang)}
         </p>
         <p className="pp-intro">{doc.intro}</p>
+        {children}
 
         {doc.sections.map((s) => (
           <section key={s.heading}>

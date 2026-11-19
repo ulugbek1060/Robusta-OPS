@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireCustomer, requireProfile, requireShopper } from '../middleware/customerSession.js';
 import { wrap } from '../lib/asyncRoute.js';
-import { logout, requestOtp, startGuest, verifyOtp } from '../controllers/appAuth.controller.js';
+import { confirmDeletion, logout, requestDeletionCode, requestOtp, startGuest, verifyOtp } from '../controllers/appAuth.controller.js';
 import { deleteMe, getMe, getSession, updateProfile } from '../controllers/appProfile.controller.js';
 import { getBranch, getMenuItem, listBranches, listMenu, listTopSellers } from '../controllers/appCatalog.controller.js';
 import { clearCart, getCart, putCart, setCartBranch } from '../controllers/appCart.controller.js';
@@ -24,6 +24,9 @@ const shopping = [requireShopper, requireProfile];
 appRouter.post('/auth/guest', wrap(startGuest));
 appRouter.post('/auth/otp/request', wrap(requestOtp));
 appRouter.post('/auth/otp/verify', wrap(verifyOtp));
+// The website's account deletion page, for people without the app.
+appRouter.post('/account/delete/request', wrap(requestDeletionCode));
+appRouter.post('/account/delete/confirm', wrap(confirmDeletion));
 appRouter.post('/auth/logout', requireCustomer, wrap(logout));
 
 appRouter.get('/session', requireShopper, wrap(getSession));

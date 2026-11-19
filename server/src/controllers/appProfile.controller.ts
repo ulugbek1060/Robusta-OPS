@@ -82,11 +82,16 @@ export async function updateProfile(req: Request, res: Response) {
  */
 export async function deleteMe(req: Request, res: Response) {
   const { id, phone } = req.appCustomer as AppCustomerDoc;
+  await deleteAccount(id, phone);
+  res.json({ ok: true });
+}
+
+/** Everything an account owns, removed. Shared by the app, the website and the owner panel. */
+export async function deleteAccount(id: string, phone: string) {
   await Promise.all([
     AppCustomer.deleteOne({ id }),
     Cart.deleteOne({ customerId: id }),
     PushDevice.deleteMany({ ownerKind: 'customer', ownerId: id }),
     OtpCode.deleteMany({ phone }),
   ]);
-  res.json({ ok: true });
 }
