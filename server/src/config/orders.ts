@@ -31,7 +31,10 @@ export const PICKUP = {
   branchUtcOffsetMinutes: Number(process.env.BRANCH_UTC_OFFSET_MINUTES ?? 300),
 } as const;
 
-/** 1 point per 1 000 sum spent, credited when a ticket completes. */
+/**
+ * The default earning rule (1 point per 1 000 sum), for the seed scripts. Live
+ * tickets earn under the owner's settings: lib/points.ts.
+ */
 export function pointsForTotal(total: number): number {
   return Math.floor(total / 1000);
 }

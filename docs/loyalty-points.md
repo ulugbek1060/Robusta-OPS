@@ -1,6 +1,6 @@
 # Bonus ballar: qoidalar, tarix va boshqaruv
 
-**Sana:** 2026-11-17 · **Holat:** reja (hali qilinmagan)
+**Sana:** 2026-11-17 · **Holat:** 1-bosqich qilindi (2026-11-17), 2–4-bosqichlar reja
 **Qamrov:** server, owner paneli, branch paneli, xodimlar ilovasi (`robusta-mobile-admin`), mijoz ilovasi (`robusta-mobile`)
 **Bog'liq:** [`worker-roles.md`](worker-roles.md) (kim ballarni o'zgartira oladi), `client/src/pages/legal/terms.ts` (foydalanish shartlari)
 
@@ -165,9 +165,15 @@ Server tekshiradi: `enabled`, balans yetarli, `minRedeem`, `maxRedeemPct`. Xato 
 
 ## Bosqichlar
 
-1. **Tarix va sozlama:** `PointsMove`, `LoyaltySettings`, migratsiya (`opening`), mavjud yig'ish va qo'lda
+1. **Tarix va sozlama** ✅ **qilindi:** `PointsMove`, `LoyaltySettings`, migratsiya (`opening`), mavjud yig'ish va qo'lda
    o'zgartirish tarixga yozadi, sabab majburiy. Owner panelida qoidalar va tarix. Xatti-harakat
    o'zgarmaydi (standart qiymatlar = hozirgi qoida).
+   - Sozlamada hozircha faqat `enabled` va `earnPer`; qolgan maydonlar o'z bosqichida qo'shiladi.
+   - Kod: `server/src/lib/points.ts` (`movePoints`, `earnForOrder`, `openExistingBalances`, `pointsMismatches`),
+     `controllers/loyalty.controller.ts`. Migratsiya server ishga tushganda o'tadi va takrorlansa hech narsa qilmaydi.
+   - "Mos kelmaydi" tekshiruvi tungi jarayon emas: `GET /api/owner/loyalty/mismatches`, owner panelidagi
+     Bonuslar sahifasi ochilganda ogohlantirish chiqadi.
+   - Qo'shimcha: `GET /api/admin/loyalty/moves?customerId=` (mijoz kartasidagi tarix, web va xodimlar ilovasi).
 2. **Kassada sarflash:** buyurtma maydonlari, `redeem` / `refund`, kassa oynasi (web va ilova), hisobotlar
    `subtotal` va chegirmani ko'rsatadi.
 3. **Darajalar va bonuslar:** ko'paytiruvchi, `signup`, `birthday`, `expire` uchun kunlik jarayon.

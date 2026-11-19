@@ -4,6 +4,9 @@ import { Order } from '../models/Order.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { branchFilter } from '../middleware/session.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
+import { trimmedText } from '../lib/parse.js';
+import { movePoints } from '../lib/points.js';
+import { actorOf } from './stock.controller.js';
 
 /**
  * Reuses the customer already on file at this branch for this phone number, or
@@ -65,29 +68,32 @@ export async function updateCustomer(req: Request, res: Response) {
   res.json(customer);
 }
 
-/** Manual loyalty correction — a goodwill credit, a redemption, a fix. */
+/**
+ * Manual loyalty correction — a goodwill credit, a fix — with the reason it
+ * was made, which lands in the points history (docs/loyalty-points.md).
+ */
 export async function adjustPoints(req: Request, res: Response) {
   const branchId = req.branchId as string;
-  const delta = Math.round(Number((req.body as { delta?: unknown }).delta));
+  const body = req.body as { delta?: unknown; note?: unknown };
+  const delta = Math.round(Number(body.delta));
   if (!Number.isFinite(delta) || delta === 0) {
     res.status(400).json({ error: 'Enter a non-zero number of points.' });
     return;
   }
+  const note = trimmedText(body.note);
+  if (!note) {
+    res.status(400).json({ error: 'Write why the points are changing.', code: 'NOTE_REQUIRED' });
+    return;
+  }
 
-  const existing = await Customer.findOne({ id: req.params.id, branchId }).lean();
-  if (!existing) {
+  const done = await movePoints(branchId, req.params.id, delta, { reason: 'manual', actor: actorOf(req), note: note.slice(0, 500) });
+  if (done) {
+    res.json(done.customer);
+    return;
+  }
+  if (await Customer.exists({ id: req.params.id, branchId })) {
+    res.status(400).json({ error: 'That would take the balance below zero.', code: 'POINTS_NOT_ENOUGH' });
+  } else {
     res.status(404).json({ error: 'Customer not found' });
-    return;
   }
-  if (existing.loyaltyPoints + delta < 0) {
-    res.status(400).json({ error: 'That would take the balance below zero.' });
-    return;
-  }
-
-  const customer = await Customer.findOneAndUpdate(
-    { id: req.params.id, branchId },
-    { $inc: { loyaltyPoints: delta } },
-    { new: true }
-  ).lean();
-  res.json(customer);
 }

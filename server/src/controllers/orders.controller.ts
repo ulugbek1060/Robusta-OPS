@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
 import { MenuItem } from '../models/MenuItem.js';
 import { Order, ORDER_STATUSES } from '../models/Order.js';
-import { Customer } from '../models/Customer.js';
-import { CHANNELS, pointsForTotal } from '../config/orders.js';
+import { CHANNELS } from '../config/orders.js';
+import { earnForOrder } from '../lib/points.js';
 import { findOrCreateCustomer } from './customers.controller.js';
 import { branchFilter } from '../middleware/session.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
@@ -314,7 +314,7 @@ export async function updateOrderStatus(req: Request, res: Response) {
   // Points are earned once a ticket is actually handed over, not when it is
   // merely placed — cancelling before completion earns nothing.
   if (next === 'completed' && existing.customerId) {
-    await Customer.updateOne({ id: existing.customerId, branchId }, { $inc: { loyaltyPoints: pointsForTotal(existing.total) } });
+    await earnForOrder(branchId, existing.customerId, order, actorOf(req));
   }
 
   // Not awaited: the barista's board should not wait on Firebase. A declined

@@ -12,10 +12,14 @@ import { appRouter } from './routes/app.routes.js';
 import { syncTicketCounter } from './lib/ticketIds.js';
 import { startExpirySweep } from './lib/orderAcceptance.js';
 import { localize } from './lib/i18n.js';
+import { openExistingBalances } from './lib/points.js';
 
 async function main() {
   await connectDb();
   await syncTicketCounter();
+  // Balances from before the points history existed get their opening entry.
+  const opened = await openExistingBalances();
+  if (opened) console.log(`[points] opened history for ${opened} customers`);
   startExpirySweep();
 
   const app = express();

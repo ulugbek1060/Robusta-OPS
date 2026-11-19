@@ -11,6 +11,7 @@ import { getStore, updateStore } from '../controllers/store.controller.js';
 import { streamBranchOrders } from '../lib/orderEvents.js';
 import { findByBarcode, listShelf, moveShelf, receiveBatch, setCost } from '../controllers/stock.controller.js';
 import { listStockMoves } from '../controllers/products.controller.js';
+import { getLoyaltySettings, listPointsMoves } from '../controllers/loyalty.controller.js';
 
 /**
  * The inside of one branch. `requireBranch` pins every route below to a single
@@ -42,6 +43,9 @@ adminRouter.get('/customers', wrap(listCustomers));
 adminRouter.get('/customers/:id', wrap(getCustomer));
 adminRouter.patch('/customers/:id', wrap(updateCustomer));
 adminRouter.post('/customers/:id/points', wrap(adjustPoints));
+// This branch's points history; `?customerId=` for one customer's (docs/loyalty-points.md).
+adminRouter.get('/loyalty/moves', wrap(listPointsMoves));
+adminRouter.get('/loyalty/settings', wrap(getLoyaltySettings));
 
 adminRouter.get('/analytics/summary', wrap(analyticsSummary));
 

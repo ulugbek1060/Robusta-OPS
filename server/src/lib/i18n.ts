@@ -122,6 +122,8 @@ const MESSAGES: Record<string, Translations> = {
     uz: 'Bu raqam filialdagi boshqa mijozga tegishli.',
   },
   'Enter a non-zero number of points.': { ru: 'Введите количество баллов, отличное от нуля.', uz: 'Noldan farqli ball sonini kiriting.' },
+  'Write why the points are changing.': { ru: 'Укажите причину изменения баллов.', uz: "Ballar nima uchun o'zgarayotganini yozing." },
+  'Invalid loyalty settings.': { ru: 'Неверные настройки бонусов.', uz: "Bonus sozlamalari noto'g'ri." },
   'That would take the balance below zero.': { ru: 'Баланс не может стать отрицательным.', uz: "Balans manfiy bo'lib qolmasligi kerak." },
 
   // owner: branches and workers
@@ -289,6 +291,7 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => Translations][] = [
   [/^Unknown product: (.+)\.$/, (m) => ({ ru: `Неизвестный товар: ${m[1]}.`, uz: `Noma'lum mahsulot: ${m[1]}.` })],
   [/^Category must be one of (.+)\.$/, (m) => ({ ru: `Категория: одно из ${m[1]}.`, uz: `Kategoriya: ${m[1]} dan biri.` })],
   [/^Process must be one of (.+), or blank\.$/, (m) => ({ ru: `Обработка: одно из ${m[1]} или пусто.`, uz: `Ishlov usuli: ${m[1]} dan biri yoki bo'sh.` })],
+  [/^Sum per point must be a whole number from (\d+) to (\d+)\.$/, (m) => ({ ru: `Сумма за балл — целое число от ${m[1]} до ${m[2]}.`, uz: `Bir ball uchun summa ${m[1]} dan ${m[2]} gacha butun son bo'lishi kerak.` })],
   [/^Quantity must be a whole number from (\d+) to (\d+)\.$/, (m) => ({ ru: `Количество — целое число от ${m[1]} до ${m[2]}.`, uz: `Miqdor ${m[1]} dan ${m[2]} gacha butun son bo'lishi kerak.` })],
   [/^Not enough (.+): (\d+) left\.$/, (m) => ({ ru: `Недостаточно: ${m[1]}. Осталось ${m[2]}.`, uz: `Yetarli emas: ${m[1]}. ${m[2]} ta qoldi.` })],
   [/^(.+) is not sold at this branch\.$/, (m) => ({ ru: `${m[1]} не продаётся в этом филиале.`, uz: `${m[1]} bu filialda sotilmaydi.` })],

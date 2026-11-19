@@ -16,6 +16,7 @@ import mongoose from 'mongoose';
 import { connectDb } from '../config/db.js';
 import { MenuItem } from '../models/MenuItem.js';
 import { Customer } from '../models/Customer.js';
+import { movePoints, SYSTEM } from '../lib/points.js';
 import { Order } from '../models/Order.js';
 import { ORDER_ID_BASE, pointsForTotal } from '../config/orders.js';
 import { UPLOAD_DIR, UPLOAD_ROUTE } from '../lib/upload.js';
@@ -238,7 +239,9 @@ async function addDemoOrders() {
     }
   }
   await Order.insertMany(orders);
-  for (const [id, p] of points) await Customer.updateOne({ id }, { $inc: { loyaltyPoints: p } });
+  // Through the points history, so balance and history keep adding up.
+  const branchOf = new Map(customers.map((c) => [c.id, c.branchId]));
+  for (const [id, p] of points) await movePoints(branchOf.get(id) as string, id, p, { reason: 'earn', actor: SYSTEM, note: 'Demo tickets' });
   console.log(`[demo] added ${orders.length} past tickets with food and pastries`);
 }
 

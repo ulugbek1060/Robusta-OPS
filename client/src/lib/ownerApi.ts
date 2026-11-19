@@ -6,6 +6,7 @@ import type { Ingredient, MenuItem, MenuSize, SizeId } from '../types/menuItem';
 import type { Worker, WorkerRole } from '../types/worker';
 import type { OwnerSession } from '../types/session';
 import type { Product, ProductPayload, ReportQuery, ShopStats } from '../types/product';
+import type { LoyaltyRules, LoyaltySettings, PointsMismatch, PointsMove, PointsQuery } from '../types/loyalty';
 
 export interface OwnerOverviewRow {
   branch: Branch;
@@ -131,4 +132,12 @@ export const ownerApi = {
   removeProductImage: (id: string, url: string) => request<Product>(`/owner/products/${id}/images${qs({ url })}`, { method: 'DELETE' }),
   /** Shop statistics by date (docs/shop-cost-and-reports.md). */
   shopStats: (q: ReportQuery = {}) => request<ShopStats>(`/owner/shop/stats${qs({ ...q })}`),
+
+  /* — loyalty points (docs/loyalty-points.md) — */
+  loyaltySettings: () => request<LoyaltySettings>('/owner/loyalty/settings'),
+  saveLoyaltySettings: (rules: Partial<LoyaltyRules>) =>
+    request<LoyaltySettings>('/owner/loyalty/settings', { method: 'PUT', body: JSON.stringify(rules) }),
+  pointsMoves: (q: PointsQuery = {}) => request<Page<PointsMove>>(`/owner/loyalty/moves${qs({ ...q })}`),
+  pointsMovesCsvUrl: (q: Omit<PointsQuery, 'page' | 'limit'> = {}) => `/api/owner/loyalty/moves${qs({ ...q, format: 'csv' })}`,
+  pointsMismatches: () => request<{ docs: PointsMismatch[] }>('/owner/loyalty/mismatches'),
 };

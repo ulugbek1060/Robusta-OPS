@@ -10,6 +10,7 @@ import { MenuItem } from '../models/MenuItem.js';
 import { Customer } from '../models/Customer.js';
 import { Order } from '../models/Order.js';
 import { ORDER_ID_BASE, pointsForTotal } from '../config/orders.js';
+import { PointsMove } from '../models/PointsMove.js';
 import { normalizePhone } from '../lib/phone.js';
 import { seedProducts } from './products.js';
 
@@ -211,7 +212,7 @@ async function seed() {
     await model.collection.dropIndexes().catch(() => undefined);
   }
 
-  await Promise.all([Branch.deleteMany({}), Worker.deleteMany({}), MenuItem.deleteMany({}), Customer.deleteMany({}), Order.deleteMany({})]);
+  await Promise.all([Branch.deleteMany({}), Worker.deleteMany({}), MenuItem.deleteMany({}), Customer.deleteMany({}), Order.deleteMany({}), PointsMove.deleteMany({})]);
 
   await Branch.insertMany(branchesData.map((b) => ({ ...b, isOpen: true })));
   console.log(`[seed] created ${branchesData.length} branches`);

@@ -1,24 +1,26 @@
 import { useState, type ComponentType } from 'react';
-import { ChartPieSlice, Storefront, UsersThree, ForkKnife, SignOut, ArrowsClockwise, Package } from '@phosphor-icons/react';
+import { ChartPieSlice, Storefront, UsersThree, ForkKnife, SignOut, ArrowsClockwise, Package, Gift } from '@phosphor-icons/react';
 import { useOwner } from './OwnerContext';
 import OwnerOverview from './OwnerOverview';
 import OwnerBranches from './OwnerBranches';
 import OwnerWorkers from './OwnerWorkers';
 import OwnerMenu from './OwnerMenu';
 import OwnerShop from './OwnerShop';
+import OwnerLoyalty from './OwnerLoyalty';
 import type { Branch } from '../../types/branch';
 import { BrandMark } from '../../components/BrandMark';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { useT } from '../../i18n/I18nContext';
 import type { MsgKey } from '../../i18n/en';
 
-type Tab = 'overview' | 'branches' | 'menu' | 'shop' | 'workers';
+type Tab = 'overview' | 'branches' | 'menu' | 'shop' | 'loyalty' | 'workers';
 
 const TABS: { key: Tab; label: MsgKey; Icon: ComponentType<{ style?: React.CSSProperties }> }[] = [
   { key: 'overview', label: 'nav.overview', Icon: ChartPieSlice },
   { key: 'branches', label: 'nav.branches', Icon: Storefront },
   { key: 'menu', label: 'nav.menu', Icon: ForkKnife },
   { key: 'shop', label: 'nav.shop', Icon: Package },
+  { key: 'loyalty', label: 'nav.loyalty', Icon: Gift },
   { key: 'workers', label: 'nav.workers', Icon: UsersThree },
 ];
 
@@ -27,6 +29,7 @@ const PAGE_META: Record<Tab, { kicker: MsgKey; title: MsgKey; subtitle: MsgKey }
   branches: { kicker: 'page.branches.kicker', title: 'nav.branches', subtitle: 'page.branches.subtitle' },
   menu: { kicker: 'page.menu.kicker', title: 'nav.menu', subtitle: 'page.ownerMenu.subtitle' },
   shop: { kicker: 'page.shop.kicker', title: 'nav.shop', subtitle: 'page.shop.subtitle' },
+  loyalty: { kicker: 'page.loyalty.kicker', title: 'nav.loyalty', subtitle: 'page.loyalty.subtitle' },
   workers: { kicker: 'page.workers.kicker', title: 'nav.workers', subtitle: 'page.workers.subtitle' },
 };
 
@@ -93,6 +96,7 @@ export default function OwnerPanel({ onLogout, onOpenBranch }: { onLogout: () =>
         {tab === 'branches' && <OwnerBranches onOpenBranch={onOpenBranch} />}
         {tab === 'menu' && <OwnerMenu />}
         {tab === 'shop' && <OwnerShop />}
+        {tab === 'loyalty' && <OwnerLoyalty />}
         {tab === 'workers' && <OwnerWorkers />}
       </main>
     </div>

@@ -1139,6 +1139,49 @@ textarea.input {
   padding: 40px 0;
   text-align: center;
 }
+.ow-loyalty-card {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+  padding: 20px;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+.ow-loyalty-card .field {
+  display: grid;
+  gap: 6px;
+}
+.ow-loyalty-card .field .input {
+  max-width: 220px;
+}
+.ow-loyalty-switch {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.ow-loyalty-switch input {
+  margin-top: 4px;
+}
+.ow-loyalty-switch > span {
+  display: grid;
+  gap: 2px;
+}
+.ow-loyalty-warn {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-accent-300);
+  color: var(--color-accent-300);
+}
+.ow-loyalty-warn > svg {
+  flex-shrink: 0;
+  font-size: 18px;
+  margin-top: 1px;
+}
 .ow-shop-empty {
   padding: 32px;
   border-radius: var(--radius-md);

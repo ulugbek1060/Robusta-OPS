@@ -3,6 +3,7 @@ import { requireOwner } from '../middleware/session.js';
 import { wrap } from '../lib/asyncRoute.js';
 import { getStats, getTurnover } from '../controllers/shopReports.controller.js';
 import { uploadImage } from '../lib/upload.js';
+import { getLoyaltySettings, listPointsMismatches, listPointsMoves, updateLoyaltySettings } from '../controllers/loyalty.controller.js';
 import {
   archiveBranch,
   createBranch,
@@ -111,3 +112,9 @@ ownerRouter.patch('/branches/:id/stock/:productId/:variantId', wrap(updateBranch
 // Turnover and statistics by date (docs/shop-cost-and-reports.md).
 ownerRouter.get('/shop/turnover', wrap(getTurnover));
 ownerRouter.get('/shop/stats', wrap(getStats));
+
+// Loyalty points (docs/loyalty-points.md): the chain's rules and every change to a balance.
+ownerRouter.get('/loyalty/settings', wrap(getLoyaltySettings));
+ownerRouter.put('/loyalty/settings', wrap(updateLoyaltySettings));
+ownerRouter.get('/loyalty/moves', wrap(listPointsMoves));
+ownerRouter.get('/loyalty/mismatches', wrap(listPointsMismatches));

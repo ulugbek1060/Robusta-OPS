@@ -4,6 +4,7 @@ import type { Customer } from '../types/customer';
 import type { Branch } from '../types/branch';
 import { getActiveBranch, request, requestForm, type PageParams } from './http';
 import { qs, type Page } from './paged';
+import type { PointsMove, PointsQuery } from '../types/loyalty';
 import type { ReportQuery, ShelfProduct, ShopStats, StockMove, StockRow, TurnoverReport } from '../types/product';
 
 export type { PageParams };
@@ -81,7 +82,11 @@ export const api = {
   getCustomer: (id: string) => request<{ customer: Customer; orders: Order[] }>(`/admin/customers/${id}`),
   updateCustomer: (id: string, patch: CustomerPatch) =>
     request<Customer>(`/admin/customers/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
-  adjustPoints: (id: string, delta: number) => request<Customer>(`/admin/customers/${id}/points`, { method: 'POST', body: JSON.stringify({ delta }) }),
+  /** A manual correction; `note` (why) is required and lands in the points history. */
+  adjustPoints: (id: string, delta: number, note: string) =>
+    request<Customer>(`/admin/customers/${id}/points`, { method: 'POST', body: JSON.stringify({ delta, note }) }),
+  /** This branch's points history; pass `customerId` for one customer's. */
+  pointsMoves: (q: PointsQuery = {}) => request<Page<PointsMove>>(`/admin/loyalty/moves${qs({ ...q })}`),
 
   analyticsSummary: (days: number) => request<AnalyticsSummary>(`/admin/analytics/summary?days=${days}`),
 

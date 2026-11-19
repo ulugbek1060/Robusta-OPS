@@ -22,7 +22,7 @@ interface AdminContextValue {
   loadingCustomers: boolean;
   refreshCustomers: () => Promise<void>;
   updateCustomer: (id: string, patch: CustomerPatch) => Promise<void>;
-  adjustPoints: (id: string, delta: number) => Promise<void>;
+  adjustPoints: (id: string, delta: number, note: string) => Promise<void>;
 
   store: Store | null;
   refreshStore: () => Promise<void>;
@@ -145,8 +145,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     setCustomers((prev) => replaceById(prev, updated));
   }, []);
 
-  const adjustPoints = useCallback(async (id: string, delta: number) => {
-    const updated = await api.adjustPoints(id, delta);
+  const adjustPoints = useCallback(async (id: string, delta: number, note: string) => {
+    const updated = await api.adjustPoints(id, delta, note);
     setCustomers((prev) => replaceById(prev, updated));
   }, []);
 
