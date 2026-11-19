@@ -91,7 +91,7 @@ export default function StockMoves({
 
       {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
 
-      <div className="ad-scroll" style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)' }}>
+      <div className="table-card">
         <table className="table" style={{ minWidth: costs ? 1000 : 760 }}>
           <thead>
             <tr>

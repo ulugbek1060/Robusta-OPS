@@ -26,12 +26,12 @@ export default function AdminCustomers() {
   };
 
   return (
-    <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-      <div className="min-w-0" style={{ flex: 1 }}>
+    <div className="split">
+      <div className="split-main">
         <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('customers.search')} style={{ width: 'auto', minWidth: 260 }} />
+          <input className="input toolbar-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('customers.search')} />
         </div>
-        <div className="ad-scroll" style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', padding: '4px 16px 12px' }}>
+        <div className="table-card">
           <table className="table" style={{ minWidth: 720 }}>
             <thead>
               <tr>
@@ -47,7 +47,7 @@ export default function AdminCustomers() {
               {rows.map((c) => {
                 const active = c.id === selectedId;
                 return (
-                  <tr key={c.id} onClick={() => setSelectedId(c.id)} style={{ cursor: 'pointer', background: active ? 'color-mix(in srgb, var(--color-accent) 6%, transparent)' : undefined }}>
+                  <tr key={c.id} onClick={() => setSelectedId(c.id)} className={`is-clickable${active ? ' is-selected' : ''}`}>
                     <td style={{ fontSize: 14, fontFamily: 'var(--font-heading)' }}>{c.name}</td>
                     <td className="fs-13">{c.phone}</td>
                     <td className="fs-13">{ordersFor(c.id)}</td>

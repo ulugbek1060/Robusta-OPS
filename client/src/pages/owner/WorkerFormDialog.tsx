@@ -82,7 +82,7 @@ export default function WorkerFormDialog({ worker, onClose }: { worker: Worker |
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div className="ow-form-row">
           <div className="field">
             <label>{t('col.branch')}</label>
             <select className="input" value={form.branchId} onChange={(e) => set('branchId', e.target.value)}>

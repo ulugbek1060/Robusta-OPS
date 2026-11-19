@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Storefront, Phone, LockKey, ArrowRight, Coffee, Timer, Gift, MapPin } from '@phosphor-icons/react';
+import { CheckCircle, Storefront, Phone, LockKey, ArrowRight, Coffee, Timer, Gift, MapPin, AppleLogo, GooglePlayLogo } from '@phosphor-icons/react';
 import { staffApi } from '../lib/staffApi';
 import type { StaffSession } from '../types/session';
 import { errorMessage } from '../lib/http';
@@ -59,7 +59,7 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
           <span>Robusta</span>
         </a>
         <LanguageSwitcher style={{ marginLeft: 'auto' }} />
-        <a href="#sign-in" className="btn btn-secondary">
+        <a href="#sign-in" className="btn btn-primary lp-nav-cta">
           {t('landing.navSignIn')}
         </a>
       </header>
@@ -70,8 +70,8 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
           <h1>{t('landing.appTitle')}</h1>
           <p className="text-muted lp-lead">{t('landing.appLead')}</p>
           <div className="lp-stores">
-            <span className="lp-store">App Store</span>
-            <span className="lp-store">Google Play</span>
+            <span className="lp-store"><AppleLogo weight="fill" />App Store</span>
+            <span className="lp-store"><GooglePlayLogo weight="fill" />Google Play</span>
             <span className="text-muted fs-13">
               {t('landing.storesSoon')}
             </span>
@@ -122,13 +122,13 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
         <div className="lp-staff-copy">
           <div className="lp-kicker">{t('landing.kicker')}</div>
           <h2>{t('landing.title')}</h2>
-          <p className="text-muted" style={{ maxWidth: '46ch' }}>
+          <p className="text-muted lp-lead">
             {t('landing.lead')}
           </p>
           <ul className="lp-points">
             {[t('landing.point1'), t('landing.point2'), t('landing.point3')].map((line) => (
               <li key={line}>
-                <Storefront weight="fill" />
+                <CheckCircle weight="fill" />
                 {line}
               </li>
             ))}
@@ -136,16 +136,16 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
         </div>
 
         <div className="lp-card">
-          <h3 style={{ margin: '0 0 6px' }}>{t('landing.heading')}</h3>
-          <p className="text-muted" style={{ fontSize: 14, margin: '0 0 22px' }}>
+          <h3 className="lp-card-title">{t('landing.heading')}</h3>
+          <p className="text-muted lp-card-lead">
             {t('landing.subtitle')}
           </p>
 
-          <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form onSubmit={submit} className="auth-form">
             <div className="field">
               <label>{t('auth.phone')}</label>
-              <div style={{ position: 'relative' }}>
-                <Phone style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 15, opacity: 0.5 }} />
+              <div className="input-icon">
+                <Phone aria-hidden />
                 <input
                   className="input"
                   type="tel"
@@ -153,15 +153,14 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+998 90 111 22 01"
-                  style={{ paddingLeft: 32 }}
                 />
               </div>
             </div>
 
             <div className="field">
               <label>{t('auth.password')}</label>
-              <div style={{ position: 'relative' }}>
-                <LockKey style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 15, opacity: 0.5 }} />
+              <div className="input-icon">
+                <LockKey aria-hidden />
                 <input
                   className="input"
                   type="password"
@@ -169,24 +168,21 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  style={{ paddingLeft: 32 }}
                 />
               </div>
             </div>
 
-            {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
+            {error && <div className="form-error" role="alert">{error}</div>}
 
-            <button className="btn btn-primary btn-block" type="submit" disabled={submitting} style={{ padding: 12, gap: 8 }}>
+            <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={submitting}>
               {submitting ? t('auth.signingIn') : t('auth.signIn')}
-              {!submitting && <ArrowRight />}
+              {!submitting && <ArrowRight weight="bold" />}
             </button>
           </form>
 
-          <div className="fs-13" style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--color-divider)' }}>
-            <a href="/owner" className="btn btn-ghost" style={{ padding: 0 }}>
-              {t('landing.ownerLink')}
-            </a>
-          </div>
+          <a href="/owner" className="auth-switch">
+            {t('landing.ownerLink')}
+          </a>
         </div>
       </section>
 

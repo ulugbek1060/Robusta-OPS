@@ -118,7 +118,7 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
         </div>
 
         <div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="ow-form-row">
             <div className="field">
               <label>{t('branchForm.lat')}</label>
               <input className="input" type="number" step="any" min={-90} max={90} value={form.lat} onChange={field('lat')} placeholder="41.31128" />
@@ -133,7 +133,7 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div className="ow-form-row">
           <div className="field">
             <label>{t('field.opens')}</label>
             <input className="input" value={form.opensAt} onChange={field('opensAt')} placeholder="07:00" />

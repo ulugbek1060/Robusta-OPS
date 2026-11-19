@@ -66,26 +66,14 @@ export default function AdminOrderHistory() {
   ];
 
   return (
-    <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-      <div className="min-w-0" style={{ flex: 1 }}>
+    <div className="split">
+      <div className="split-main">
         <div style={{ display: 'flex', gap: 9, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('history.search')} style={{ width: 'auto', minWidth: 260 }} />
+          <input className="input toolbar-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('history.search')} />
           {(['All', ...STATUSES] as const).map((s) => {
             const on = status === s;
             return (
-              <button
-                key={s}
-                onClick={() => setStatus(s)}
-                style={{
-                  cursor: 'pointer',
-                  fontSize: 13,
-                  padding: '7px 13px',
-                  borderRadius: 'var(--radius-md)',
-                  background: on ? 'var(--color-accent-100)' : 'var(--color-surface)',
-                  color: on ? 'var(--color-accent-400)' : 'color-mix(in srgb, var(--color-text) 70%, transparent)',
-                  border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-divider)'}`,
-                }}
-              >
+              <button key={s} type="button" onClick={() => setStatus(s)} className={`chip${on ? ' is-active' : ''}`} aria-pressed={on}>
                 {s === 'All' ? t('history.allStatuses') : t(`status.${s}`)}
               </button>
             );
@@ -108,7 +96,7 @@ export default function AdminOrderHistory() {
           )}
         </div>
 
-        <div className="ad-scroll" style={{ background: 'var(--color-surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)', padding: '4px 16px 12px' }}>
+        <div className="table-card">
           <table className="table" style={{ minWidth: 860 }}>
             <thead>
               <tr>
@@ -126,7 +114,7 @@ export default function AdminOrderHistory() {
                 const active = o.id === selectedId;
                 const canCancel = o.status === 'new' || o.status === 'ready';
                 return (
-                  <tr key={o.id} onClick={() => setSelectedId(o.id)} style={{ cursor: 'pointer', background: active ? 'color-mix(in srgb, var(--color-accent) 6%, transparent)' : undefined }}>
+                  <tr key={o.id} onClick={() => setSelectedId(o.id)} className={`is-clickable${active ? ' is-selected' : ''}`}>
                     <td>
                       <div style={{ fontFamily: 'var(--font-heading)', fontSize: 14 }}>#{o.id}</div>
                       <div className="text-muted fs-12">
@@ -169,13 +157,13 @@ export default function AdminOrderHistory() {
           <Pagination {...paged} onPage={paged.setPage} onLimit={paged.setLimit} />
         </div>
 
-        <div className="surface" style={{ display: 'flex', gap: 26, flexWrap: 'wrap', marginTop: 16, padding: '16px 20px' }}>
+        <div className="stat-strip">
           {totals.map((total) => (
             <div key={total.k}>
               <div className="text-muted fs-12">
                 {total.k}
               </div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: 20 }}>{total.v}</div>
+              <div className="stat-strip-value">{total.v}</div>
             </div>
           ))}
         </div>

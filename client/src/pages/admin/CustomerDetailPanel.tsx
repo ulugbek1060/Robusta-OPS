@@ -84,20 +84,9 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
   const spent = history.filter((o) => o.status === 'completed').reduce((a, o) => a + o.total, 0);
 
   return (
-    <div
-      style={{
-        width: 360,
-        flex: 'none',
-        position: 'sticky',
-        top: 24,
-        alignSelf: 'flex-start',
-        background: 'var(--color-surface)',
-        borderRadius: 'var(--radius-md)',
-        boxShadow: 'var(--shadow-sm)',
-        padding: 20,
-        animation: 'adFade .2s ease both',
-      }}
-    >
+    <>
+    <div className="side-scrim" onClick={onClose} aria-hidden />
+    <aside className="side-panel">
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 4 }}>
         <div>
           <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase' }}>
@@ -237,6 +226,7 @@ export default function CustomerDetailPanel({ customer, onClose }: { customer: C
         ))}
         {history.length === 0 && <div className="text-muted fs-13">{t('customer.noOrders')}</div>}
       </div>
-    </div>
+    </aside>
+    </>
   );
 }

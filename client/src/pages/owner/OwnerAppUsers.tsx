@@ -87,7 +87,7 @@ export default function OwnerAppUsers() {
 
       {error && <div className="fs-13" style={{ color: 'var(--color-accent-300)' }}>{error}</div>}
 
-      <div className="ad-scroll surface" style={{ borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-sm)' }}>
+      <div className="table-card">
         <table className="table" style={{ minWidth: 760 }}>
           <thead>
             <tr>

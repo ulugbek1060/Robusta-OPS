@@ -1,53 +1,84 @@
-/* Palette for Robusta — espresso brown + a green accent (matching the
-   primaryColor swatch in the source design), on a warm cream surface. */
+/*
+ * Robusta design tokens — one olive palette for the landing page, the staff
+ * app and the owner app (it matches the cup badge and the theme colour).
+ * Variable names are kept from the earlier palette because many components
+ * reference them inline; only the values changed.
+ */
 :root {
-  --color-brand-espresso: #2b1c14;
-  --color-brand-green: #1f7a4d;
-  --color-green-ink: #17603c;
-  --color-green-soft: #e8f4ec;
+  /* brand */
+  --color-brand-espresso: #1d2316;
+  --color-brand-green: #4d692f;
+  --color-green-ink: #3b5222;
+  --color-green-soft: #eaf1df;
 
-  --color-bg: #f7f4ef;
+  /* surfaces & text */
+  --color-bg: #f4f3ee;
   --color-surface: #ffffff;
-  --color-text: #241a12;
-  --color-divider: color-mix(in srgb, #2b1c14 12%, transparent);
+  --color-surface-2: #fafaf7;
+  --color-text: #1d2118;
+  --color-text-2: #5d6255;
+  --color-divider: color-mix(in srgb, #1d2316 10%, transparent);
+  --color-border: color-mix(in srgb, #1d2316 13%, transparent);
 
-  --color-accent: #1f7a4d;
-  --color-accent-100: #e8f4ec;
-  --color-accent-200: #bfe0cc;
-  --color-accent-300: #c0392b;
-  --color-accent-400: #14432b;
-  --color-accent-500: #4c6e5c;
-  --color-accent-600: #8aa398;
-  --color-accent-700: #c3d0c9;
-  --color-accent-800: #e9efec;
-  --color-accent-900: #eef2ef;
+  /* accent scale (300 is the error/danger red — kept for compatibility) */
+  --color-accent: #4d692f;
+  --color-accent-100: #eef2e5;
+  --color-accent-200: #d5e0c1;
+  --color-accent-300: #c2412d;
+  --color-accent-400: #2c3f19;
+  --color-accent-500: #5c6f4a;
+  --color-accent-600: #8f9f80;
+  --color-accent-700: #c5cfb9;
+  --color-accent-800: #e7ecdd;
+  --color-accent-900: #f2f5ec;
 
-  --color-neutral-100: #2c2118;
-  --color-neutral-200: #423528;
-  --color-neutral-300: #5b4c3c;
-  --color-neutral-400: #7a6a58;
-  --color-neutral-500: #a39584;
-  --color-neutral-600: #bfb3a5;
-  --color-neutral-700: #d9d0c5;
-  --color-neutral-800: #ece6de;
-  --color-neutral-900: #f5f2ec;
+  --color-danger: #c2412d;
+  --color-danger-soft: #fbece8;
+  --color-warn: #b7791f;
+  --color-warn-soft: #fbf3e2;
 
-  --font-heading: 'Inter', system-ui, sans-serif;
-  --font-heading-weight: 500;
-  --font-body: 'Inter', system-ui, sans-serif;
+  --color-neutral-100: #262a21;
+  --color-neutral-200: #3c4135;
+  --color-neutral-300: #555b4c;
+  --color-neutral-400: #737969;
+  --color-neutral-500: #9a9f91;
+  --color-neutral-600: #bcc0b4;
+  --color-neutral-700: #d8dbd2;
+  --color-neutral-800: #ebece6;
+  --color-neutral-900: #f4f5f0;
 
-  --space-1: 2.8px;
-  --space-2: 5.6px;
-  --space-3: 8.4px;
-  --space-4: 11.2px;
-  --space-6: 16.8px;
-  --space-8: 22.4px;
+  /* sidebar */
+  --side-bg: #1b2114;
+  --side-bg-2: #232b1a;
+  --side-text: rgba(240, 244, 232, 0.66);
+  --side-text-strong: #f3f6ec;
+  --side-active: rgba(205, 226, 166, 0.13);
+  --side-highlight: #b9d48b;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 14px;
+  /* type */
+  --font-heading: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading-weight: 600;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --shadow-sm: 0 1px 2px rgba(43, 28, 20, 0.07), 0 0 0 1px rgba(43, 28, 20, 0.06);
-  --shadow-md: 0 2px 8px rgba(43, 28, 20, 0.09), 0 0 0 1px rgba(43, 28, 20, 0.06);
-  --shadow-lg: 0 12px 32px rgba(43, 28, 20, 0.14), 0 0 0 1px rgba(43, 28, 20, 0.06);
+  /* spacing — a 4px scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+
+  --shadow-sm: 0 1px 2px rgba(29, 35, 22, 0.05), 0 0 0 1px rgba(29, 35, 22, 0.07);
+  --shadow-md: 0 4px 14px -2px rgba(29, 35, 22, 0.1), 0 0 0 1px rgba(29, 35, 22, 0.07);
+  --shadow-lg: 0 24px 48px -12px rgba(29, 35, 22, 0.25), 0 0 0 1px rgba(29, 35, 22, 0.06);
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --side-w: 256px;
+  --rail-w: 76px;
+  --topbar-h: 58px;
 }

@@ -215,7 +215,7 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
             <option value="app">{t('channel.app')}</option>
           </select>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div className="ow-form-row">
           <div className="field">
             <label>{t('counter.customerName')}</label>
             <input className="input" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder={t('counter.walkIn')} />

@@ -43,7 +43,7 @@ export default function AdminSettings() {
           <label>{t('field.address')}</label>
           <input className="input" value={form.address} onChange={setField('address')} />
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div className="ow-form-row">
           <div className="field">
             <label>{t('field.opens')}</label>
             <input className="input" value={form.opensAt} onChange={setField('opensAt')} />

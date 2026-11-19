@@ -98,9 +98,9 @@ function TicketColumn({
   action: { label: string; run: (id: string) => void };
 }) {
   return (
-    <div className="surface" style={{ padding: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-        <h3 style={{ fontSize: 16, margin: 0 }}>{title}</h3>
+    <div className="lane">
+      <div className="lane-head">
+        <h3>{title}</h3>
         <span className={`tag ${tagClass}`}>{tickets.length}</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -169,12 +169,10 @@ export default function AdminLiveOrders({ onCounterOrder }: { onCounterOrder: ()
       </div>
       <div className="ad-kpi" style={{ marginBottom: 20 }}>
         {tiles.map((tile) => (
-          <div key={tile.label} className="surface" style={{ padding: '16px 18px' }}>
-            <div className="text-muted fs-12">
-              {tile.label}
-            </div>
-            <div style={{ fontFamily: 'var(--font-heading)', fontSize: 24, margin: '5px 0 2px', letterSpacing: '-0.02em' }}>{tile.value}</div>
-            {tile.sub && <div className="text-muted fs-12">{tile.sub}</div>}
+          <div key={tile.label} className="kpi">
+            <div className="kpi-label">{tile.label}</div>
+            <div className="kpi-value">{tile.value}</div>
+            {tile.sub && <div className="kpi-sub">{tile.sub}</div>}
           </div>
         ))}
       </div>

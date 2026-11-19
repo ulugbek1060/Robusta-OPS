@@ -12,6 +12,7 @@ export const uz: Messages = {
   'common.remove': "O'chirish",
   'common.removeNamed': "{name} o'chirilsinmi?",
   'common.close': 'Yopish',
+  'common.menu': 'Menyu',
   'common.back': 'Orqaga',
   'common.refresh': 'Yangilash',
   'common.logout': 'Chiqish',

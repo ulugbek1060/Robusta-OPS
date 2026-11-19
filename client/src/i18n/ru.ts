@@ -11,6 +11,7 @@ export const ru: Messages = {
   'common.remove': 'Удалить',
   'common.removeNamed': 'Удалить «{name}»?',
   'common.close': 'Закрыть',
+  'common.menu': 'Меню',
   'common.back': 'Назад',
   'common.refresh': 'Обновить',
   'common.logout': 'Выйти',

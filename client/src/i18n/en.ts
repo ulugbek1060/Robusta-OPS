@@ -17,6 +17,7 @@ export const en = {
   'common.remove': 'Remove',
   'common.removeNamed': 'Remove {name}?',
   'common.close': 'Close',
+  'common.menu': 'Menu',
   'common.back': 'Back',
   'common.refresh': 'Refresh',
   'common.logout': 'Log out',

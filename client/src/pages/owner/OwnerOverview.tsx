@@ -9,16 +9,10 @@ import { TopSellers } from '../../components/TopSellers';
 
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="surface" style={{ padding: 18 }}>
-      <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
-        {label}
-      </div>
-      <div style={{ fontFamily: 'var(--font-heading)', fontSize: 26, letterSpacing: '-0.02em' }}>{value}</div>
-      {hint && (
-        <div className="text-muted fs-12" style={{ marginTop: 4 }}>
-          {hint}
-        </div>
-      )}
+    <div className="kpi">
+      <div className="kpi-label">{label}</div>
+      <div className="kpi-value">{value}</div>
+      {hint && <div className="kpi-sub">{hint}</div>}
     </div>
   );
 }

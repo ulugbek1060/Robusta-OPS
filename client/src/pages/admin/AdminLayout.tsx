@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from 'react';
+import { useState } from 'react';
 import {
   ListChecks,
   ClockCounterClockwise,
@@ -10,6 +10,8 @@ import {
   ArrowLeft,
   SignOut,
   Package,
+  Plus,
+  MagnifyingGlass,
 } from '@phosphor-icons/react';
 import { useAdmin } from './AdminContext';
 import { isActiveBranch } from '../../types/branch';
@@ -22,15 +24,13 @@ import AdminAnalytics from './AdminAnalytics';
 import AdminSettings from './AdminSettings';
 import CounterOrderDialog from './CounterOrderDialog';
 import PendingOrdersAlert from './PendingOrdersAlert';
-import { useTopNav } from '../../components/useTopNav';
-import { BrandMark } from '../../components/BrandMark';
-import { LanguageSwitcher } from '../../components/LanguageSwitcher';
+import { AppShell, type ShellTab } from '../../components/AppShell';
 import { useT } from '../../i18n/I18nContext';
 import type { MsgKey } from '../../i18n/en';
 
 type Tab = 'live' | 'history' | 'customers' | 'menu' | 'shelf' | 'analytics' | 'settings';
 
-const TABS: { key: Tab; Icon: ComponentType<{ style?: React.CSSProperties }> }[] = [
+const TABS: { key: Tab; Icon: ShellTab<Tab>['Icon'] }[] = [
   { key: 'live', Icon: ListChecks },
   { key: 'history', Icon: ClockCounterClockwise },
   { key: 'customers', Icon: Users },
@@ -54,7 +54,6 @@ const PAGE_META: Record<Tab, { kicker: MsgKey; title: MsgKey; subtitle: MsgKey }
 export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () => void; onBackToOwner?: () => void }) {
   const { t } = useT();
   const [tab, setTab] = useState<Tab>('live');
-  const navRef = useTopNav(tab);
   const [counterOrderOpen, setCounterOrderOpen] = useState(false);
   const { orders, q, setQ, refreshOrders, store } = useAdmin();
 
@@ -66,85 +65,71 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
     setQ('');
   };
 
+  const actions = (
+    <>
+      {/* The menu page has its own search, filters and status tabs. */}
+      {tab !== 'menu' && tab !== 'shelf' && (
+        <div className="search-field page-search">
+          <MagnifyingGlass aria-hidden />
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.search')} />
+        </div>
+      )}
+      <button className="btn btn-secondary btn-icon" onClick={() => refreshOrders()} title={t('common.refresh')} aria-label={t('common.refresh')}>
+        <ArrowsClockwise />
+      </button>
+      <button className="btn btn-primary" onClick={() => setCounterOrderOpen(true)}>
+        <Plus weight="bold" />
+        {t('admin.counterOrder')}
+      </button>
+    </>
+  );
+
+  const footer = (
+    <>
+      {store && (
+        <div className="shell-store">
+          <span className={`shell-store-dot${store.isOpen ? ' is-open' : ''}`} aria-hidden />
+          <div className="min-w-0">
+            <div className="shell-store-name">{store.name}</div>
+            <div className="shell-store-meta">
+              {store.isOpen ? t('common.isOpen') : t('common.isClosed')} · {t('admin.closesAt', { time: store.closesAt })}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Only the owner gets this — a worker has nowhere else to go. */}
+      {onBackToOwner && (
+        <button onClick={onBackToOwner} className="shell-link" title={t('admin.allBranches')}>
+          <ArrowLeft className="shell-link-icon" />
+          <span className="shell-link-label">{t('admin.allBranches')}</span>
+        </button>
+      )}
+      {/* Shared by both apps, so each app shell passes in its own logout. */}
+      <button onClick={onLogout} className="shell-link" title={t('common.logout')}>
+        <SignOut className="shell-link-icon" />
+        <span className="shell-link-label">{t('common.logout')}</span>
+      </button>
+    </>
+  );
+
   return (
-    <div className="ad-shell">
-      <aside className="ad-side">
-        <div className="ad-side-brand">
-          <BrandMark size={26} />
-          <span style={{ fontFamily: 'var(--font-heading)', fontSize: 18, letterSpacing: '-0.02em' }}>Robusta</span>
-          <span className="text-muted ad-hide-xs" style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-            {t('brand.ops')}
-          </span>
-        </div>
-
-        <nav className="ad-side-nav" ref={navRef}>
-          {TABS.map((item) => (
-            <button key={item.key} onClick={() => goTab(item.key)} className={`ad-nav-btn${item.key === tab ? ' is-active' : ''}`}>
-              <item.Icon style={{ fontSize: 16, flexShrink: 0 }} />
-              {t(PAGE_META[item.key].title)}
-              {item.key === 'live' && newCount > 0 && <span className="ad-nav-count is-accent">{newCount}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div className="ad-side-foot">
-          <LanguageSwitcher />
-          {/* Only the owner gets this — a worker has nowhere else to go. */}
-          {onBackToOwner && (
-            <button onClick={onBackToOwner} className="ad-nav-btn" style={{ color: 'var(--color-accent-400)' }}>
-              <ArrowLeft style={{ flexShrink: 0 }} />
-              <span className="ad-hide-xs">{t('admin.allBranches')}</span>
-            </button>
-          )}
-          {/* Shared by both apps, so each app shell passes in its own logout. */}
-          <button onClick={onLogout} className="ad-nav-btn">
-            <SignOut style={{ flexShrink: 0 }} />
-            <span className="ad-hide-xs">{t('common.logout')}</span>
-          </button>
-          {store && (
-            <div className="ad-side-store">
-              <div className="text-muted" style={{ fontSize: 10, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 4 }}>
-                {t('admin.branch')}
-              </div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: 14 }}>{store.name}</div>
-              <div className="text-muted">
-                {store.isOpen ? t('common.isOpen') : t('common.isClosed')} · {t('admin.closesAt', { time: store.closesAt })}
-              </div>
-            </div>
-          )}
-        </div>
-      </aside>
-
-      <main className="ad-main">
-        <header style={{ display: 'flex', gap: 14, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 24 }}>
-          <div>
-            <div className="text-muted fs-12" style={{ letterSpacing: '0.09em', textTransform: 'uppercase', marginBottom: 5 }}>
-              {t(meta.kicker)}
-            </div>
-            <h1 style={{ fontSize: 'clamp(22px, 4vw, 30px)', margin: 0, letterSpacing: '-0.025em' }}>{t(meta.title)}</h1>
-            <div className="text-muted fs-13" style={{ marginTop: 4 }}>
-              {t(meta.subtitle)}
-            </div>
-          </div>
-          <div className="ml-auto" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            {/* The menu page has its own search, filters and status tabs. */}
-            {tab !== 'menu' && tab !== 'shelf' && (
-              <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin.search')} style={{ width: 'auto', minWidth: 160, flex: '1 1 160px' }} />
-            )}
-            <button className="btn btn-secondary btn-icon" onClick={() => refreshOrders()} title={t('common.refresh')}>
-              <ArrowsClockwise />
-            </button>
-            <button className="btn btn-primary" onClick={() => setCounterOrderOpen(true)} style={{ gap: 7, whiteSpace: 'nowrap' }}>
-              {t('admin.counterOrder')}
-            </button>
-          </div>
-        </header>
-
+    <>
+      <AppShell
+        badge={t('brand.ops')}
+        tabs={TABS.map((item) => ({
+          key: item.key,
+          label: t(PAGE_META[item.key].title),
+          Icon: item.Icon,
+          count: item.key === 'live' ? newCount : 0,
+          urgent: true,
+        }))}
+        active={tab}
+        onSelect={goTab}
+        footer={footer}
+        header={{ kicker: t(meta.kicker), title: t(meta.title), subtitle: t(meta.subtitle), actions }}
+      >
         {store && !isActiveBranch(store) && (
-          <div
-            role="status"
-            style={{ marginBottom: 18, padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--color-accent-100)', color: 'var(--color-accent-400)', fontSize: 13 }}
-          >
+          <div role="status" className="notice">
             {t('admin.branchInactive')}
           </div>
         )}
@@ -156,11 +141,11 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
         {tab === 'shelf' && <AdminShelf />}
         {tab === 'analytics' && <AdminAnalytics />}
         {tab === 'settings' && <AdminSettings />}
-      </main>
+      </AppShell>
 
       {counterOrderOpen && <CounterOrderDialog onClose={() => setCounterOrderOpen(false)} />}
       {/* On every tab, not just Live orders, so a waiting app order is never missed. */}
       <PendingOrdersAlert />
-    </div>
+    </>
   );
 }
