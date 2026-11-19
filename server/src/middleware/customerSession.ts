@@ -72,6 +72,11 @@ function unauthenticated(res: Response) {
   res.status(401).json({ error: 'Not authenticated' });
 }
 
+/** The owner froze this account (see appUsers.controller). */
+export function accountFrozen(res: Response) {
+  res.status(403).json({ error: 'This account is frozen. Contact Robusta to restore it.', code: 'ACCOUNT_FROZEN' });
+}
+
 /**
  * Accepts a guest token or a customer token. A customer token must belong to an
  * account that still exists and whose version has not been revoked by a logout —
@@ -91,6 +96,7 @@ export async function requireShopper(req: Request, res: Response, next: NextFunc
     if (p.role === 'customer' && typeof p.customerId === 'string' && typeof p.v === 'number') {
       const customer = await AppCustomer.findOne({ id: p.customerId }, { _id: 0 }).lean();
       if (!customer || customer.tokenVersion !== p.v) return unauthenticated(res);
+      if (customer.frozen) return accountFrozen(res);
       req.appCustomer = customer;
       req.shopper = { kind: 'customer', id: customer.id };
       return next();

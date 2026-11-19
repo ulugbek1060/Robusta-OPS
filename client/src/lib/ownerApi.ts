@@ -6,7 +6,7 @@ import type { Ingredient, MenuItem, MenuSize, SizeId } from '../types/menuItem';
 import type { Worker, WorkerRole } from '../types/worker';
 import type { OwnerSession } from '../types/session';
 import type { Product, ProductPayload, ReportQuery, ShopStats } from '../types/product';
-import type { AppUser } from '../types/appUser';
+import type { AppUser, AppUserDetail, AppUserPatch } from '../types/appUser';
 import type { LoyaltyRules, LoyaltySettings, PointsMismatch, PointsMove, PointsQuery } from '../types/loyalty';
 
 export interface OwnerOverviewRow {
@@ -140,7 +140,11 @@ export const ownerApi = {
     request<LoyaltySettings>('/owner/loyalty/settings', { method: 'PUT', body: JSON.stringify(rules) }),
   pointsMoves: (q: PointsQuery = {}) => request<Page<PointsMove>>(`/owner/loyalty/moves${qs({ ...q })}`),
 
-  appUsers: (params: PageParams & { q?: string } = {}) => request<Page<AppUser>>(`/owner/app-users${qs({ ...params })}`),
+  appUsers: (params: PageParams & { status?: 'frozen' | 'active' } = {}) => request<Page<AppUser>>(`/owner/app-users${qs({ ...params })}`),
+  appUser: (id: string) => request<AppUserDetail>(`/owner/app-users/${id}`),
+  updateAppUser: (id: string, patch: AppUserPatch) => request<AppUserDetail>(`/owner/app-users/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  freezeAppUser: (id: string, reason: string) => request<AppUserDetail>(`/owner/app-users/${id}/freeze`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  unfreezeAppUser: (id: string) => request<AppUserDetail>(`/owner/app-users/${id}/unfreeze`, { method: 'POST' }),
   pointsMovesCsvUrl: (q: Omit<PointsQuery, 'page' | 'limit'> = {}) => `/api/owner/loyalty/moves${qs({ ...q, format: 'csv' })}`,
   pointsMismatches: () => request<{ docs: PointsMismatch[] }>('/owner/loyalty/mismatches'),
 };

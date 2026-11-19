@@ -46,20 +46,22 @@ function isRealDate(value: string): boolean {
  * The profile screen shown right after the first verification: the name and
  * date of birth, both required. The phone number is not editable here.
  */
-export async function updateProfile(req: Request, res: Response) {
-  const body = (req.body ?? {}) as Record<string, unknown>;
-
+/** Name and date of birth off a body, checked the same way for the app and the owner. */
+export function readProfileFields(body: Record<string, unknown>): { ok: true; fullName: string; birthDate: string } | { ok: false; error: string } {
   const fullName = typeof body.fullName === 'string' ? body.fullName.trim().replace(/\s+/g, ' ') : '';
-  if (fullName.length < 2 || fullName.length > 80) {
-    res.status(400).json({ error: 'Full name must be between 2 and 80 characters.' });
-    return;
-  }
-
+  if (fullName.length < 2 || fullName.length > 80) return { ok: false, error: 'Full name must be between 2 and 80 characters.' };
   const birthDate = typeof body.birthDate === 'string' ? body.birthDate.trim() : '';
-  if (!isRealDate(birthDate)) {
-    res.status(400).json({ error: 'Birth date must be a past date written as YYYY-MM-DD.' });
+  if (!isRealDate(birthDate)) return { ok: false, error: 'Birth date must be a past date written as YYYY-MM-DD.' };
+  return { ok: true, fullName, birthDate };
+}
+
+export async function updateProfile(req: Request, res: Response) {
+  const fields = readProfileFields((req.body ?? {}) as Record<string, unknown>);
+  if (!fields.ok) {
+    res.status(400).json({ error: fields.error });
     return;
   }
+  const { fullName, birthDate } = fields;
 
   const updated = await AppCustomer.findOneAndUpdate(
     { id: (req.appCustomer as AppCustomerDoc).id },

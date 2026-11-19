@@ -4,7 +4,6 @@ import { Worker, WORKER_PROJECTION, WORKER_ROLES, hashPassword } from '../models
 import { Order } from '../models/Order.js';
 import { MenuItem } from '../models/MenuItem.js';
 import { Customer } from '../models/Customer.js';
-import { AppCustomer, isProfileComplete, type AppCustomerDoc } from '../models/AppCustomer.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
 import { isValidPhone, normalizePhone } from '../lib/phone.js';
 import { andFilters, archivedScope, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
@@ -327,42 +326,5 @@ export async function ownerOverview(_req: Request, res: Response) {
       openTickets: rows.reduce((a, r) => a + r.openTickets, 0),
       workers: rows.reduce((a, r) => a + r.workers, 0),
     },
-  });
-}
-
-/**
- * Everyone signed up in the mobile app, newest first. `?q` is a name, or part of
- * a phone number when it has no letters ("+998 90 12" finds 9989012…). Each row carries
- * how many tickets the person placed from the app and when they last did.
- */
-export async function listAppUsers(req: Request, res: Response) {
-  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-  // Letters mean a name; otherwise it is (part of) a number, spaces and "+" aside.
-  const digits = /\p{L}/u.test(q) ? '' : q.replace(/\D/g, '');
-  const filter = digits ? { phone: { $regex: digits } } : (searchFilter(q, ['fullName']) ?? {});
-  const page = await paginate<AppCustomerDoc>(AppCustomer, filter, readPageQuery(req), {
-    sort: { createdAt: -1, _id: -1 },
-    projection: { _id: 0, id: 1, phone: 1, fullName: 1, birthDate: 1, createdAt: 1 },
-  });
-
-  const ids = page.docs.map((d) => d.id);
-  const stats = await Order.aggregate<{ _id: string; orders: number; lastOrderAt: Date }>([
-    { $match: { appCustomerId: { $in: ids } } },
-    { $group: { _id: '$appCustomerId', orders: { $sum: 1 }, lastOrderAt: { $max: '$placedAt' } } },
-  ]);
-  const byId = new Map(stats.map((s) => [s._id, s]));
-
-  res.json({
-    ...page,
-    docs: page.docs.map((d) => ({
-      id: d.id,
-      phone: d.phone,
-      fullName: d.fullName,
-      birthDate: d.birthDate || null,
-      profileComplete: isProfileComplete(d),
-      createdAt: d.createdAt,
-      orders: byId.get(d.id)?.orders ?? 0,
-      lastOrderAt: byId.get(d.id)?.lastOrderAt ?? null,
-    })),
   });
 }

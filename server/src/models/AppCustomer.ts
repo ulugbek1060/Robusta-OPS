@@ -23,6 +23,12 @@ const appCustomerSchema = new Schema(
     // Bumped on logout. Tokens carry the version they were issued at, so a
     // bump revokes every token that was issued before it.
     tokenVersion: { type: Number, required: true, default: 0 },
+    // Frozen by the owner: signed out everywhere and refused at sign-in until
+    // unfrozen. The person can still delete the account (/delete-account).
+    frozen: { type: Boolean, default: false },
+    frozenAt: { type: Date },
+    frozenReason: { type: String, default: '' },
+    frozenBy: { type: String, default: '' },
     createdAt: { type: Date, default: () => new Date() },
   },
   { versionKey: false }

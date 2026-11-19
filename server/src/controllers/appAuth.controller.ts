@@ -17,7 +17,7 @@ import {
   hashCode,
   hashesMatch,
 } from '../lib/otp.js';
-import { CUSTOMER_TOKEN_TTL_SECONDS, newGuestId, readGuestId, signCustomerToken, signGuestToken } from '../middleware/customerSession.js';
+import { accountFrozen, CUSTOMER_TOKEN_TTL_SECONDS, newGuestId, readGuestId, signCustomerToken, signGuestToken } from '../middleware/customerSession.js';
 import { deleteAccount, profileView } from './appProfile.controller.js';
 import { HOUR_MS } from '../lib/time.js';
 import { otpSmsText } from '../lib/i18n.js';
@@ -228,6 +228,10 @@ export async function requestOtp(req: Request, res: Response) {
 export async function verifyOtp(req: Request, res: Response) {
   const phone = await takeCode(req, res, 'login');
   if (!phone) return;
+  if (await AppCustomer.exists({ phone, frozen: true })) {
+    accountFrozen(res);
+    return;
+  }
 
   const result = await AppCustomer.findOneAndUpdate(
     { phone },

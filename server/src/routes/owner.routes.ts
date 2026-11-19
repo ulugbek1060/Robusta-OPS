@@ -3,13 +3,13 @@ import { requireOwner } from '../middleware/session.js';
 import { wrap } from '../lib/asyncRoute.js';
 import { getStats, getTurnover } from '../controllers/shopReports.controller.js';
 import { uploadImage } from '../lib/upload.js';
+import { freezeAppUser, getAppUser, listAppUsers, unfreezeAppUser, updateAppUser } from '../controllers/appUsers.controller.js';
 import { getLoyaltySettings, listPointsMismatches, listPointsMoves, updateLoyaltySettings } from '../controllers/loyalty.controller.js';
 import {
   archiveBranch,
   createBranch,
   createWorker,
   deleteWorker,
-  listAppUsers,
   listBranches,
   listWorkers,
   ownerOverview,
@@ -76,8 +76,12 @@ ownerRouter.patch('/branches/:id/menu/:itemId', wrap(updateBranchMenuItem));
 ownerRouter.delete('/branches/:id/menu/:itemId', wrap(resetBranchMenuItem));
 ownerRouter.post('/branches/:id/menu/copy-from/:otherId', wrap(copyBranchMenu));
 
-// People signed up in the mobile app (read-only; they delete their own accounts).
+// People signed up in the mobile app. They delete their own accounts; the owner can correct and freeze them.
 ownerRouter.get('/app-users', wrap(listAppUsers));
+ownerRouter.get('/app-users/:id', wrap(getAppUser));
+ownerRouter.patch('/app-users/:id', wrap(updateAppUser));
+ownerRouter.post('/app-users/:id/freeze', wrap(freezeAppUser));
+ownerRouter.post('/app-users/:id/unfreeze', wrap(unfreezeAppUser));
 
 ownerRouter.get('/workers', wrap(listWorkers));
 ownerRouter.post('/workers', wrap(createWorker));
