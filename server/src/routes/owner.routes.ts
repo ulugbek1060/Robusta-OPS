@@ -3,6 +3,15 @@ import { requireOwner } from '../middleware/session.js';
 import { wrap } from '../lib/asyncRoute.js';
 import { getStats, getTurnover } from '../controllers/shopReports.controller.js';
 import { uploadImage } from '../lib/upload.js';
+import {
+  createBanner,
+  deleteBanner,
+  deleteBannerLangImage,
+  listBanners,
+  reorderBanners,
+  setBannerImage,
+  updateBanner,
+} from '../controllers/banners.controller.js';
 import { freezeAppUser, getAppUser, listAppUsers, unfreezeAppUser, updateAppUser } from '../controllers/appUsers.controller.js';
 import { getLoyaltySettings, listPointsMismatches, listPointsMoves, updateLoyaltySettings } from '../controllers/loyalty.controller.js';
 import {
@@ -57,6 +66,16 @@ export const ownerRouter = Router();
 ownerRouter.use(requireOwner);
 
 ownerRouter.get('/overview', wrap(ownerOverview));
+
+// Home-screen banners in the customer app (docs/banners.md). `order` before `:id`.
+ownerRouter.get('/banners', wrap(listBanners));
+ownerRouter.post('/banners', uploadImage, wrap(createBanner));
+ownerRouter.put('/banners/order', wrap(reorderBanners));
+ownerRouter.patch('/banners/:id', wrap(updateBanner));
+ownerRouter.put('/banners/:id/image', uploadImage, wrap(setBannerImage));
+ownerRouter.put('/banners/:id/image/:lang', uploadImage, wrap(setBannerImage));
+ownerRouter.delete('/banners/:id/image/:lang', wrap(deleteBannerLangImage));
+ownerRouter.delete('/banners/:id', wrap(deleteBanner));
 ownerRouter.get('/top-sellers', wrap(listTopSellers));
 
 ownerRouter.get('/branches', wrap(listBranches));

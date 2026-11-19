@@ -80,6 +80,32 @@ const MESSAGES: Record<string, Translations> = {
   'That image is over 2MB. Choose a smaller one.': { ru: 'Изображение больше 2 МБ. Выберите файл поменьше.', uz: 'Rasm 2 MB dan katta. Kichikroq rasm tanlang.' },
   'Upload one image at a time.': { ru: 'Загружайте по одному изображению.', uz: 'Bir vaqtda bitta rasm yuklang.' },
   'Could not read that upload.': { ru: 'Не удалось прочитать файл.', uz: "Faylni o'qib bo'lmadi." },
+  // banners (docs/banners.md)
+  'Banner not found': { ru: 'Баннер не найден', uz: 'Banner topilmadi' },
+  'The end must be after the start.': { ru: 'Окончание должно быть позже начала.', uz: 'Tugash vaqti boshlanishdan keyin bo\'lishi kerak.' },
+  'Start is not a valid date.': { ru: 'Неверная дата начала.', uz: "Boshlanish sanasi noto'g'ri." },
+  'End is not a valid date.': { ru: 'Неверная дата окончания.', uz: "Tugash sanasi noto'g'ri." },
+  'branchIds must be a list of branch ids.': { ru: 'Неверный список филиалов.', uz: "Filiallar ro'yxati noto'g'ri." },
+  'One of the chosen branches does not exist.': { ru: 'Один из выбранных филиалов не существует.', uz: 'Tanlangan filiallardan biri mavjud emas.' },
+  'The description must be 150 characters or fewer.': { ru: 'Описание — не более 150 символов.', uz: "Tavsif 150 belgidan oshmasligi kerak." },
+  'At most 10 banners can be switched on. Switch another one off first.': {
+    ru: 'Включить можно не более 10 баннеров. Сначала выключите другой.',
+    uz: "Bir vaqtda ko'pi bilan 10 ta banner yoqilgan bo'lishi mumkin. Avval boshqasini o'chiring.",
+  },
+  'There can be at most 50 banners. Delete an old one first.': {
+    ru: 'Баннеров может быть не более 50. Сначала удалите старый.',
+    uz: "Ko'pi bilan 50 ta banner bo'lishi mumkin. Avval eskisini o'chiring.",
+  },
+  'The banner image must be at least 1000 × 500 pixels.': {
+    ru: 'Изображение баннера должно быть не меньше 1000 × 500 пикселей.',
+    uz: "Banner rasmi kamida 1000 × 500 piksel bo'lishi kerak.",
+  },
+  'The banner list changed elsewhere. Reload and try again.': {
+    ru: 'Список баннеров изменился в другом окне. Обновите и попробуйте снова.',
+    uz: "Bannerlar ro'yxati boshqa oynada o'zgardi. Yangilab, qayta urinib ko'ring.",
+  },
+  'Unknown language.': { ru: 'Неизвестный язык.', uz: "Noma'lum til." },
+  'ids must be a list of banner ids.': { ru: 'Неверный список баннеров.', uz: "Bannerlar ro'yxati noto'g'ri." },
   'Choose a JPG, PNG or WebP image under 2MB.': { ru: 'Выберите изображение JPG, PNG или WebP до 2 МБ.', uz: 'JPG, PNG yoki WebP formatidagi 2 MB gacha rasm tanlang.' },
 
   // not found

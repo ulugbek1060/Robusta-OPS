@@ -78,9 +78,9 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
  * Deliberately sets no `Content-Type`: the browser has to add it itself so it
  * can include the multipart boundary. Setting it by hand breaks the upload.
  */
-export async function requestForm<T>(path: string, body: FormData): Promise<T> {
+export async function requestForm<T>(path: string, body: FormData, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
   const res = await fetch(`/api${path}`, {
-    method: 'POST',
+    method,
     credentials: 'include',
     headers: baseHeaders(),
     body,

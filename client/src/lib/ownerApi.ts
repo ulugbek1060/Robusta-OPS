@@ -1,5 +1,6 @@
 import { request, requestForm, type PageParams } from './http';
 import { qs, type Page } from './paged';
+import type { Banner, BannerFields, BannerLang, BannerList } from '../types/banner';
 import type { Branch, BranchImageKind } from '../types/branch';
 import type { BranchMenuPatch, BranchMenuRow, ItemAtBranch, TopSeller } from '../types/branchMenu';
 import type { Ingredient, MenuItem, MenuSize, SizeId } from '../types/menuItem';
@@ -146,5 +147,29 @@ export const ownerApi = {
   freezeAppUser: (id: string, reason: string) => request<AppUserDetail>(`/owner/app-users/${id}/freeze`, { method: 'POST', body: JSON.stringify({ reason }) }),
   unfreezeAppUser: (id: string) => request<AppUserDetail>(`/owner/app-users/${id}/unfreeze`, { method: 'POST' }),
   pointsMovesCsvUrl: (q: Omit<PointsQuery, 'page' | 'limit'> = {}) => `/api/owner/loyalty/moves${qs({ ...q, format: 'csv' })}`,
+  /* — home-screen banners in the customer app (docs/banners.md) — */
+  banners: () => request<BannerList>('/owner/banners'),
+  /** The picture and the fields in one request, so a banner never exists without its picture. */
+  createBanner: (image: File, fields: BannerFields) => {
+    const body = new FormData();
+    body.append('image', image);
+    for (const [k, v] of Object.entries(fields)) {
+      if (v === undefined) continue;
+      body.append(k, Array.isArray(v) ? JSON.stringify(v) : v === null ? '' : String(v));
+    }
+    return requestForm<Banner>('/owner/banners', body);
+  },
+  updateBanner: (id: string, fields: BannerFields) => request<Banner>(`/owner/banners/${id}`, { method: 'PATCH', body: JSON.stringify(fields) }),
+  /** The main picture, or one language's when `lang` is given. */
+  setBannerImage: (id: string, file: File, lang?: BannerLang) => {
+    const body = new FormData();
+    body.append('image', file);
+    return requestForm<Banner>(`/owner/banners/${id}/image${lang ? `/${lang}` : ''}`, body, 'PUT');
+  },
+  removeBannerImage: (id: string, lang: BannerLang) => request<Banner>(`/owner/banners/${id}/image/${lang}`, { method: 'DELETE' }),
+  /** Every banner's id exactly once; a stale list gets 409 BANNERS_CHANGED. */
+  reorderBanners: (ids: string[]) => request<BannerList>('/owner/banners/order', { method: 'PUT', body: JSON.stringify({ ids }) }),
+  deleteBanner: (id: string) => request<{ ok: true }>(`/owner/banners/${id}`, { method: 'DELETE' }),
+
   pointsMismatches: () => request<{ docs: PointsMismatch[] }>('/owner/loyalty/mismatches'),
 };
