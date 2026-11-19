@@ -104,7 +104,12 @@ OWNER_PHONE="$OWNER_PHONE"
 OWNER_PASSWORD="$OWNER_PASSWORD"
 JWT_SECRET=$(openssl rand -hex 48)
 CLIENT_ORIGIN=https://robusta.uz
-SMS_PROVIDER=console
+SMS_PROVIDER=eskiz
+ESKIZ_EMAIL="$ESKIZ_EMAIL"
+ESKIZ_PASSWORD="$ESKIZ_PASSWORD"
+ESKIZ_FROM=4546
+REVIEW_PHONE=+998000000000
+REVIEW_CODE=$(shuf -i 100000-999999 -n 1)
 PUSH_PROVIDER=fcm
 GOOGLE_APPLICATION_CREDENTIALS=/var/www/robusta/server/firebase-key.json
 EOF
@@ -117,7 +122,9 @@ chmod 600 server/.env
 | `JWT_SECRET` | Generated above. Changing it signs everyone out. |
 | `CLIENT_ORIGIN` | The public site URL. |
 | `NODE_ENV=production` | Makes the server refuse the `console` SMS provider (see below). |
-| `SMS_PROVIDER` | Only `console` is built in, and it is refused in production, so mobile-app OTP codes are **not delivered** until an SMS gateway is added in `server/src/lib/sms.ts`. |
+| `SMS_PROVIDER` | `eskiz` sends OTP codes through Eskiz (`server/src/lib/sms.ts`). `console` only logs them and is refused in production. |
+| `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, `ESKIZ_FROM` | The Eskiz API login from my.eskiz.uz → СМС → СМС шлюз, and the sender: `4546` until a nickname is approved. Eskiz delivers only texts approved under Мои тексты, so the three OTP texts in `otpSmsText` (`server/src/lib/i18n.ts`) must be approved first. A test-status account sends only Eskiz's own test texts. |
+| `REVIEW_PHONE`, `REVIEW_CODE` | The App Store / Google Play test account: this phone signs in with this fixed 6-digit code and no SMS is sent. `+998 00 000 00 00` cannot be anyone's real number. Give both to the reviewers in App Store Connect (App Review Information → Sign-in) and Play Console (App content → App access). Remove both lines to switch the account off. |
 | `PUSH_PROVIDER` | `fcm` sends order-ready push notifications through Firebase. Use `console` to just log them. |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Path to the Firebase service-account key file. Alternatively set `FIREBASE_SERVICE_ACCOUNT` to the key as one-line JSON, but a file avoids quoting problems. |
 

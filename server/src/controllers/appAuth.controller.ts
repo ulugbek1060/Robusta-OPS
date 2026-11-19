@@ -21,6 +21,12 @@ import { CUSTOMER_TOKEN_TTL_SECONDS, newGuestId, readGuestId, signCustomerToken,
 import { profileView } from './appProfile.controller.js';
 import { HOUR_MS } from '../lib/time.js';
 import { otpSmsText } from '../lib/i18n.js';
+import { env } from '../config/env.js';
+
+/** The App Store / Google Play review account, when one is configured. */
+function isReviewPhone(phone: string): boolean {
+  return !!env.review.phone && !!env.review.code && phone === env.review.phone;
+}
 
 // Per client address, on top of the per-phone limits below: one device
 // sweeping through many phone numbers is stopped here.
@@ -86,8 +92,12 @@ export async function requestOtp(req: Request, res: Response) {
     return;
   }
 
-  const sms = getSmsProvider();
-  if (!sms) {
+  // The store reviewers' account (env REVIEW_PHONE / REVIEW_CODE): same limits
+  // and same verify step, but the code is the fixed one and no SMS goes out, so
+  // it works before the SMS gateway does.
+  const review = isReviewPhone(phone);
+  const sms = review ? null : getSmsProvider();
+  if (!review && !sms) {
     res.status(503).json({ error: 'SMS delivery is not configured.' });
     return;
   }
@@ -113,7 +123,7 @@ export async function requestOtp(req: Request, res: Response) {
     return;
   }
 
-  const code = generateCode();
+  const code = review ? env.review.code : generateCode();
   await OtpCode.updateOne(
     { phone },
     {
@@ -129,7 +139,7 @@ export async function requestOtp(req: Request, res: Response) {
   );
 
   try {
-    await sms.send(phone, otpSmsText(req.lang, code, OTP_TTL_SECONDS / 60));
+    if (sms) await sms.send(phone, otpSmsText(req.lang, code, OTP_TTL_SECONDS / 60));
   } catch (err) {
     // The send stays counted against the limits, so a failing gateway cannot
     // be used to hammer the endpoint.
@@ -143,7 +153,7 @@ export async function requestOtp(req: Request, res: Response) {
     expiresInSeconds: OTP_TTL_SECONDS,
     resendAfterSeconds: OTP_RESEND_SECONDS,
     // Testing aid: only the dev console provider sets this, and it is refused in production.
-    ...(sms.exposesCode ? { devCode: code } : {}),
+    ...(sms?.exposesCode ? { devCode: code } : {}),
   });
 }
 

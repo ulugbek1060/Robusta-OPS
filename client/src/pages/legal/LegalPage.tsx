@@ -98,6 +98,7 @@ export default function LegalPage({ text }: { text: LegalText }) {
         <span className="text-muted">© {new Date().getFullYear()} Robusta</span>
         <a href={LEGAL_PATHS.privacy}>{t('privacy.link')}</a>
         <a href={LEGAL_PATHS.terms}>{t('terms.link')}</a>
+        <a href={LEGAL_PATHS.deletion}>{t('deletion.link')}</a>
       </footer>
     </div>
   );

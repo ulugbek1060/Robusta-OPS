@@ -9,7 +9,7 @@ export const CONTACT = {
 };
 
 /** The public URLs of the legal documents — the mobile app links to these too. */
-export const LEGAL_PATHS = { privacy: '/privacy-policy', terms: '/terms-of-use' } as const;
+export const LEGAL_PATHS = { privacy: '/privacy-policy', terms: '/terms-of-use', deletion: '/delete-account' } as const;
 
 export interface LegalSection {
   heading: string;

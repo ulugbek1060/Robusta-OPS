@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { AppCustomer, isProfileComplete, type AppCustomerDoc } from '../models/AppCustomer.js';
 import { Cart } from '../models/Cart.js';
 import { PushDevice } from '../models/PushDevice.js';
+import { OtpCode } from '../models/OtpCode.js';
 
 /** What the app is allowed to see of an account — no token version, no internals. */
 export function profileView(c: AppCustomerDoc) {
@@ -80,11 +81,12 @@ export async function updateProfile(req: Request, res: Response) {
  * the ticket) as its own sales record.
  */
 export async function deleteMe(req: Request, res: Response) {
-  const { id } = req.appCustomer as AppCustomerDoc;
+  const { id, phone } = req.appCustomer as AppCustomerDoc;
   await Promise.all([
     AppCustomer.deleteOne({ id }),
     Cart.deleteOne({ customerId: id }),
     PushDevice.deleteMany({ ownerKind: 'customer', ownerId: id }),
+    OtpCode.deleteMany({ phone }),
   ]);
   res.json({ ok: true });
 }
