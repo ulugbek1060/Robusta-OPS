@@ -9,6 +9,7 @@ import OwnerShop from './OwnerShop';
 import OwnerLoyalty from './OwnerLoyalty';
 import OwnerAppUsers from './OwnerAppUsers';
 import type { Branch } from '../../types/branch';
+import { useTopNav } from '../../components/useTopNav';
 import { BrandMark } from '../../components/BrandMark';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { useT } from '../../i18n/I18nContext';
@@ -39,6 +40,7 @@ const PAGE_META: Record<Tab, { kicker: MsgKey; title: MsgKey; subtitle: MsgKey }
 export default function OwnerPanel({ onLogout, onOpenBranch }: { onLogout: () => void; onOpenBranch: (b: Branch) => void }) {
   const { t } = useT();
   const [tab, setTab] = useState<Tab>('overview');
+  const navRef = useTopNav(tab);
   const { refreshAll, branches, menu } = useOwner();
   const meta = PAGE_META[tab];
 
@@ -55,7 +57,7 @@ export default function OwnerPanel({ onLogout, onOpenBranch }: { onLogout: () =>
           </span>
         </div>
 
-        <nav className="ad-side-nav">
+        <nav className="ad-side-nav" ref={navRef}>
           {TABS.map((item) => {
             const n = count(item.key);
             return (

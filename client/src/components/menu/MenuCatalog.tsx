@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Storefront, Fire, Drop, Clock, Coffee, Image as ImageIcon, ListDashes } from '@phosphor-icons/react';
 import { useMenuOps } from './MenuOps';
 import { priceText } from '../SizeEditor';
@@ -16,7 +16,7 @@ type SourceFilter = string;
 function Chip({ icon, value }: { icon: React.ReactNode; value: string | null }) {
   if (!value) return null;
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+    <span className="ow-mi-chip">
       {icon}
       {value}
     </span>
@@ -69,6 +69,14 @@ export default function MenuCatalog() {
   // Read from the live list, so an edit or a new photo shows up immediately.
   const selected = selectedId ? menu.find((m) => m.id === selectedId) ?? null : null;
 
+  // On narrow screens the detail is a sheet over the list; Escape closes it either way.
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !editing && !creating && setSelectedId(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedId, editing, creating]);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* The whole point of this screen: one catalogue, every filial. */}
@@ -96,9 +104,9 @@ export default function MenuCatalog() {
         </span>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('ownerMenu.search')} style={{ width: 'auto', flex: '1 1 180px', minWidth: 0 }} />
-        <select className="input" value={category} onChange={(e) => setCategory(e.target.value)} style={{ width: 'auto' }}>
+      <div className="ow-mi-toolbar">
+        <input className="input ow-mi-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('ownerMenu.search')} />
+        <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">{t('ownerMenu.allCategories')}</option>
           {MENU_CATEGORIES.map((c) => (
             <option key={c} value={c}>
@@ -107,7 +115,7 @@ export default function MenuCatalog() {
           ))}
         </select>
         {showSource && (
-          <select className="input" value={source} onChange={(e) => setSource(e.target.value)} style={{ width: 'auto' }} aria-label={t('menu.sourceFilter')}>
+          <select className="input" value={source} onChange={(e) => setSource(e.target.value)} aria-label={t('menu.sourceFilter')}>
             <option value="">{t('menu.sourceAll')}</option>
             <option value="chain">{t('menu.sourceChain')}</option>
             {scope === 'branch' ? (
@@ -121,7 +129,7 @@ export default function MenuCatalog() {
             )}
           </select>
         )}
-        <div style={{ display: 'flex', gap: 4 }} role="group" aria-label={t('menu.statusFilter')}>
+        <div className="ow-mi-status" role="group" aria-label={t('menu.statusFilter')}>
           {(
             [
               ['', t('menu.filterAll', { n: live.length })],
@@ -132,14 +140,14 @@ export default function MenuCatalog() {
             <button
               key={value || 'all'}
               className={`tag ${status === value ? (value === 'inactive' ? 'tag-danger' : 'tag-teal') : 'tag-neutral'}`}
-              style={{ border: 0, cursor: 'pointer' }}
+              aria-pressed={status === value}
               onClick={() => setStatus(value)}
             >
               {label}
             </button>
           ))}
         </div>
-        <button className="btn btn-primary" onClick={() => setCreating(true)} style={{ gap: 6 }}>
+        <button className="btn btn-primary ow-mi-add" onClick={() => setCreating(true)}>
           <Plus /> {t('common.newItem')}
         </button>
       </div>
@@ -167,77 +175,65 @@ export default function MenuCatalog() {
             return (
               <article
                 key={item.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={item.id === selectedId}
                 onClick={() => setSelectedId(item.id)}
-                className={`ow-menu-card${item.id === selectedId ? ' is-selected' : ''}`}
-                style={item.available ? undefined : { opacity: 0.6 }}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSelectedId(item.id))}
+                className={`ow-menu-card ow-mi${item.id === selectedId ? ' is-selected' : ''}${item.available ? '' : ' is-off'}`}
               >
-                <div
-                  style={{
-                    height: 116,
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--color-neutral-900)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    overflow: 'hidden',
-                  }}
-                >
-                  {item.imageUrl ? (
-                    <img src={item.imageUrl} alt={item.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  ) : (
-                    <ImageIcon style={{ fontSize: 22, opacity: 0.4 }} />
-                  )}
+                <div className="ow-mi-photo">
+                  {item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : <ImageIcon aria-hidden />}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                  <div className="min-w-0">
-                    <h3 style={{ fontSize: 16, margin: '0 0 2px' }}>{item.name}</h3>
+                <div className="ow-mi-body">
+                  <div className="ow-mi-head">
+                    <h3 className="ow-mi-name">{item.name}</h3>
+                    <div className="ow-mi-price">
+                      {listedHere(item) ? priceText(soldHere(item)) : <span className="tag tag-neutral">{t('branchMenu.notSoldHere')}</span>}
+                    </div>
+                  </div>
+
+                  <div className="ow-mi-tags">
                     <span className="tag tag-neutral">{t(`category.${item.category}`)}</span>
                     {enabledSizes(item).length > 0 && (
-                      <span className="tag tag-outline" style={{ marginLeft: 4 }} title={t('sizes.title')}>
+                      <span className="tag tag-outline" title={t('sizes.title')}>
                         {enabledSizes(item).map((s) => SIZE_LABELS[s.id]).join(' · ')}
                       </span>
                     )}
                   </div>
-                  <div className="ml-auto shrink-0 text-right" style={{ fontFamily: 'var(--font-heading)', fontSize: 16 }}>
-                    {listedHere(item) ? priceText(soldHere(item)) : <span className="tag tag-neutral">{t('branchMenu.notSoldHere')}</span>}
+
+                  {item.description && <p className="ow-mi-desc text-muted fs-13">{item.description}</p>}
+
+                  <div className="ow-mi-chips text-muted fs-12">
+                    <Chip icon={<Coffee />} value={item.roast ? t(`roast.${item.roast}`) : null} />
+                    <Chip icon={<Fire />} value={typeof item.caffeineMg === 'number' ? t('unit.mg', { n: item.caffeineMg }) : null} />
+                    <Chip icon={<Drop />} value={typeof item.calories === 'number' ? t('unit.kcal', { n: item.calories }) : null} />
+                    <Chip icon={<Clock />} value={typeof item.prepMinutes === 'number' ? t('unit.min', { n: item.prepMinutes }) : null} />
+                    <Chip icon={<ListDashes />} value={count > 0 ? t('ownerMenu.ingredients', { n: count }) : null} />
                   </div>
-                </div>
 
-                {item.description && (
-                  <p className="text-muted fs-13" style={{ margin: 0 }}>
-                    {item.description}
-                  </p>
-                )}
-
-                <div className="text-muted fs-12" style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  <Chip icon={<Coffee />} value={item.roast ? t(`roast.${item.roast}`) : null} />
-                  <Chip icon={<Fire />} value={typeof item.caffeineMg === 'number' ? t('unit.mg', { n: item.caffeineMg }) : null} />
-                  <Chip icon={<Drop />} value={typeof item.calories === 'number' ? t('unit.kcal', { n: item.calories }) : null} />
-                  <Chip icon={<Clock />} value={typeof item.prepMinutes === 'number' ? t('unit.min', { n: item.prepMinutes }) : null} />
-                  <Chip icon={<ListDashes />} value={count > 0 ? t('ownerMenu.ingredients', { n: count }) : null} />
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
-                  <span className={`tag ${item.available ? 'tag-teal' : 'tag-danger'}`}>{item.available ? t('menu.active') : t('menu.inactive')}</span>
-                  {/* Whose item: the branch panel tells chain from its own; the owner sees which branch owns one. */}
-                  {scope === 'branch' ? (
-                    <span className="tag tag-outline">{item.branchId ? t('menu.ownTag') : t('menu.chainTag')}</span>
-                  ) : (
-                    item.branchId && (
-                      <span className="tag tag-outline" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                        <Storefront /> {branchName(item.branchId)}
-                      </span>
-                    )
-                  )}
-                  <span className="text-muted ml-auto fs-12">
-                    {t('ownerMenu.viewDetails')}
-                  </span>
+                  <div className="ow-mi-foot">
+                    <span className={`tag ${item.available ? 'tag-teal' : 'tag-danger'}`}>{item.available ? t('menu.active') : t('menu.inactive')}</span>
+                    {/* Whose item: the branch panel tells chain from its own; the owner sees which branch owns one. */}
+                    {scope === 'branch' ? (
+                      <span className="tag tag-outline">{item.branchId ? t('menu.ownTag') : t('menu.chainTag')}</span>
+                    ) : (
+                      item.branchId && (
+                        <span className="tag tag-outline ow-mi-branch">
+                          <Storefront /> {branchName(item.branchId)}
+                        </span>
+                      )
+                    )}
+                    <span className="ow-mi-more text-muted fs-12">{t('ownerMenu.viewDetails')}</span>
+                  </div>
                 </div>
               </article>
             );
           })}
         </div>
 
+        {selected && <div className="ow-mi-backdrop" onClick={() => setSelectedId(null)} aria-hidden />}
         {selected && (
           <MenuItemDetail
             key={selected.id}

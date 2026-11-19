@@ -22,6 +22,7 @@ import AdminAnalytics from './AdminAnalytics';
 import AdminSettings from './AdminSettings';
 import CounterOrderDialog from './CounterOrderDialog';
 import PendingOrdersAlert from './PendingOrdersAlert';
+import { useTopNav } from '../../components/useTopNav';
 import { BrandMark } from '../../components/BrandMark';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { useT } from '../../i18n/I18nContext';
@@ -53,6 +54,7 @@ const PAGE_META: Record<Tab, { kicker: MsgKey; title: MsgKey; subtitle: MsgKey }
 export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () => void; onBackToOwner?: () => void }) {
   const { t } = useT();
   const [tab, setTab] = useState<Tab>('live');
+  const navRef = useTopNav(tab);
   const [counterOrderOpen, setCounterOrderOpen] = useState(false);
   const { orders, q, setQ, refreshOrders, store } = useAdmin();
 
@@ -75,7 +77,7 @@ export default function AdminLayout({ onLogout, onBackToOwner }: { onLogout: () 
           </span>
         </div>
 
-        <nav className="ad-side-nav">
+        <nav className="ad-side-nav" ref={navRef}>
           {TABS.map((item) => (
             <button key={item.key} onClick={() => goTab(item.key)} className={`ad-nav-btn${item.key === tab ? ' is-active' : ''}`}>
               <item.Icon style={{ fontSize: 16, flexShrink: 0 }} />

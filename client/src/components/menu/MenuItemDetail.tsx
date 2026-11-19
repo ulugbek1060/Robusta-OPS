@@ -77,7 +77,7 @@ export default function MenuItemDetail({
   const ownerBranch = scope === 'owner' && item.branchId ? branches?.find((b) => b.id === item.branchId)?.name ?? item.branchId : null;
 
   return (
-    <aside className="ow-detail">
+    <aside className="ow-detail ow-mi-detail" aria-label={item.name}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
         <div className="min-w-0">
           <div className="text-muted" style={{ fontSize: 11, letterSpacing: '0.09em', textTransform: 'uppercase' }}>
