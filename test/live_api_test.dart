@@ -107,9 +107,13 @@ void main() {
       final customers = await repo.customers(q: '');
       if (customers.docs.isNotEmpty) {
         final (c, _) = await repo.customer(customers.docs.first.id);
-        final up = await repo.adjustPoints(c.id, 5);
+        final up = await repo.adjustPoints(c.id, 5, 'live test');
         expect(up.loyaltyPoints, c.loyaltyPoints + 5);
-        await repo.adjustPoints(c.id, -5);
+        // Both corrections land in the history, newest first.
+        final moves = await repo.pointsMoves(c.id, limit: 1);
+        expect(moves.single.delta, 5);
+        expect(moves.single.note, 'live test');
+        await repo.adjustPoints(c.id, -5, 'live test undo');
       }
 
       final a = await repo.analytics(30);

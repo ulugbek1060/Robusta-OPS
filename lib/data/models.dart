@@ -1138,3 +1138,41 @@ class ShopStats {
     );
   }
 }
+
+/// One change to a customer's loyalty balance (docs/loyalty-points.md in
+/// robusta-web). `reason` stays a string: later stages add new ones, and an
+/// older app should still list them.
+class PointsMove {
+  const PointsMove({
+    required this.id,
+    required this.delta,
+    required this.balanceAfter,
+    required this.reason,
+    required this.byName,
+    required this.note,
+    required this.at,
+    this.orderId,
+  });
+
+  final String id;
+  final int delta;
+  final int balanceAfter;
+  final String reason;
+  final String byName;
+  final String note;
+  final DateTime at;
+  final String? orderId;
+
+  factory PointsMove.fromJson(Json j) => PointsMove(
+    id: _str(j['id']),
+    delta: (_num(j['delta']) ?? 0).toInt(),
+    balanceAfter: (_num(j['balanceAfter']) ?? 0).toInt(),
+    reason: _str(j['reason']),
+    byName: _str(j['byName']),
+    note: _str(j['note']),
+    at: _date(j['at']) ?? DateTime.now(),
+    orderId: j['orderId'] is String && (j['orderId'] as String).isNotEmpty
+        ? j['orderId'] as String
+        : null,
+  );
+}

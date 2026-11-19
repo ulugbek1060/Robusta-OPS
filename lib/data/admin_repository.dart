@@ -200,10 +200,27 @@ class AdminRepository {
     ),
   );
 
-  Future<Customer> adjustPoints(String id, int delta) async =>
+  /// A manual correction; the server requires `note` (why) and keeps it in
+  /// the points history.
+  Future<Customer> adjustPoints(String id, int delta, String note) async =>
       Customer.fromJson(
-        await _api.post('/admin/customers/$id/points', body: {'delta': delta}),
+        await _api.post(
+          '/admin/customers/$id/points',
+          body: {'delta': delta, 'note': note},
+        ),
       );
+
+  /// One customer's points history, newest first.
+  Future<List<PointsMove>> pointsMoves(
+    String customerId, {
+    int limit = 10,
+  }) async => Paged.fromJson(
+    await _api.get(
+      '/admin/loyalty/moves',
+      query: {'customerId': customerId, 'limit': limit},
+    ),
+    PointsMove.fromJson,
+  ).docs;
 
   // ---- Analytics & store ----
 

@@ -474,6 +474,43 @@ class S {
     return _t('$signed points', '$signed ball', 'Баллы: $signed');
   }
 
+  String get pointsReason =>
+      _t('Reason (required)', 'Sabab (majburiy)', 'Причина (обязательно)');
+  String get pointsReasonRequired => _t(
+    'Write why the points are changing.',
+    "Ballar nima uchun o'zgarayotganini yozing.",
+    'Укажите причину изменения баллов.',
+  );
+  String get pointsHistory =>
+      _t('Points history', 'Ballar tarixi', 'История баллов');
+  String get pointsHistoryEmpty => _t(
+    'No points changes yet',
+    "Ballar hali o'zgarmagan",
+    'Изменений баллов пока нет',
+  );
+  String pointsReasonLabel(String r) => switch (r) {
+    'opening' => _t(
+      'Opening balance',
+      "Boshlang'ich balans",
+      'Начальный баланс',
+    ),
+    'earn' => _t('Earned', "Yig'ildi", 'Начислено'),
+    'manual' => _t('Manual', "Qo'lda", 'Вручную'),
+    'redeem' => _t('Spent', 'Sarflandi', 'Списано'),
+    'refund' => _t('Returned', 'Qaytarildi', 'Возвращено'),
+    'signup' => _t(
+      'Sign-up bonus',
+      "Ro'yxatdan o'tish bonusi",
+      'Бонус за регистрацию',
+    ),
+    'birthday' => _t(
+      'Birthday bonus',
+      "Tug'ilgan kun bonusi",
+      'Бонус ко дню рождения',
+    ),
+    'expire' => _t('Expired', "Muddati o'tdi", 'Сгорели'),
+    _ => r,
+  };
   String get pointsInvalid => _t(
     'Enter a whole number, e.g. 50 or -20.',
     'Butun son kiriting, masalan 50 yoki -20.',

@@ -25,6 +25,7 @@ class CustomerDetailScreen extends ConsumerStatefulWidget {
 class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
   Customer? _customer;
   List<Order> _orders = const [];
+  List<PointsMove>? _moves;
   Object? _error;
   bool _changed = false;
   bool _busy = false;
@@ -33,6 +34,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   final _delta = TextEditingController();
+  final _note = TextEditingController();
 
   @override
   void initState() {
@@ -46,6 +48,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
     _phone.dispose();
     _email.dispose();
     _delta.dispose();
+    _note.dispose();
     super.dispose();
   }
 
@@ -63,6 +66,17 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       });
     } catch (e) {
       if (mounted) setState(() => _error = e);
+    }
+    _loadMoves();
+  }
+
+  /// The history is extra: if it fails the rest of the screen still works.
+  Future<void> _loadMoves() async {
+    try {
+      final moves = await ref.read(repoProvider).pointsMoves(widget.id);
+      if (mounted) setState(() => _moves = moves);
+    } catch (_) {
+      if (mounted) setState(() => _moves = const []);
     }
   }
 
@@ -103,15 +117,24 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       showSnack(context, s.pointsInvalid, error: true);
       return;
     }
+    final note = _note.text.trim();
+    if (note.isEmpty) {
+      showSnack(context, s.pointsReasonRequired, error: true);
+      return;
+    }
     setState(() => _busy = true);
     try {
-      final c = await ref.read(repoProvider).adjustPoints(widget.id, delta);
+      final c = await ref
+          .read(repoProvider)
+          .adjustPoints(widget.id, delta, note);
       if (!mounted) return;
       setState(() {
         _customer = c;
         _changed = true;
         _delta.clear();
+        _note.clear();
       });
+      _loadMoves();
       FocusScope.of(context).unfocus();
       showSnack(context, s.pointsFlash(delta));
     } catch (e) {
@@ -147,56 +170,120 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                 ),
                 children: [
                   Panel(
-                    child: Row(
+                    child: Column(
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.points.toUpperCase(),
-                                style: overline(context),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    s.points.toUpperCase(),
+                                    style: overline(context),
+                                  ),
+                                  const SizedBox(height: AppSpace.xxs),
+                                  Text(
+                                    '${c.loyaltyPoints}',
+                                    style: display(AppFont.display),
+                                  ),
+                                  Text(
+                                    s.tier(Tier.of(c.loyaltyPoints)),
+                                    style: sans(
+                                      fontSize: AppFont.body,
+                                      color: context.colors.muted,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: AppSpace.xxs),
-                              Text(
-                                '${c.loyaltyPoints}',
-                                style: display(AppFont.display),
-                              ),
-                              Text(
-                                s.tier(Tier.of(c.loyaltyPoints)),
-                                style: sans(
-                                  fontSize: AppFont.body,
-                                  color: context.colors.muted,
+                            ),
+                            SizedBox(
+                              width: 110,
+                              child: TextField(
+                                controller: _delta,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      signed: true,
+                                    ),
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(
+                                    RegExp(r'^-?\d*'),
+                                  ),
+                                ],
+                                decoration: InputDecoration(
+                                  hintText: s.pointsDelta,
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(
-                          width: 110,
-                          child: TextField(
-                            controller: _delta,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              signed: true,
                             ),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'^-?\d*'),
-                              ),
-                            ],
-                            decoration: InputDecoration(
-                              hintText: s.pointsDelta,
+                            const SizedBox(width: AppSpace.sm),
+                            FilledButton(
+                              onPressed: _busy ? null : _adjust,
+                              child: Text(s.apply),
                             ),
-                          ),
+                          ],
                         ),
-                        const SizedBox(width: AppSpace.sm),
-                        FilledButton(
-                          onPressed: _busy ? null : _adjust,
-                          child: Text(s.apply),
+                        const SizedBox(height: AppSpace.md),
+                        TextField(
+                          controller: _note,
+                          maxLength: 500,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(
+                            hintText: s.pointsReason,
+                            counterText: '',
+                          ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: AppSpace.x5l),
+                  Text(s.pointsHistory.toUpperCase(), style: overline(context)),
+                  const SizedBox(height: AppSpace.sm),
+                  if (_moves == null)
+                    const Padding(
+                      padding: EdgeInsets.all(AppSpace.lg),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_moves!.isEmpty)
+                    Text(
+                      s.pointsHistoryEmpty,
+                      style: sans(
+                        fontSize: AppFont.body,
+                        color: context.colors.muted,
+                      ),
+                    ),
+                  for (final m in _moves ?? const <PointsMove>[])
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(
+                        s.pointsReasonLabel(m.reason),
+                        style: sans(
+                          fontSize: AppFont.bodyLg,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        [
+                          s.when(m.at),
+                          if (m.orderId != null) s.orderN(m.orderId!),
+                          if (m.note.isNotEmpty) m.note,
+                          if (m.reason == 'manual') m.byName,
+                        ].join(' · '),
+                        style: sans(
+                          fontSize: AppFont.body,
+                          color: context.colors.muted,
+                        ),
+                      ),
+                      trailing: Text(
+                        m.delta > 0 ? '+${m.delta}' : '${m.delta}',
+                        style: display(
+                          AppFont.title,
+                          color: m.delta > 0
+                              ? context.colors.forest
+                              : context.colors.danger,
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: AppSpace.x5l),
                   Text(s.contact.toUpperCase(), style: overline(context)),
                   const SizedBox(height: AppSpace.sm),
