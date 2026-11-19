@@ -54,12 +54,31 @@ async function statsFor(branchId: string | undefined, customerIds: string[]): Pr
   return new Map(rows.map(({ _id, ...stats }) => [_id, stats]));
 }
 
+/**
+ * `?members=true` is the loyalty view: only customers holding points, most
+ * points first, plus a `summary` of the whole branch (points outstanding and
+ * how many hold any) — so the staff app pages it instead of loading everyone.
+ */
 export async function listCustomers(req: Request, res: Response) {
   const query = readPageQuery(req);
-  const filter = andFilters(branchFilter(req), searchFilter(req.query.q, ['name', 'phone', 'email']));
-  const page = await paginate<{ id: string; branchId: string }>(Customer, filter, query, { sort: { name: 1, _id: 1 } });
+  const members = req.query.members === 'true';
+  const filter = andFilters(
+    branchFilter(req),
+    members ? { loyaltyPoints: { $gt: 0 } } : null,
+    searchFilter(req.query.q, ['name', 'phone', 'email'])
+  );
+  const sort = members ? { loyaltyPoints: -1, name: 1, _id: 1 } : { name: 1, _id: 1 };
+  const page = await paginate<{ id: string; branchId: string }>(Customer, filter, query, { sort });
   const stats = await statsFor(req.branchId, page.docs.map((c) => c.id));
-  res.json({ ...page, docs: page.docs.map((c) => ({ ...c, ...(stats.get(c.id) ?? NO_STATS) })) });
+  const body: Record<string, unknown> = { ...page, docs: page.docs.map((c) => ({ ...c, ...(stats.get(c.id) ?? NO_STATS) })) };
+  if (members) {
+    const [totals] = await Customer.aggregate<{ outstanding: number; enrolled: number }>([
+      { $match: { ...(req.branchId ? { branchId: req.branchId } : {}), loyaltyPoints: { $gt: 0 } } },
+      { $group: { _id: null, outstanding: { $sum: '$loyaltyPoints' }, enrolled: { $sum: 1 } } },
+    ]);
+    body.summary = { outstanding: totals?.outstanding ?? 0, enrolled: totals?.enrolled ?? 0 };
+  }
+  res.json(body);
 }
 
 /** How many of a customer's tickets the detail panel shows; the totals still count them all. */
