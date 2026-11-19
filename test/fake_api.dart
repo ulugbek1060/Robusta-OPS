@@ -113,6 +113,15 @@ class FakeApi implements HttpClientAdapter {
   /// When true, every request fails as if the phone had no network.
   bool offline = false;
 
+  /// What `GET /banners` answers with (docs/banners.md). Empty by default.
+  List<Map<String, dynamic>> banners = [];
+
+  /// When true, `GET /banners` fails with a server error.
+  bool bannersFail = false;
+
+  /// `?branchId=` of the latest `GET /banners`, `null` when it had none.
+  String? bannersBranchId;
+
   /// The cart as it was when the last order was placed: what the server puts
   /// back when the café declines the order or lets it time out.
   Map<String, int> _placedLines = {};
@@ -345,6 +354,14 @@ class FakeApi implements HttpClientAdapter {
             : {'kind': 'customer', 'profile': _profile};
       case 'GET /me':
         out = _profile;
+      case 'GET /banners':
+        bannersBranchId = o.queryParameters['branchId'] as String?;
+        if (bannersFail) {
+          status = 500;
+          out = {'error': 'Something went wrong'};
+          break;
+        }
+        out = {'docs': banners};
       case 'POST /auth/otp/request':
         out = {
           'ok': true,

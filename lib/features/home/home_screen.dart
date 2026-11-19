@@ -23,6 +23,7 @@ import '../../widgets/motion.dart';
 import '../branches/branch_screen.dart';
 import '../branches/branch_sheet.dart';
 import '../branches/branches_map_screen.dart';
+import 'banner_carousel.dart';
 import 'branch_carousel.dart';
 import '../menu/item_detail_screen.dart';
 import '../orders/order_detail_screen.dart';
@@ -261,6 +262,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(cartProvider);
     ref.invalidate(menuProvider);
     ref.invalidate(topSellersProvider);
+    ref.invalidate(bannersProvider);
     ref.invalidate(shopProductsProvider);
     await ref.read(menuProvider.future).catchError((_) => <MenuItem>[]);
   }
@@ -288,6 +290,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SliverToBoxAdapter(child: _ActiveOrder()),
             // Every branch with its photo and drinks; out of the way while searching.
             if (query.trim().isEmpty) ...[
+              // The owner's banners (docs/banners.md); nothing at all when there are none.
+              const SliverToBoxAdapter(child: BannerCarousel()),
               const SliverToBoxAdapter(child: BranchCarousel()),
               // What sells best, under the branches.
               const SliverToBoxAdapter(child: TopSellersRow()),

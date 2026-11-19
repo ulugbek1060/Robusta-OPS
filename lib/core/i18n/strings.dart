@@ -448,6 +448,10 @@ class S {
           : 'филиалов'}',
     _ => n == 1 ? '1 branch' : '$n branches',
   };
+
+  /// Screen-reader label for a banner that has no description of its own.
+  String bannerOf(int i, int n) =>
+      _t('Banner $i of $n', 'Banner $i / $n', 'Баннер $i из $n');
   String get topSellers =>
       _t('Top sellers', "Eng ko'p sotilganlar", 'Хиты продаж');
   String get pickedForYou => _t(

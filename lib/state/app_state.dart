@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/i18n/app_lang.dart';
+import '../data/models/banner.dart';
 import '../data/models/menu.dart';
 import 'branch_state.dart';
+import 'language_state.dart';
 import 'providers.dart';
 import 'session.dart';
 
@@ -76,6 +78,15 @@ final menuProvider = FutureProvider<List<MenuItem>>((ref) {
 final topSellersProvider = FutureProvider<List<TopSeller>>((ref) {
   final branchId = ref.watch(currentBranchProvider.select((b) => b?.id));
   return ref.watch(menuRepositoryProvider).topSellers(branchId: branchId);
+});
+
+/// The banner row on home (docs/banners.md): live banners for the cart's
+/// branch, or the every-branch ones before one is chosen. Refetched when the
+/// language changes, since a banner may have a picture per language.
+final bannersProvider = FutureProvider<List<HomeBanner>>((ref) {
+  final branchId = ref.watch(currentBranchProvider.select((b) => b?.id));
+  ref.watch(languageProvider);
+  return ref.watch(menuRepositoryProvider).banners(branchId: branchId);
 });
 
 /// What one branch sells, at its prices — its page in the app.

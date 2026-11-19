@@ -1,4 +1,5 @@
 import '../../core/api/api_client.dart';
+import '../models/banner.dart';
 import '../models/menu.dart';
 import '../models/paged.dart';
 
@@ -13,6 +14,20 @@ class MenuRepository {
       for (final b in j['docs'] as List? ?? const [])
         Branch.fromJson(b as Map<String, dynamic>),
     ];
+  }
+
+  /// The live home-screen banners for [branchId] (or the every-branch ones
+  /// before a branch is chosen), in order, in the `Accept-Language` language.
+  Future<List<HomeBanner>> banners({String? branchId}) async {
+    final j = await _api.get(
+      '/banners',
+      auth: false,
+      query: {'branchId': ?branchId},
+    );
+    return [
+      for (final d in j['docs'] as List? ?? const [])
+        if (d is Map<String, dynamic>) HomeBanner.fromJson(d),
+    ].where((b) => b.image.isNotEmpty).toList();
   }
 
   /// One branch with its profile (logo, background photo, bio).
