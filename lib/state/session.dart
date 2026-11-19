@@ -81,6 +81,16 @@ class SessionController extends Notifier<SessionState> {
     await ref.read(profileRepositoryProvider).save(input),
   );
 
+  /// Pull-to-refresh on the profile: re-reads `GET /auth/session` for the
+  /// latest name and phone. A guest has nothing to re-read. A failure throws
+  /// and leaves the session as it was (a 401 is handled by the client).
+  Future<void> refreshProfile() async {
+    if (state.profile == null) return;
+    final info = await ref.read(authRepositoryProvider).session();
+    final p = info.profile;
+    if (p != null && state.profile != null) state = _withProfile(p);
+  }
+
   /// Revokes the account's tokens, then falls back to `unknown` so the gate fetches a fresh guest token.
   Future<void> signOut() async {
     try {

@@ -5,12 +5,14 @@ import '../../core/i18n/strings.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../state/app_state.dart';
 import '../../state/branch_state.dart';
+import '../../state/cart_state.dart';
 import '../../state/orders_state.dart';
 import '../../state/push_state.dart';
 import '../../state/session.dart';
 import '../../state/theme_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/logo_refresh.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/settings.dart';
 import 'profile_sheets.dart';
@@ -26,6 +28,25 @@ import '../../core/app_icons.dart';
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
+  /// Pull to refresh: the account, the order counts and the chosen branch
+  /// (which comes with the cart). Whatever fails keeps showing what it had,
+  /// with one message saying the refresh did not go through.
+  Future<void> _refresh(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final s = context.s;
+    ref.invalidate(ordersProvider);
+    ref.invalidate(cartProvider);
+    try {
+      await Future.wait([
+        ref.read(sessionProvider.notifier).refreshProfile(),
+        ref.read(ordersProvider.future),
+        ref.read(cartProvider.future),
+      ]);
+    } catch (e) {
+      showSnack(messenger, errorText(e, s), kind: SnackKind.error);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(sessionProvider.select((s) => s.profile));
@@ -37,230 +58,239 @@ class ProfileScreen extends ConsumerWidget {
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpace.page,
-          AppSpace.x2l,
-          AppSpace.page,
-          kNavClearance,
-        ),
-        children: [
-          FadeSlideIn(
-            child: Container(
-              padding: const EdgeInsets.all(AppSpace.page),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF62823D), AppColors.green],
-                ),
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.green.withValues(alpha: 0.28),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
+      child: LogoRefresh(
+        onRefresh: () => _refresh(context, ref),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            AppSpace.x2l,
+            AppSpace.page,
+            kNavClearance,
+          ),
+          children: [
+            FadeSlideIn(
+              child: Container(
+                padding: const EdgeInsets.all(AppSpace.page),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF62823D), AppColors.green],
                   ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 32,
-                        backgroundColor: AppColors.sage,
-                        child: guest
-                            ? Icon(
-                                AppIcons.profile,
-                                color: AppColors.forest,
-                                size: AppIcon.xl,
-                              )
-                            : Text(
-                                initials(profile?.fullName ?? ''),
-                                style: TextStyle(
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.green.withValues(alpha: 0.28),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 32,
+                          backgroundColor: AppColors.sage,
+                          child: guest
+                              ? Icon(
+                                  AppIcons.profile,
                                   color: AppColors.forest,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: AppFont.h3,
+                                  size: AppIcon.xl,
+                                )
+                              : Text(
+                                  initials(profile?.fullName ?? ''),
+                                  style: TextStyle(
+                                    color: AppColors.forest,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: AppFont.h3,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: AppSpace.x2l),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                guest
+                                    ? context.s.guest
+                                    : profile?.fullName ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: display(
+                                  AppFont.h2,
+                                  color: AppColors.onGreen,
                                 ),
                               ),
-                      ),
-                      const SizedBox(width: AppSpace.x2l),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              guest ? context.s.guest : profile?.fullName ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: display(
-                                AppFont.h2,
-                                color: AppColors.onGreen,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpace.xxs),
-                            Text(
-                              guest
-                                  ? context.s.orderingWithoutAccount
-                                  : [
-                                      if (profile != null) '+${profile.phone}',
-                                      if (since != null) context.s.since(since),
-                                    ].join(' · '),
-                              style: TextStyle(
-                                color: AppColors.onGreen.withValues(
-                                  alpha: 0.75,
+                              const SizedBox(height: AppSpace.xxs),
+                              Text(
+                                guest
+                                    ? context.s.orderingWithoutAccount
+                                    : [
+                                        if (profile != null)
+                                          '+${profile.phone}',
+                                        if (since != null)
+                                          context.s.since(since),
+                                      ].join(' · '),
+                                style: TextStyle(
+                                  color: AppColors.onGreen.withValues(
+                                    alpha: 0.75,
+                                  ),
+                                  fontSize: AppFont.bodyMd,
                                 ),
-                                fontSize: AppFont.bodyMd,
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpace.x3l),
+                    Row(
+                      children: [
+                        _Stat(
+                          value: orders == null ? '–' : '${orders.totalDocs}',
+                          label: context.s.statOrders,
+                        ),
+                        const SizedBox(width: AppSpace.md),
+                        _Stat(
+                          value: orders == null
+                              ? '–'
+                              : '${orders.docs.where((o) => !o.status.isFinal).length}',
+                          label: context.s.statInProgress,
+                        ),
+                        const SizedBox(width: AppSpace.md),
+                        _Stat(value: '$favorites', label: context.s.statSaved),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (guest) ...[
+              const SizedBox(height: AppSpace.x3l),
+              FadeSlideIn(
+                delay: Motion.stagger(1),
+                child: SignUpNudge(
+                  title: context.s.earnPointsTitle,
+                  body: context.s.earnPointsBody,
+                  action: context.s.signUpOrSignIn,
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpace.x3l),
+            FadeSlideIn(
+              delay: Motion.stagger(2),
+              child: SettingsGroup(
+                children: [
+                  if (!guest)
+                    SettingsRow(
+                      icon: AppIcons.profile,
+                      title: context.s.yourDetails,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              const ProfileSetupScreen(editing: true),
                         ),
                       ),
-                    ],
+                    ),
+                  SettingsRow(
+                    icon: AppIcons.orders,
+                    title: context.s.orderHistory,
+                    subtitle: orders == null
+                        ? null
+                        : context.s.orderCount(orders.totalDocs),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const OrdersScreen(),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: AppSpace.x3l),
-                  Row(
-                    children: [
-                      _Stat(
-                        value: orders == null ? '–' : '${orders.totalDocs}',
-                        label: context.s.statOrders,
-                      ),
-                      const SizedBox(width: AppSpace.md),
-                      _Stat(
-                        value: orders == null
-                            ? '–'
-                            : '${orders.docs.where((o) => !o.status.isFinal).length}',
-                        label: context.s.statInProgress,
-                      ),
-                      const SizedBox(width: AppSpace.md),
-                      _Stat(value: '$favorites', label: context.s.statSaved),
-                    ],
+                  SettingsRow(
+                    icon: AppIcons.branch,
+                    title: context.s.pickupStore,
+                    subtitle: branch?.name ?? context.s.chooseBranch,
+                    onTap: () => showBranchSheet(context),
+                  ),
+                  SettingsRow(
+                    icon: AppIcons.map,
+                    title: context.s.branchesOnMap,
+                    subtitle: context.s.branchesOnMapSubtitle,
+                    onTap: () => openBranchesMap(context),
                   ),
                 ],
               ),
             ),
-          ),
-          if (guest) ...[
-            const SizedBox(height: AppSpace.x3l),
+            const SizedBox(height: AppSpace.xl),
             FadeSlideIn(
-              delay: Motion.stagger(1),
-              child: SignUpNudge(
-                title: context.s.earnPointsTitle,
-                body: context.s.earnPointsBody,
-                action: context.s.signUpOrSignIn,
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpace.x3l),
-          FadeSlideIn(
-            delay: Motion.stagger(2),
-            child: SettingsGroup(
-              children: [
-                if (!guest)
+              delay: Motion.stagger(3),
+              child: SettingsGroup(
+                children: [
                   SettingsRow(
-                    icon: AppIcons.profile,
-                    title: context.s.yourDetails,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ProfileSetupScreen(editing: true),
-                      ),
+                    icon: AppIcons.payment,
+                    title: context.s.paymentMethod,
+                    subtitle: context.s.paymentSystem,
+                    onTap: () => showPaymentSheet(context),
+                  ),
+                  const _NotificationsRow(),
+                  SettingsRow(
+                    icon: AppIcons.language,
+                    title: context.s.language,
+                    subtitle: context.lang.nativeName,
+                    onTap: () => showLanguageSheet(context, ref),
+                  ),
+                  SettingsRow(
+                    icon: AppIcons.theme,
+                    title: context.s.appearance,
+                    subtitle: themeModeLabel(
+                      context,
+                      ref.watch(themeModeProvider),
                     ),
+                    onTap: () => showThemeSheet(context, ref),
                   ),
-                SettingsRow(
-                  icon: AppIcons.orders,
-                  title: context.s.orderHistory,
-                  subtitle: orders == null
-                      ? null
-                      : context.s.orderCount(orders.totalDocs),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OrdersScreen(),
-                    ),
-                  ),
-                ),
-                SettingsRow(
-                  icon: AppIcons.branch,
-                  title: context.s.pickupStore,
-                  subtitle: branch?.name ?? context.s.chooseBranch,
-                  onTap: () => showBranchSheet(context),
-                ),
-                SettingsRow(
-                  icon: AppIcons.map,
-                  title: context.s.branchesOnMap,
-                  subtitle: context.s.branchesOnMapSubtitle,
-                  onTap: () => openBranchesMap(context),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpace.xl),
-          FadeSlideIn(
-            delay: Motion.stagger(3),
-            child: SettingsGroup(
-              children: [
-                SettingsRow(
-                  icon: AppIcons.payment,
-                  title: context.s.paymentMethod,
-                  subtitle: context.s.paymentSystem,
-                  onTap: () => showPaymentSheet(context),
-                ),
-                const _NotificationsRow(),
-                SettingsRow(
-                  icon: AppIcons.language,
-                  title: context.s.language,
-                  subtitle: context.lang.nativeName,
-                  onTap: () => showLanguageSheet(context, ref),
-                ),
-                SettingsRow(
-                  icon: AppIcons.theme,
-                  title: context.s.appearance,
-                  subtitle: themeModeLabel(
-                    context,
-                    ref.watch(themeModeProvider),
-                  ),
-                  onTap: () => showThemeSheet(context, ref),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpace.xl),
-          FadeSlideIn(
-            delay: Motion.stagger(4),
-            child: SettingsGroup(
-              children: [
-                SettingsRow(
-                  icon: AppIcons.help,
-                  title: context.s.help,
-                  subtitle: context.s.helpSubtitle,
-                  onTap: () => showSupportSheet(context),
-                ),
-              ],
-            ),
-          ),
-          if (!guest) ...[
-            const SizedBox(height: AppSpace.x3l),
+            const SizedBox(height: AppSpace.xl),
             FadeSlideIn(
-              delay: Motion.stagger(5),
-              child: _SignOutRow(onTap: () => _signOut(context, ref)),
+              delay: Motion.stagger(4),
+              child: SettingsGroup(
+                children: [
+                  SettingsRow(
+                    icon: AppIcons.help,
+                    title: context.s.help,
+                    subtitle: context.s.helpSubtitle,
+                    onTap: () => showSupportSheet(context),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpace.xs),
-            Center(
-              child: TextButton(
-                onPressed: () => _deleteAccount(context, ref),
-                style: TextButton.styleFrom(foregroundColor: AppColors.muted),
-                child: Text(
-                  context.s.deleteAccount,
-                  style: sans(
-                    fontSize: AppFont.body,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.muted,
+            if (!guest) ...[
+              const SizedBox(height: AppSpace.x3l),
+              FadeSlideIn(
+                delay: Motion.stagger(5),
+                child: _SignOutRow(onTap: () => _signOut(context, ref)),
+              ),
+              const SizedBox(height: AppSpace.xs),
+              Center(
+                child: TextButton(
+                  onPressed: () => _deleteAccount(context, ref),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.muted),
+                  child: Text(
+                    context.s.deleteAccount,
+                    style: sans(
+                      fontSize: AppFont.body,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.muted,
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
