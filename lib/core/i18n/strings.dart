@@ -175,6 +175,16 @@ class S {
     "Yangi bildirishnomalar yo'q",
     'Новых уведомлений нет',
   );
+  String get notificationsOn => _t(
+    'Notifications on',
+    'Bildirishnomalar yoqildi',
+    'Уведомления включены',
+  );
+  String get notificationsOff => _t(
+    'Notifications off',
+    "Bildirishnomalar o'chirildi",
+    'Уведомления выключены',
+  );
   String get chooseBranchForOrder => _t(
     'Choose a pickup branch for your order',
     'Buyurtmani olib ketish uchun filialni tanlang',

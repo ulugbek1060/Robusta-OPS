@@ -15,6 +15,7 @@ import '../../state/app_state.dart';
 import '../../state/branch_state.dart';
 import '../../state/cart_state.dart';
 import '../../state/orders_state.dart';
+import '../../state/push_state.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -599,6 +600,7 @@ class _Header extends ConsumerWidget {
       sessionProvider.select((s) => s.profile?.fullName ?? ''),
     );
     final first = name.trim().split(RegExp(r'\s+')).first;
+    final notificationsOn = ref.watch(pushProvider.select((p) => p.on));
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpace.page,
@@ -627,9 +629,26 @@ class _Header extends ConsumerWidget {
             ),
           ),
           RoundIconButton(
-            icon: AppIcons.notifications,
-            onTap: () => showMessage(context, context.s.noNotifications),
-            color: AppColors.ink,
+            icon: notificationsOn
+                ? AppIcons.notifications
+                : AppIcons.notificationsOff,
+            onTap: () async {
+              final push = ref.read(pushProvider.notifier);
+              await push.setEnabled(!notificationsOn);
+              if (!context.mounted) return;
+              final state = ref.read(pushProvider);
+              if (state.enabled && !state.granted) {
+                showMessage(context, context.s.allowNotifications);
+              } else {
+                showMessage(
+                  context,
+                  state.enabled
+                      ? context.s.notificationsOn
+                      : context.s.notificationsOff,
+                );
+              }
+            },
+            color: notificationsOn ? AppColors.ink : AppColors.muted,
             size: AppSize.roundButton,
           ),
           const SizedBox(width: AppSpace.md),
