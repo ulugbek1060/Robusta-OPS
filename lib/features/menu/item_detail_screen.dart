@@ -1,9 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart'
-    show OverScrollHeaderStretchConfiguration;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_icons.dart';
@@ -22,8 +19,8 @@ import '../../widgets/motion.dart';
 import '../branches/branch_sheet.dart';
 
 /// The product page (docs/ui/photo_2026-11-13_22-38-01.jpg): a large photo
-/// that collapses into a white bar as the page scrolls, then where it is made,
-/// the name, prep time, size, options (sugar…) and "save as my usual", with
+/// that scrolls away with the page, then where it is made,
+/// the name, prep time, size, options (sugar…), with
 /// quantity and "Add" pinned at the foot.
 ///
 /// Sizes and option groups come from the menu (docs/mobile-item-options.md);
@@ -52,39 +49,14 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
   int _qty = 1;
   bool _busy = false;
   late LineChoice _choice;
-  late bool _usual;
-
-  /// The big name heading in the page; once it slides under the collapsed
-  /// bar, the bar takes over the name ([_titleShown]).
-  final _nameKey = GlobalKey();
-  final _titleShown = ValueNotifier(false);
 
   MenuItem get _item => widget.item;
-
-  @override
-  void dispose() {
-    _titleShown.dispose();
-    super.dispose();
-  }
-
-  /// Hands the name to the bar once the page's heading has scrolled under
-  /// it, and back when it comes out again.
-  bool _onScroll(ScrollNotification n) {
-    if (n.depth != 0) return false;
-    final box = _nameKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.attached) return false;
-    final barBottom = MediaQuery.paddingOf(context).top + _PhotoHeader.bar;
-    final nameBottom = box.localToGlobal(Offset(0, box.size.height)).dy;
-    _titleShown.value = nameBottom < barBottom;
-    return false;
-  }
 
   @override
   void initState() {
     super.initState();
     // Start from the drink's usual if it has one, else its defaults.
     final usual = ref.read(usualsProvider)[_item.id];
-    _usual = usual != null;
     _choice = (usual ?? const LineChoice()).withDefaults(
       _item,
       drinkOptionGroups(_item, S(AppLang.en)),
@@ -95,19 +67,6 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
 
   void _update(LineChoice next) {
     setState(() => _choice = next);
-    // A usual follows the choices while it is switched on.
-    if (_usual) ref.read(usualsProvider.notifier).put(_item.id, next);
-  }
-
-  void _toggleUsual(bool on) {
-    setState(() => _usual = on);
-    final usuals = ref.read(usualsProvider.notifier);
-    if (on) {
-      usuals.put(_item.id, _choice);
-      showMessage(context, context.s.usualSaved, kind: SnackKind.success);
-    } else {
-      usuals.remove(_item.id);
-    }
   }
 
   /// Adds the chosen size and stays on the page, so another size can be
@@ -180,165 +139,167 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
       body: Column(
         children: [
           Expanded(
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: CustomScrollView(
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
-                slivers: [
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _PhotoHeader(
-                      item: _item,
-                      heroTag: widget.heroTag,
-                      tint: widget.tint ?? AppColors.card,
-                      topPad: topPad,
-                      saved: saved,
-                      titleShown: _titleShown,
-                      onBack: () => Navigator.of(context).pop(),
-                      onSave: () =>
-                          ref.read(favoritesProvider.notifier).toggle(_item.id),
-                    ),
+            child: Stack(
+              children: [
+                CustomScrollView(
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
                   ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpace.page,
-                      AppSpace.page,
-                      AppSpace.page,
-                      AppSpace.x8l,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: _PhotoHeader(
+                        item: _item,
+                        heroTag: widget.heroTag,
+                        tint: widget.tint ?? AppColors.card,
+                        topPad: topPad,
+                      ),
                     ),
-                    sliver: SliverList.list(
-                      children: [
-                        if (branch != null)
-                          enter(
-                            _BranchRow(
-                              branch: branch,
-                              onTap: () => showBranchSheet(context),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.page,
+                        AppSpace.page,
+                        AppSpace.page,
+                        AppSpace.x8l,
+                      ),
+                      sliver: SliverList.list(
+                        children: [
+                          if (branch != null)
+                            enter(
+                              _BranchRow(
+                                branch: branch,
+                                onTap: () => showBranchSheet(context),
+                              ),
                             ),
-                          ),
-                        enter(
-                          Padding(
-                            padding: const EdgeInsets.only(top: AppSpace.x2l),
-                            child: Text(
-                              _item.name,
-                              key: _nameKey,
-                              style: display(AppFont.display),
-                            ),
-                          ),
-                        ),
-                        if (_item.description.isNotEmpty)
                           enter(
                             Padding(
-                              padding: const EdgeInsets.only(top: AppSpace.sm),
+                              padding: const EdgeInsets.only(top: AppSpace.x2l),
                               child: Text(
-                                _item.description,
-                                style: sans(
-                                  fontSize: AppFont.bodyLg,
-                                  color: AppColors.muted,
-                                ).copyWith(height: 1.45),
+                                _item.name,
+                                style: display(AppFont.display),
                               ),
                             ),
                           ),
-                        enter(
-                          Padding(
-                            padding: const EdgeInsets.only(top: AppSpace.xl),
-                            child: _InfoPills(item: _item),
-                          ),
-                        ),
-                        if (_item.sizes.length > 1)
-                          enter(
-                            Padding(
-                              padding: const EdgeInsets.only(top: AppSpace.x6l),
-                              child: _SizePicker(
-                                item: _item,
-                                inCart: {
-                                  for (final l in inCart)
-                                    if (l.sizeId != null) l.sizeId!: l.qty,
-                                },
-                                chosen: _choice.sizeOf(_item),
-                                onPick: (id) =>
-                                    _update(_choice.copyWith(sizeId: id)),
-                              ),
-                            ),
-                          ),
-                        if (inCart.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: AppSpace.xl),
-                            child: _InCart(
-                              lines: inCart,
-                              showSizes: _item.sizes.length > 1,
-                              onQty: _setLineQty,
-                            ),
-                          ),
-                        if (groups.isNotEmpty) ...[
-                          enter(
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                top: AppSpace.x6l,
-                                bottom: AppSpace.lg,
-                              ),
-                              child: Text(
-                                _item.optionGroups.isEmpty
-                                    ? context.s.sweetness
-                                    : context.s.options,
-                                style: sans(
-                                  fontSize: AppFont.h3,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                            ),
-                          ),
-                          for (final g in groups)
+                          if (_item.description.isNotEmpty)
                             enter(
                               Padding(
                                 padding: const EdgeInsets.only(
+                                  top: AppSpace.sm,
+                                ),
+                                child: Text(
+                                  _item.description,
+                                  style: sans(
+                                    fontSize: AppFont.bodyLg,
+                                    color: AppColors.muted,
+                                  ).copyWith(height: 1.45),
+                                ),
+                              ),
+                            ),
+                          enter(
+                            Padding(
+                              padding: const EdgeInsets.only(top: AppSpace.xl),
+                              child: _InfoPills(item: _item),
+                            ),
+                          ),
+                          if (_item.sizes.length > 1)
+                            enter(
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpace.x6l,
+                                ),
+                                child: _SizePicker(
+                                  item: _item,
+                                  inCart: {
+                                    for (final l in inCart)
+                                      if (l.sizeId != null) l.sizeId!: l.qty,
+                                  },
+                                  chosen: _choice.sizeOf(_item),
+                                  onPick: (id) =>
+                                      _update(_choice.copyWith(sizeId: id)),
+                                ),
+                              ),
+                            ),
+                          if (inCart.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: AppSpace.xl),
+                              child: _InCart(
+                                lines: inCart,
+                                showSizes: _item.sizes.length > 1,
+                                onQty: _setLineQty,
+                              ),
+                            ),
+                          if (groups.isNotEmpty) ...[
+                            enter(
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpace.x6l,
                                   bottom: AppSpace.lg,
                                 ),
-                                child: _OptionCard(
-                                  group: g,
-                                  choice: _choice,
-                                  onPick: (id) =>
-                                      _update(_choice.toggle(g, id)),
+                                child: Text(
+                                  _item.optionGroups.isEmpty
+                                      ? context.s.sweetness
+                                      : context.s.options,
+                                  style: sans(
+                                    fontSize: AppFont.h3,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.ink,
+                                  ),
                                 ),
+                              ),
+                            ),
+                            for (final g in groups)
+                              enter(
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpace.lg,
+                                  ),
+                                  child: _OptionCard(
+                                    group: g,
+                                    choice: _choice,
+                                    onPick: (id) =>
+                                        _update(_choice.toggle(g, id)),
+                                  ),
+                                ),
+                              ),
+                          ],
+                          if (_item.ingredients.isNotEmpty)
+                            enter(
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpace.x6l,
+                                ),
+                                child: _Ingredients(item: _item),
                               ),
                             ),
                         ],
-                        enter(
-                          Padding(
-                            padding: const EdgeInsets.only(top: AppSpace.xs),
-                            child: _CardRow(
-                              icon: _usual
-                                  ? AppIcons.bookmarkActive
-                                  : AppIcons.bookmark,
-                              iconColor: _usual
-                                  ? AppColors.green
-                                  : AppColors.ink,
-                              title: context.s.saveAsUsual,
-                              subtitle: context.s.saveAsUsualBody,
-                              trailing: Switch(
-                                value: _usual,
-                                activeThumbColor: Colors.white,
-                                activeTrackColor: AppColors.green,
-                                onChanged: _toggleUsual,
-                              ),
-                              onTap: () => _toggleUsual(!_usual),
-                            ),
-                          ),
-                        ),
-                        if (_item.ingredients.isNotEmpty)
-                          enter(
-                            Padding(
-                              padding: const EdgeInsets.only(top: AppSpace.x6l),
-                              child: _Ingredients(item: _item),
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
+                  ],
+                ),
+                // Back and heart stay put while the page scrolls under them.
+                Positioned(
+                  top: topPad + AppSpace.md,
+                  left: AppSpace.page,
+                  right: AppSpace.page,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      RoundIconButton(
+                        icon: AppIcons.back,
+                        onTap: () => Navigator.of(context).pop(),
+                        size: 42,
+                      ),
+                      RoundIconButton(
+                        icon: saved ? AppIcons.savedActive : AppIcons.saved,
+                        color: saved ? AppColors.terracotta : AppColors.ink,
+                        onTap: () => ref
+                            .read(favoritesProvider.notifier)
+                            .toggle(_item.id),
+                        size: 42,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           _AddBar(
@@ -356,58 +317,24 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
   }
 }
 
-/// The photo at the top. Pulled down it zooms in; scrolled up it drifts
-/// slower than the page (parallax) and its corners straighten, and as the
-/// photo runs out a white bar settles in behind back and heart.
-///
-/// The bar's title is not tied to the scroll: it rises into place on its own
-/// clock once the page's name heading has gone under the bar ([titleShown]),
-/// so the name is never on screen twice, and drops away when it comes back.
-class _PhotoHeader extends SliverPersistentHeaderDelegate {
-  _PhotoHeader({
+/// The photo at the top: an ordinary part of the page that scrolls away with
+/// it. The back and heart buttons are pinned over it by the page.
+class _PhotoHeader extends StatelessWidget {
+  const _PhotoHeader({
     required this.item,
     required this.heroTag,
     required this.tint,
     required this.topPad,
-    required this.saved,
-    required this.titleShown,
-    required this.onBack,
-    required this.onSave,
   });
 
   final MenuItem item;
   final String? heroTag;
   final Color tint;
   final double topPad;
-  final bool saved;
-  final ValueListenable<bool> titleShown;
-  final VoidCallback onBack;
-  final VoidCallback onSave;
-
   static const _photo = 360.0;
-  static const bar = 58.0;
 
   @override
-  double get maxExtent => topPad + _photo;
-
-  @override
-  double get minExtent => topPad + bar;
-
-  @override
-  OverScrollHeaderStretchConfiguration get stretchConfiguration =>
-      OverScrollHeaderStretchConfiguration();
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
-    final range = maxExtent - minExtent;
-    final t = (shrinkOffset / range).clamp(0.0, 1.0); // 0 open, 1 collapsed
-    // The white comes in over the last stretch of the collapse, as the photo
-    // runs out, so a half-collapsed header is never muddy.
-    final fill = Curves.easeInOut.transform(((t - 0.55) / 0.4).clamp(0.0, 1.0));
-    // The hairline and shadow only once fully pinned, with content beneath.
-    final edge = ((t - 0.95) / 0.05).clamp(0.0, 1.0);
-    final radius = 32 * (1 - t);
-
+  Widget build(BuildContext context) {
     Widget cup = CoffeeThumb(
       imageUrl: item.imageUrl,
       category: item.category,
@@ -416,146 +343,36 @@ class _PhotoHeader extends SliverPersistentHeaderDelegate {
     );
     if (heroTag != null) cup = Hero(tag: heroTag!, child: cup);
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // The photo, in a frame whose bottom corners round off when open.
-        // Pulled down (the header taller than its max) it grows and zooms;
-        // pushed up it slides at half the page's speed (parallax) and dims
-        // a touch toward the end.
-        ClipRRect(
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-          child: ColoredBox(
-            color: tint,
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final height = math.max(box.maxHeight, maxExtent);
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: -shrinkOffset * 0.5,
-                      height: height,
-                      child: Opacity(opacity: 1 - fill, child: cup),
-                    ),
-                  ],
-                );
-              },
+    return SizedBox(
+      height: topPad + _photo,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(
+              bottom: Radius.circular(32),
             ),
+            child: ColoredBox(color: tint, child: cup),
           ),
-        ),
-        // A soft shade at the top keeps the buttons readable on any photo.
-        IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.center,
-                colors: [
-                  Colors.black.withValues(alpha: 0.18 * (1 - t)),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-        ),
-        // The collapsed bar: white, with a hairline once pinned.
-        if (fill > 0)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: minExtent,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.cream.withValues(alpha: fill),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: AppColors.line.withValues(alpha: edge),
-                      width: 0.5,
-                    ),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.shadow.withValues(alpha: 0.05 * edge),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
+          // A soft shade at the top keeps the buttons readable on any photo.
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.center,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.18),
+                    Colors.transparent,
                   ],
                 ),
               ),
             ),
           ),
-        // The bar's title, handed over from the page's heading.
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: bar,
-          child: IgnorePointer(
-            child: ValueListenableBuilder<bool>(
-              valueListenable: titleShown,
-              builder: (context, shown, _) => ClipRect(
-                child: AnimatedSlide(
-                  offset: shown ? Offset.zero : const Offset(0, 0.45),
-                  duration: Motion.medium,
-                  curve: shown ? Motion.emphasized : Curves.easeIn,
-                  child: AnimatedOpacity(
-                    opacity: shown ? 1 : 0,
-                    duration: shown ? Motion.medium : Motion.fast,
-                    curve: Motion.curve,
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 72),
-                        child: Text(
-                          item.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: sans(
-                            fontSize: AppFont.titleMd,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: topPad + (bar - 42) / 2,
-          left: AppSpace.page,
-          right: AppSpace.page,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              RoundIconButton(icon: AppIcons.back, onTap: onBack, size: 42),
-              RoundIconButton(
-                icon: saved ? AppIcons.savedActive : AppIcons.saved,
-                color: saved ? AppColors.terracotta : AppColors.ink,
-                onTap: onSave,
-                size: 42,
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
-
-  @override
-  bool shouldRebuild(_PhotoHeader old) =>
-      old.saved != saved ||
-      old.topPad != topPad ||
-      old.item != item ||
-      old.titleShown != titleShown;
 }
 
 /// Where the drink is made: the cart's branch, tap to change it.
@@ -1080,91 +897,6 @@ class _OptionChip extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    ),
-  );
-}
-
-/// A grey rounded row: icon in a white circle, a title (and subtitle), and
-/// whatever sits on the right.
-class _CardRow extends StatelessWidget {
-  const _CardRow({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.subtitle,
-    this.trailing,
-    this.iconColor,
-  });
-
-  final IconData icon;
-  final Color? iconColor;
-  final String title;
-  final String? subtitle;
-  final Widget? trailing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.card,
-    borderRadius: BorderRadius.circular(24),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.lg),
-        child: Row(
-          children: [
-            Container(
-              width: AppSize.rowIcon + 4,
-              height: AppSize.rowIcon + 4,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
-              ),
-              child: AnimatedSwitcher(
-                duration: Motion.fast,
-                transitionBuilder: (c, a) =>
-                    ScaleTransition(scale: a, child: c),
-                child: Icon(
-                  icon,
-                  key: ValueKey(icon),
-                  size: AppIcon.md,
-                  color: iconColor ?? AppColors.ink,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpace.xl),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: sans(
-                      fontSize: AppFont.title,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: sans(
-                        fontSize: AppFont.body,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            ?trailing,
-          ],
-        ),
       ),
     ),
   );
