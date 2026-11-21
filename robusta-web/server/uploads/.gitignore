@@ -1,0 +1,4 @@
+# Uploaded menu photos are runtime data, not source. Keep the directory, ignore
+# what lands in it.
+*
+!.gitignore
