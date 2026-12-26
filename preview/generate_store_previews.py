@@ -1,6 +1,6 @@
 """Generate App Store and Google Play preview images from the raw screenshots.
 
-Run:  python3 generate_store_previews.py
+Run:  python3 generate_store_previews.py [target ...]
 Output goes to ./store/appstore and ./store/playstore.
 Theme colours mirror robusta-mobile/lib/theme/app_theme.dart; font is Onest.
 """
@@ -8,6 +8,7 @@ import glob
 import math
 import os
 import random
+import sys
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -42,6 +43,8 @@ TARGETS = {
     "appstore-6.3": (1206, 2622),
     # Google Play phone (9:16)
     "playstore": (1080, 1920),
+    # App Store 13" iPad (iPad Pro M4/M5, iPad Air 13"), portrait
+    "appstore-ipad-13": (2064, 2752),
 }
 
 
@@ -183,9 +186,14 @@ def text_block(d, w, top, title, subtitle, style, scale):
     return y + int(52 * scale)
 
 
+def ui_scale(w, h):
+    """Text/shadow scale: by width on phones, capped by height on wide canvases (iPad)."""
+    return min(w / 1290, h / 2796 * 1.25)
+
+
 def compose(shot, title, subtitle, style, size, seed):
     w, h = size
-    scale = w / 1290
+    scale = ui_scale(w, h)
     canvas = background(size, style, seed)
     d = ImageDraw.Draw(canvas)
     text_bottom = text_block(d, w, int(h * 0.075), title, subtitle, style, scale)
@@ -223,7 +231,7 @@ def place_phone(canvas, shot, height, cx, top, angle, scale):
 def compose_pair(shots, slides, size):
     """Slides 1-2 as one panorama: the home phone straddles the seam between them."""
     w, h = size
-    scale = w / 1290
+    scale = ui_scale(w, h)
     pano = Image.new("RGBA", (w * 2, h))
     # one continuous dark backdrop across both frames
     bg = gradient((h, w * 2), GREEN_LIGHT, FOREST).rotate(90, expand=True).transpose(Image.FLIP_LEFT_RIGHT)
@@ -305,7 +313,10 @@ def main():
         match = next(v for k, v in files.items() if key in k)
         shots.append(clean_status_bar(Image.open(match).convert("RGB")))
 
+    only = sys.argv[1:]  # optional: names of targets to build, e.g. appstore-ipad-13
     for store, size in TARGETS.items():
+        if only and store not in only:
+            continue
         out_dir = os.path.join(HERE, "store", store)
         os.makedirs(out_dir, exist_ok=True)
         for i, (shot, (_, title, sub, style)) in enumerate(zip(shots, SLIDES), 1):
@@ -321,6 +332,8 @@ def main():
         second.save(os.path.join(pano_dir, "02.png"))
         print(store, "panorama ->", pano_dir)
 
+    if only and "playstore" not in only:
+        return
     feature_graphic(shots, os.path.join(HERE, "store", "playstore", "feature-graphic.png"))
     print("feature graphic -> store/playstore/feature-graphic.png")
 
