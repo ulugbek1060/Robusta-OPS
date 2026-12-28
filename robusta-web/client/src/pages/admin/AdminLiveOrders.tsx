@@ -7,6 +7,7 @@ import { sum } from '../../lib/format';
 import { enableSound, getSoundState, muteSound, subscribeSound } from '../../lib/chime';
 import type { Order } from '../../types/order';
 import { useT } from '../../i18n/I18nContext';
+import { phoneIncludes } from '../../lib/phone';
 import type { MsgKey } from '../../i18n/en';
 import PickupTag, { dueAt } from '../../components/PickupTag';
 
@@ -134,7 +135,7 @@ export default function AdminLiveOrders({ onCounterOrder }: { onCounterOrder: ()
   }, []);
 
   const query = q.toLowerCase().trim();
-  const matches = (o: Order) => !query || `${o.id} ${o.customerName} ${o.customerPhone}`.toLowerCase().includes(query);
+  const matches = (o: Order) => !query || `${o.id} ${o.customerName} ${o.customerPhone}`.toLowerCase().includes(query) || phoneIncludes(o.customerPhone, query);
 
   const newTickets = orders.filter((o) => o.status === 'new' && matches(o)).sort(byDue);
   const readyTickets = orders.filter((o) => o.status === 'ready' && matches(o)).sort(byPlaced);

@@ -5,7 +5,7 @@ import { Order } from '../models/Order.js';
 import { MenuItem } from '../models/MenuItem.js';
 import { Customer } from '../models/Customer.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
-import { isValidPhone, normalizePhone } from '../lib/phone.js';
+import { isValidPhone, normalizePhone, phoneForms } from '../lib/phone.js';
 import { andFilters, archivedScope, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
 import { oneOf, trimmedText } from '../lib/parse.js';
 import { setUnset } from '../lib/update.js';
@@ -190,7 +190,7 @@ export async function createWorker(req: Request, res: Response) {
     res.status(400).json({ error: 'Pick an active branch for this worker.' });
     return;
   }
-  if (await Worker.exists({ phone })) {
+  if (await Worker.exists({ phone: { $in: phoneForms(phone) } })) {
     res.status(400).json({ error: 'Another worker already signs in with that phone number.' });
     return;
   }
@@ -229,7 +229,7 @@ export async function updateWorker(req: Request, res: Response) {
       res.status(400).json({ error: 'Enter a valid phone number.' });
       return;
     }
-    if (await Worker.exists({ phone, id: { $ne: req.params.id } })) {
+    if (await Worker.exists({ phone: { $in: phoneForms(phone) }, id: { $ne: req.params.id } })) {
       res.status(400).json({ error: 'Another worker already signs in with that phone number.' });
       return;
     }

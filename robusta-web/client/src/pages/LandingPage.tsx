@@ -7,6 +7,7 @@ import { BrandMark } from '../components/BrandMark';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { PhoneMockup } from '../components/PhoneMockup';
 import { useT } from '../i18n/I18nContext';
+import { PhoneInput } from '../components/PhoneInput';
 import { LEGAL_PATHS } from './legal/legalDoc';
 
 /**
@@ -146,13 +147,11 @@ export default function LandingPage({ onSignedIn }: { onSignedIn: (s: StaffSessi
               <label>{t('auth.phone')}</label>
               <div className="input-icon">
                 <Phone aria-hidden />
-                <input
-                  className="input"
-                  type="tel"
+                <PhoneInput
+                  required
                   autoComplete="username"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+998 90 111 22 01"
+                  onChange={setPhone}
                 />
               </div>
             </div>

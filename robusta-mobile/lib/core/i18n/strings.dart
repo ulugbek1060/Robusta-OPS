@@ -491,6 +491,24 @@ class S {
   );
   String get showAllBranches =>
       _t('Show all', "Hammasini ko'rsatish", 'Показать все');
+  String get myLocation =>
+      _t('My location', 'Mening joylashuvim', 'Моё местоположение');
+  String get allowLocation => _t(
+    'Allow location for Robusta to see where you are on the map.',
+    "Xaritada qayerda ekaningizni ko'rish uchun Robusta'ga joylashuvga ruxsat bering.",
+    'Чтобы видеть себя на карте, разрешите Robusta доступ к геолокации.',
+  );
+  String get locationOff => _t(
+    'Location is turned off on your phone.',
+    "Telefoningizda joylashuv o'chirilgan.",
+    'На телефоне выключена геолокация.',
+  );
+  String get locationNotFound => _t(
+    "Couldn't find your location. Try again.",
+    "Joylashuvingizni aniqlab bo'lmadi. Qayta urinib ko'ring.",
+    'Не удалось определить, где вы. Попробуйте ещё раз.',
+  );
+  String get openSettings => _t('Settings', 'Sozlamalar', 'Настройки');
   String get branchMenuTitle =>
       _t('Menu here', 'Bu yerdagi menyu', 'Меню здесь');
   String get orderFromHere =>
@@ -818,9 +836,9 @@ class S {
   );
   String get phone => _t('Phone', 'Telefon', 'Телефон');
   String get phoneInvalid => _t(
-    'Enter your phone number with the country code.',
-    'Telefon raqamini mamlakat kodi bilan kiriting.',
-    'Введите номер телефона с кодом страны.',
+    'Enter the whole phone number, 9 digits after +998.',
+    "Telefon raqamini to'liq kiriting: +998 dan keyin 9 ta raqam.",
+    'Введите номер полностью: 9 цифр после +998.',
   );
   String get sendCode => _t('Send code', 'Kod yuborish', 'Отправить код');
   String get checkTexts =>

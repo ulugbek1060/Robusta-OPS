@@ -14,3 +14,23 @@ export function normalizePhone(raw: unknown): string {
 export function isValidPhone(normalized: string): boolean {
   return normalized.length >= 7 && normalized.length <= 15;
 }
+
+/**
+ * The same Uzbek number with and without its country code. The apps and the
+ * website now always send 998…, but older records may hold the 9 digits alone.
+ */
+export function phoneForms(normalized: string): string[] {
+  if (normalized.length === 12 && normalized.startsWith('998')) return [normalized, normalized.slice(3)];
+  if (normalized.length === 9) return [normalized, `998${normalized}`];
+  return [normalized];
+}
+
+/** Matches these digits in a stored number, whatever punctuation is between them. */
+export function digitsPattern(digits: string): string {
+  return digits.split('').join('[^0-9]*');
+}
+
+/** Matches every way the same number may have been typed into a customer record. */
+export function samePhone(normalized: string): RegExp {
+  return new RegExp(`^[^0-9]*(?:${phoneForms(normalized).map(digitsPattern).join('|')})[^0-9]*$`);
+}

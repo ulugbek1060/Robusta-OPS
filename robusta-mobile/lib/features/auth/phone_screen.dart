@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 import 'auth_layout.dart';
@@ -20,15 +20,12 @@ class PhoneScreen extends ConsumerStatefulWidget {
 }
 
 class _PhoneScreenState extends ConsumerState<PhoneScreen> {
-  final _phone = TextEditingController();
+  final _phone = TextEditingController(text: phoneFieldText(null));
   bool _loading = false;
   String? _error;
 
-  /// The server accepts any format; this only stops obviously short input.
-  bool get _valid => _phone.text.replaceAll(RegExp(r'\D'), '').length >= 9;
-
   Future<void> _send() async {
-    if (!_valid) {
+    if (!isPhoneComplete(_phone.text)) {
       setState(() => _error = context.s.phoneInvalid);
       return;
     }
@@ -71,12 +68,9 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
           keyboardType: TextInputType.phone,
           autofillHints: const [AutofillHints.telephoneNumber],
           textInputAction: TextInputAction.done,
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s()-]')),
-          ],
+          inputFormatters: const [PhoneInputFormatter()],
           onChanged: (_) => setState(() => _error = null),
           onSubmitted: (_) => _send(),
-          decoration: const InputDecoration(hintText: '+998 90 123 45 67'),
         ),
         ErrorLine(_error),
         const SizedBox(height: AppSpace.x5l),

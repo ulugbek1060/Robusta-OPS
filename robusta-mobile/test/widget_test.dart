@@ -63,7 +63,7 @@ void main() {
       await tester.tap(find.text('Send code'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('country code'), findsOneWidget);
+      expect(find.textContaining('9 digits after +998'), findsOneWidget);
       expect(api.requests, isEmpty);
     },
   );
@@ -173,7 +173,7 @@ void main() {
       'Jamshid',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, '+998 90 123 45 67'),
+      find.widgetWithText(TextField, '+998 '),
       '+998 90 555 00 11',
     );
     await tester.drag(find.byType(ListView).first, const Offset(0, -600));

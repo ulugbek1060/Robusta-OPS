@@ -11,6 +11,7 @@ import OrderDetailPanel from './OrderDetailPanel';
 import Pagination from './Pagination';
 import { usePagedList } from './usePagedList';
 import { useT } from '../../i18n/I18nContext';
+import { formatPhone } from '../../lib/phone';
 import type { MsgKey } from '../../i18n/en';
 
 const STATUSES: OrderStatus[] = ['pending', 'new', 'ready', 'completed', 'cancelled'];
@@ -124,7 +125,7 @@ export default function AdminOrderHistory() {
                     <td className="fs-13">
                       {o.customerName}
                       <div className="text-muted fs-12">
-                        {o.customerPhone || '—'}
+                        {formatPhone(o.customerPhone) || '—'}
                       </div>
                     </td>
                     <td>

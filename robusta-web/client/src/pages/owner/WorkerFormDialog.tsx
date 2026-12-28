@@ -4,6 +4,7 @@ import { useUi } from '../../state/UiContext';
 import { WORKER_ROLES, type Worker, type WorkerRole } from '../../types/worker';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
+import { PhoneInput } from '../../components/PhoneInput';
 
 /**
  * Add a worker, or edit one — including moving them to a different filial,
@@ -15,7 +16,7 @@ export default function WorkerFormDialog({ worker, onClose }: { worker: Worker |
   const { t } = useT();
   const [form, setForm] = useState({
     name: worker?.name ?? '',
-    phone: worker ? `+${worker.phone}` : '',
+    phone: worker?.phone ?? '',
     password: '',
     role: (worker?.role ?? 'barista') as WorkerRole,
     branchId: worker?.branchId ?? branches[0]?.id ?? '',
@@ -67,7 +68,7 @@ export default function WorkerFormDialog({ worker, onClose }: { worker: Worker |
 
         <div className="field">
           <label>{t('workerForm.phone')}</label>
-          <input className="input" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+998 90 111 22 01" />
+          <PhoneInput required value={form.phone} onChange={(phone) => set('phone', phone)} />
         </div>
 
         <div className="field">

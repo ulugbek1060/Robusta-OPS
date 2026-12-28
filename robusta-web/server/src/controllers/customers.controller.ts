@@ -5,6 +5,7 @@ import { slugify, uniqueSlug } from '../lib/ids.js';
 import { branchFilter } from '../middleware/session.js';
 import { andFilters, paginate, readPageQuery, searchFilter } from '../lib/pagination.js';
 import { trimmedText } from '../lib/parse.js';
+import { normalizePhone, samePhone } from '../lib/phone.js';
 import { movePoints } from '../lib/points.js';
 import { actorOf } from './stock.controller.js';
 
@@ -17,7 +18,10 @@ export async function findOrCreateCustomer(branchId: string, name: string, phone
   const trimmedPhone = phone.trim();
   if (!trimmedPhone) return null;
 
-  const existing = await Customer.findOne({ branchId, phone: trimmedPhone });
+  // As written first, then the same number written another way.
+  const digits = normalizePhone(trimmedPhone);
+  const existing =
+    (await Customer.findOne({ branchId, phone: trimmedPhone })) ?? (digits ? await Customer.findOne({ branchId, phone: samePhone(digits) }) : null);
   if (existing) return existing;
 
   const id = await uniqueSlug(`${branchId}-${slugify(name) || 'guest'}`, (candidate) => Customer.exists({ id: candidate }).then(Boolean));
@@ -109,12 +113,16 @@ export async function updateCustomer(req: Request, res: Response) {
     const phone = body.phone.trim();
     // Only a clash inside the same branch matters — the number may well be on
     // file at another filial, as a different customer.
-    const clash = await Customer.exists({ branchId, phone, id: { $ne: req.params.id } });
-    if (clash) {
-      res.status(400).json({ error: 'Another customer at this branch already uses that phone number.' });
-      return;
+    const digits = normalizePhone(phone);
+    const number = digits ? samePhone(digits) : phone;
+    // The number they already have, only spaced differently, is not a change.
+    if (!(await Customer.exists({ branchId, phone: number, id: req.params.id }))) {
+      if (await Customer.exists({ branchId, phone: number, id: { $ne: req.params.id } })) {
+        res.status(400).json({ error: 'Another customer at this branch already uses that phone number.' });
+        return;
+      }
+      update.phone = phone;
     }
-    update.phone = phone;
   }
 
   const customer = await Customer.findOneAndUpdate({ id: req.params.id, branchId }, update, { new: true }).lean();

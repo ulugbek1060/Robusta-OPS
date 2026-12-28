@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
@@ -107,7 +108,7 @@ class CustomerTile extends StatelessWidget {
         style: sans(fontSize: AppFont.title, fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
-        c.phone,
+        formatPhone(c.phone),
         style: sans(fontSize: AppFont.body, color: context.colors.muted),
       ),
       trailing: Column(

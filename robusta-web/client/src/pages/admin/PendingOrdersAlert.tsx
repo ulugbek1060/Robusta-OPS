@@ -7,6 +7,7 @@ import { ApiError, errorMessage } from '../../lib/http';
 import { startPendingAlarm, stopPendingAlarm } from '../../lib/chime';
 import { lineName, type Order } from '../../types/order';
 import { useT } from '../../i18n/I18nContext';
+import { formatPhone } from '../../lib/phone';
 import type { MsgKey } from '../../i18n/en';
 import PickupTag from '../../components/PickupTag';
 
@@ -63,7 +64,7 @@ function AlertCard({ order, now, busy, confirming, error, onAccept, onAskDecline
       <div style={{ fontSize: 14 }}>{order.customerName}</div>
       {order.customerPhone && (
         <div className="text-muted fs-12">
-          {order.customerPhone}
+          {formatPhone(order.customerPhone)}
         </div>
       )}
       {/* Before accepting: wanted now, or for later? */}

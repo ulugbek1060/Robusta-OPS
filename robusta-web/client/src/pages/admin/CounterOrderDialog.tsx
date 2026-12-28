@@ -5,6 +5,8 @@ import { useUi } from '../../state/UiContext';
 import { sum } from '../../lib/format';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
+import { PhoneInput } from '../../components/PhoneInput';
+import { isPhoneComplete } from '../../lib/phone';
 import { SIZE_LABELS, enabledSizes, listedHere, soldHere, type MenuItem, type SizeId } from '../../types/menuItem';
 import { api } from '../../lib/api';
 import type { GrindId, ShelfProduct, ShelfVariant } from '../../types/product';
@@ -90,13 +92,17 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
       setError(t('counter.addOne'));
       return;
     }
+    if (customerPhone && !isPhoneComplete(customerPhone)) {
+      setError(t('common.phoneIncomplete'));
+      return;
+    }
     setSubmitting(true);
     setError('');
     try {
       const order = await createOrder({
         channel,
         customerName: customerName.trim() || t('counter.walkIn'),
-        customerPhone: customerPhone.trim(),
+        customerPhone,
         note: note.trim(),
         lines: [
           ...lines.map(([key, qty]) => {
@@ -222,7 +228,8 @@ export default function CounterOrderDialog({ onClose }: { onClose: () => void })
           </div>
           <div className="field">
             <label>{t('counter.phone')}</label>
-            <input className="input" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder={t('counter.optional')} />
+            <PhoneInput value={customerPhone} onChange={setCustomerPhone} />
+            <span className="text-muted fs-12">{t('counter.optional')}</span>
           </div>
         </div>
         <div className="field">

@@ -22,6 +22,7 @@ export const ru: Messages = {
   'common.available': 'В наличии',
   'common.unavailable': 'Нет в наличии',
   'common.somethingWrong': 'Что-то пошло не так',
+  'common.phoneIncomplete': 'Введите номер полностью: 9 цифр после +998.',
   'common.updated': '«{name}» обновлено',
   'common.added': '«{name}» добавлено',
   'common.removed': '«{name}» удалено',

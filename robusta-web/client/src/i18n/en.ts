@@ -28,6 +28,7 @@ export const en = {
   'common.available': 'Available',
   'common.unavailable': 'Unavailable',
   'common.somethingWrong': 'Something went wrong',
+  'common.phoneIncomplete': 'Enter the whole phone number, 9 digits after +998.',
   'common.updated': '{name} updated',
   'common.added': '{name} added',
   'common.removed': '{name} removed',

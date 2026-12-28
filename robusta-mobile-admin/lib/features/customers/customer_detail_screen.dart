@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../data/models.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
@@ -65,7 +66,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
         _orderCount = c.orderCount;
         _orders = orders;
         _name.text = c.name;
-        _phone.text = c.phone;
+        _phone.text = phoneFieldText(c.phone);
         _email.text = c.email;
       });
     } catch (e) {
@@ -86,8 +87,13 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
 
   Future<void> _save() async {
     final s = S.of(context);
-    if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
+    if (_name.text.trim().isEmpty || phoneValue(_phone.text).isEmpty) {
       showSnack(context, s.nameRequired, error: true);
+      return;
+    }
+    if (!isPhoneComplete(_phone.text) &&
+        _phone.text != phoneFieldText(_customer?.phone)) {
+      showSnack(context, s.phoneIncomplete, error: true);
       return;
     }
     setState(() => _busy = true);
@@ -97,7 +103,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
           .updateCustomer(
             widget.id,
             name: _name.text.trim(),
-            phone: _phone.text.trim(),
+            phone: phoneValue(_phone.text),
             email: _email.text.trim(),
           );
       if (!mounted) return;
@@ -300,6 +306,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                   TextField(
                     controller: _phone,
                     keyboardType: TextInputType.phone,
+                    inputFormatters: const [PhoneInputFormatter()],
                     decoration: InputDecoration(labelText: s.phone),
                   ),
                   const SizedBox(height: AppSpace.xl),

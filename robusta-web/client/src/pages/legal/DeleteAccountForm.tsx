@@ -2,22 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle } from '@phosphor-icons/react';
 import { ApiError, errorMessage, request } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
-
-/** The app signs people in with Uzbek numbers, so the country code is fixed. */
-const COUNTRY = '998';
+import { PhoneInput } from '../../components/PhoneInput';
+import { formatPhone, isPhoneComplete } from '../../lib/phone';
 
 type Step = { kind: 'phone' } | { kind: 'code'; phone: string } | { kind: 'done'; deleted: boolean };
-
-/** "90 123 45 67", "+998 90 123 45 67" or "998901234567" → the 9 local digits. */
-function localDigits(typed: string): string {
-  const digits = typed.replace(/\D/g, '');
-  return digits.length === 12 && digits.startsWith(COUNTRY) ? digits.slice(3) : digits;
-}
-
-function pretty(phone: string): string {
-  const d = phone.slice(3);
-  return `+${COUNTRY} ${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7)}`;
-}
 
 /**
  * Deleting an app account without the app: the number, an SMS code, a
@@ -69,7 +57,7 @@ export default function DeleteAccountForm() {
 
   const onPhone = (e: FormEvent) => {
     e.preventDefault();
-    void sendCode(COUNTRY + localDigits(typed));
+    void sendCode(typed);
   };
 
   const onConfirm = async (e: FormEvent) => {
@@ -107,21 +95,9 @@ export default function DeleteAccountForm() {
         <form onSubmit={onPhone}>
           <label className="field">
             <span>{t('delete.form.phone')}</span>
-            <div className="pp-delete-phone">
-              <span>+{COUNTRY}</span>
-              <input
-                className="input"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel-national"
-                placeholder="90 123 45 67"
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                required
-              />
-            </div>
+            <PhoneInput required autoComplete="tel" value={typed} onChange={setTyped} />
           </label>
-          <button className="btn btn-primary" disabled={busy || localDigits(typed).length !== 9 || wait > 0}>
+          <button className="btn btn-primary" disabled={busy || !isPhoneComplete(typed) || wait > 0}>
             {wait > 0 ? t('delete.form.resendIn', { s: wait }) : t('delete.form.send')}
           </button>
         </form>
@@ -129,7 +105,7 @@ export default function DeleteAccountForm() {
 
       {step.kind === 'code' && (
         <form onSubmit={onConfirm}>
-          <p>{t('delete.form.sent', { phone: pretty(step.phone) })}</p>
+          <p>{t('delete.form.sent', { phone: formatPhone(step.phone) })}</p>
           <label className="field">
             <span>{t('delete.form.code')}</span>
             <input

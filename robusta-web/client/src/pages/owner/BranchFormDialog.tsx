@@ -5,6 +5,7 @@ import { MAX_BIO, type Branch, type BranchImageKind } from '../../types/branch';
 import { ImagePick, type PickedImage } from '../../components/ImagePick';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
+import { PhoneInput } from '../../components/PhoneInput';
 
 /** Blank unless the branch already has a coordinate. */
 function coordText(v: number | null | undefined): string {
@@ -34,7 +35,7 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const field = (key: 'name' | 'address' | 'phone' | 'lat' | 'lng' | 'opensAt' | 'closesAt') => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const field = (key: 'name' | 'address' | 'lat' | 'lng' | 'opensAt' | 'closesAt') => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const submit = async (e: React.FormEvent) => {
@@ -114,7 +115,7 @@ export default function BranchFormDialog({ branch, onClose }: { branch: Branch |
 
         <div className="field">
           <label>{t('field.phone')}</label>
-          <input className="input" value={form.phone} onChange={field('phone')} placeholder="+998 71 200 10 14" />
+          <PhoneInput value={form.phone} onChange={(phone) => setForm((f) => ({ ...f, phone }))} />
         </div>
 
         <div>

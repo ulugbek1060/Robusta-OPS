@@ -7,6 +7,7 @@ import '../../core/app_icons.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../data/models.dart';
 import '../../state/board.dart';
 import '../../state/providers.dart';
@@ -330,7 +331,7 @@ class _PendingCard extends StatelessWidget {
           ),
           if (o.customerPhone.isNotEmpty)
             Text(
-              o.customerPhone,
+              formatPhone(o.customerPhone),
               style: sans(fontSize: AppFont.body, color: context.colors.muted),
             ),
           // Before accepting: is it wanted now, or for later?

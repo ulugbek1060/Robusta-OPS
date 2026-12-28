@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../state/app_state.dart';
 import '../../state/branch_state.dart';
@@ -131,7 +132,7 @@ class ProfileScreen extends ConsumerWidget {
                                     ? context.s.orderingWithoutAccount
                                     : [
                                         if (profile != null)
-                                          '+${profile.phone}',
+                                          formatPhone(profile.phone),
                                         if (since != null)
                                           context.s.since(since),
                                       ].join(' · '),

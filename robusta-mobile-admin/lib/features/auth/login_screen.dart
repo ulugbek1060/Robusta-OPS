@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../state/session.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -19,7 +19,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _phone = TextEditingController(text: '+998 ');
+  final _phone = TextEditingController(text: phoneFieldText(null));
   final _password = TextEditingController();
   late bool _remember;
   bool _busy = false;
@@ -32,7 +32,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final session = ref.read(sessionProvider.notifier);
     _remember = session.rememberMe;
     final phone = session.rememberedPhone;
-    if (_remember && phone != null && phone.isNotEmpty) _phone.text = '+$phone';
+    if (_remember) _phone.text = phoneFieldText(phone);
   }
 
   @override
@@ -45,7 +45,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _submit() async {
     final s = S.of(context);
     final phone = _phone.text.replaceAll(RegExp(r'\D'), '');
-    if (phone.length < 7 || _password.text.isEmpty) {
+    if (!isPhoneComplete(_phone.text) || _password.text.isEmpty) {
       setState(() => _error = s.fillBoth);
       return;
     }
@@ -113,9 +113,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       keyboardType: TextInputType.phone,
                       autofillHints: const [AutofillHints.telephoneNumber],
                       textInputAction: TextInputAction.next,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[\d+ ()-]')),
-                      ],
+                      inputFormatters: const [PhoneInputFormatter()],
                       decoration: InputDecoration(
                         labelText: s.phone,
                         prefixIcon: const Icon(

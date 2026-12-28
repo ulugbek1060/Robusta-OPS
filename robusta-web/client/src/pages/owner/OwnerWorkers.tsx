@@ -5,11 +5,7 @@ import { useUi } from '../../state/UiContext';
 import WorkerFormDialog from './WorkerFormDialog';
 import type { Worker } from '../../types/worker';
 import { useT } from '../../i18n/I18nContext';
-
-/** Displays the stored digits-only number in a readable form. */
-function prettyPhone(phone: string): string {
-  return phone.length > 9 ? `+${phone}` : phone;
-}
+import { formatPhone } from '../../lib/phone';
 
 export default function OwnerWorkers() {
   const { workers, branches, loading, branchName, deleteWorker } = useOwner();
@@ -74,7 +70,7 @@ export default function OwnerWorkers() {
                 {rows.map((w) => (
                   <tr key={w.id}>
                     <td style={{ fontFamily: 'var(--font-heading)' }}>{w.name}</td>
-                    <td className="num">{prettyPhone(w.phone)}</td>
+                    <td className="num">{formatPhone(w.phone)}</td>
                     <td>{branchName(w.branchId)}</td>
                     <td>{t(`role.${w.role}`)}</td>
                     <td>

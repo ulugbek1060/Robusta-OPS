@@ -6,6 +6,7 @@ import { errorMessage } from '../lib/http';
 import { BrandMark } from '../components/BrandMark';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { useT } from '../i18n/I18nContext';
+import { PhoneInput } from '../components/PhoneInput';
 
 /** The owner app's own sign-in — phone number and password. */
 export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSession) => void }) {
@@ -60,15 +61,13 @@ export default function OwnerLogin({ onSignedIn }: { onSignedIn: (s: OwnerSessio
               <label htmlFor="owner-phone">{t('ownerLogin.phone')}</label>
               <div className="input-icon">
                 <Phone aria-hidden />
-                <input
+                <PhoneInput
                   id="owner-phone"
-                  className="input"
-                  type="tel"
+                  required
                   autoFocus
                   autoComplete="username"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+998 90 123 45 67"
+                  onChange={setPhone}
                 />
               </div>
             </div>

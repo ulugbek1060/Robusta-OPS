@@ -7,6 +7,7 @@ import { sum } from '../../lib/format';
 import { lineName, type Order, type OrderStatus } from '../../types/order';
 import type { MsgKey } from '../../i18n/en';
 import { useT } from '../../i18n/I18nContext';
+import { formatPhone } from '../../lib/phone';
 import PickupTag from '../../components/PickupTag';
 
 const NEXT_ACTION: Partial<Record<OrderStatus, { label: MsgKey; next: OrderStatus }>> = {
@@ -69,7 +70,7 @@ export default function OrderDetailPanel({ order, onClose }: { order: Order; onC
           </div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 15 }}>{order.customerName}</div>
           <div className="text-muted fs-12">
-            {order.customerPhone || t('order.noPhone')}
+            {formatPhone(order.customerPhone) || t('order.noPhone')}
           </div>
         </div>
         {order.pickupAt && (

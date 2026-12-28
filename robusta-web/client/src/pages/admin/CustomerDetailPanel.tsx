@@ -8,6 +8,8 @@ import type { Customer, CustomerStats } from '../../types/customer';
 import type { Order } from '../../types/order';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
+import { PhoneInput } from '../../components/PhoneInput';
+import { formatPhone, isPhoneComplete } from '../../lib/phone';
 import { api } from '../../lib/api';
 import type { PointsMove } from '../../types/loyalty';
 
@@ -59,6 +61,10 @@ export default function CustomerDetailPanel({
   const save = async () => {
     if (!draft.name.trim() || !draft.phone.trim()) {
       setError(t('customer.nameRequired'));
+      return;
+    }
+    if (draft.phone !== customer.phone && !isPhoneComplete(draft.phone)) {
+      setError(t('common.phoneIncomplete'));
       return;
     }
     setSaving(true);
@@ -194,7 +200,7 @@ export default function CustomerDetailPanel({
           </div>
           <div className="field">
             <label>{t('field.phone')}</label>
-            <input className="input" value={draft.phone} onChange={setField('phone')} />
+            <PhoneInput value={draft.phone} onChange={(phone) => setDraft((d) => ({ ...d, phone }))} />
           </div>
           <div className="field">
             <label>{t('field.email')}</label>
@@ -212,7 +218,7 @@ export default function CustomerDetailPanel({
         </div>
       ) : (
         <div className="fs-13" style={{ marginBottom: 20 }}>
-          <div style={{ marginBottom: 3 }}>{customer.phone}</div>
+          <div style={{ marginBottom: 3 }}>{formatPhone(customer.phone)}</div>
           <div className="text-muted">{customer.email || t('customer.noEmail')}</div>
         </div>
       )}

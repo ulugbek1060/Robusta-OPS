@@ -23,6 +23,7 @@ export const uz: Messages = {
   'common.available': 'Mavjud',
   'common.unavailable': 'Mavjud emas',
   'common.somethingWrong': 'Nimadir xato ketdi',
+  'common.phoneIncomplete': "Telefon raqamini to'liq kiriting: +998 dan keyin 9 ta raqam.",
   'common.updated': '{name} yangilandi',
   'common.added': "{name} qo'shildi",
   'common.removed': "{name} o'chirildi",

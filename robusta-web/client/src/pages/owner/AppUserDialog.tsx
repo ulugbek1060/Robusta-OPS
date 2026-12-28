@@ -5,6 +5,8 @@ import { errorMessage } from '../../lib/http';
 import { sum } from '../../lib/format';
 import { useUi } from '../../state/UiContext';
 import { useT } from '../../i18n/I18nContext';
+import { PhoneInput } from '../../components/PhoneInput';
+import { formatPhone } from '../../lib/phone';
 import { intlLocale } from '../../i18n/lang';
 import type { AppUserDetail } from '../../types/appUser';
 import type { OrderStatus } from '../../types/order';
@@ -39,12 +41,12 @@ export default function AppUserDialog({ id, onClose, onChanged }: { id: string; 
   }, [id, t]);
 
   const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(intlLocale(lang)) : '—');
-  const name = (u: AppUserDetail) => u.fullName || `+${u.phone}`;
+  const name = (u: AppUserDetail) => u.fullName || formatPhone(u.phone);
 
   const go = (next: Mode) => {
     setError('');
     setMode(next);
-    if (next === 'edit' && user) setForm({ fullName: user.fullName, birthDate: user.birthDate ?? '', phone: `+${user.phone}` });
+    if (next === 'edit' && user) setForm({ fullName: user.fullName, birthDate: user.birthDate ?? '', phone: user.phone });
     if (next === 'freeze') setReason('');
   };
 
@@ -83,7 +85,7 @@ export default function AppUserDialog({ id, onClose, onChanged }: { id: string; 
         <div className="au-head">
           <div style={{ minWidth: 0 }}>
             <h3 id="au-title">{user ? user.fullName || t('users.noProfile') : '…'}</h3>
-            {user && <div className="text-muted fs-13 num">+{user.phone}</div>}
+            {user && <div className="text-muted fs-13 num">{formatPhone(user.phone)}</div>}
           </div>
           {user && <span className={`tag ${user.frozen ? 'tag-danger' : 'tag-teal'}`}>{t(user.frozen ? 'users.frozen' : 'users.active')}</span>}
           <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label={t('common.close')}>
@@ -162,7 +164,7 @@ export default function AppUserDialog({ id, onClose, onChanged }: { id: string; 
             </div>
             <div className="field">
               <label htmlFor="au-phone">{t('workers.colPhone')}</label>
-              <input id="au-phone" className="input" type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <PhoneInput id="au-phone" required value={form.phone} onChange={(phone) => setForm((f) => ({ ...f, phone }))} />
               <span className="text-muted fs-12">{t('users.detail.phoneHint')}</span>
             </div>
             <div className="au-actions">

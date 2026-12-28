@@ -9,6 +9,7 @@ import { BranchLogo } from '../../components/BranchLogo';
 import { isActiveBranch, type Branch } from '../../types/branch';
 import { errorMessage } from '../../lib/http';
 import { useT } from '../../i18n/I18nContext';
+import { formatPhone } from '../../lib/phone';
 
 export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Branch) => void }) {
   const { branches, workers, loading, archiveBranch, updateBranch } = useOwner();
@@ -139,7 +140,7 @@ export default function OwnerBranches({ onOpenBranch }: { onOpenBranch: (b: Bran
                   <div className="text-muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                     {t('col.phone')}
                   </div>
-                  {b.phone}
+                  {formatPhone(b.phone)}
                 </div>
               )}
             </div>

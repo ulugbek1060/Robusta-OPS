@@ -2130,15 +2130,6 @@ input[type='radio'] {
   font-size: 14px;
   font-weight: 600;
 }
-.pp-delete-phone {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.pp-delete-phone .input {
-  flex: 1;
-  min-width: 0;
-}
 .pp-delete-code {
   letter-spacing: 0.3em;
   font-size: 18px;

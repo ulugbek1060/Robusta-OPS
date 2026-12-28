@@ -1,3 +1,4 @@
+import { digitsPattern } from './phone.js';
 import type { Request } from 'express';
 // The plugin declares PaginateModel/PaginateOptions/PaginateResult by augmenting
 // the mongoose module, so they are imported from 'mongoose' — the side-effect
@@ -77,7 +78,10 @@ export function searchFilter(term: unknown, fields: string[]): Record<string, un
   if (typeof term !== 'string' || term.trim() === '') return null;
   const safe = term.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const rx = new RegExp(safe, 'i');
-  return { $or: fields.map((f) => ({ [f]: rx })) };
+  // A number is found however it is spaced: "901234567" matches "+998 90 123 45 67".
+  const digits = /^[\d\s()+-]+$/.test(term) ? term.replace(/\D/g, '') : '';
+  const phoneRx = digits ? new RegExp(digitsPattern(digits)) : rx;
+  return { $or: fields.map((f) => ({ [f]: /phone$/i.test(f) ? phoneRx : rx })) };
 }
 
 /** `?scope=archived` lists only archived rows, `?scope=all` everything, anything else the live ones. */

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../data/models.dart';
 import '../../state/branch_data.dart';
 import '../../theme/app_theme.dart';
@@ -24,6 +25,7 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
   final _phone = TextEditingController();
   final _opens = TextEditingController();
   final _closes = TextEditingController();
+  String _savedPhone = '';
   bool _isOpen = true;
   bool _filled = false;
   bool _busy = false;
@@ -41,7 +43,7 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
   void _fill(Branch b) {
     _name.text = b.name;
     _address.text = b.address;
-    _phone.text = b.phone;
+    _savedPhone = _phone.text = phoneFieldText(b.phone);
     _opens.text = b.opensAt;
     _closes.text = b.closesAt;
     _isOpen = b.isOpen;
@@ -77,7 +79,7 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
           .save(
             name: _name.text.trim(),
             address: _address.text.trim(),
-            phone: _phone.text.trim(),
+            phone: phoneValue(_phone.text),
             opensAt: _opens.text.trim(),
             closesAt: _closes.text.trim(),
             isOpen: _isOpen,
@@ -100,6 +102,12 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
         (v ?? '').trim().isEmpty ? s.nameRequired : null;
     String? time(String? v) =>
         _time.hasMatch((v ?? '').trim()) ? null : s.timeFormat;
+
+    // Optional, but not half-typed. One saved in an odd shape may stay.
+    String? phone(String? v) =>
+        v == _savedPhone || phoneValue(v ?? '').isEmpty || isPhoneComplete(v!)
+        ? null
+        : s.phoneIncomplete;
 
     return Scaffold(
       appBar: AppBar(title: Text(s.settings)),
@@ -161,6 +169,8 @@ class _StoreSettingsScreenState extends ConsumerState<StoreSettingsScreen> {
                   TextFormField(
                     controller: _phone,
                     keyboardType: TextInputType.phone,
+                    inputFormatters: const [PhoneInputFormatter()],
+                    validator: phone,
                     decoration: InputDecoration(labelText: s.phone),
                   ),
                   const SizedBox(height: AppSpace.xl),

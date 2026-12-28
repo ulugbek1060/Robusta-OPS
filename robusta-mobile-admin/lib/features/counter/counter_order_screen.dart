@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../data/models.dart';
 import '../../state/board.dart';
 import '../../state/branch_data.dart';
@@ -22,7 +23,7 @@ class CounterOrderScreen extends ConsumerStatefulWidget {
 class _CounterOrderScreenState extends ConsumerState<CounterOrderScreen> {
   final _qty = <String, int>{};
   final _name = TextEditingController();
-  final _phone = TextEditingController();
+  final _phone = TextEditingController(text: phoneFieldText(null));
   final _note = TextEditingController();
   Channel _channel = Channel.counter;
   String _query = '';
@@ -115,9 +116,10 @@ class _CounterOrderScreenState extends ConsumerState<CounterOrderScreen> {
               TextField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
+                inputFormatters: const [PhoneInputFormatter()],
                 decoration: InputDecoration(
                   labelText: s.phoneForLoyalty,
-                  hintText: s.optional,
+                  helperText: s.optional,
                 ),
               ),
               const SizedBox(height: AppSpace.xl),
@@ -150,6 +152,11 @@ class _CounterOrderScreenState extends ConsumerState<CounterOrderScreen> {
       showSnack(context, s.addOne, error: true);
       return;
     }
+    final phone = phoneValue(_phone.text);
+    if (phone.isNotEmpty && !isPhoneComplete(phone)) {
+      showSnack(context, s.phoneIncomplete, error: true);
+      return;
+    }
     setState(() => _busy = true);
     try {
       final order = await ref
@@ -159,7 +166,7 @@ class _CounterOrderScreenState extends ConsumerState<CounterOrderScreen> {
             customerName: _name.text.trim().isEmpty
                 ? s.walkIn
                 : _name.text.trim(),
-            customerPhone: _phone.text.trim(),
+            customerPhone: phone,
             note: _note.text.trim(),
             lines: Map.of(_qty),
           );
@@ -227,7 +234,7 @@ class _CounterOrderScreenState extends ConsumerState<CounterOrderScreen> {
     ];
     final hasDetails =
         _name.text.trim().isNotEmpty ||
-        _phone.text.trim().isNotEmpty ||
+        phoneValue(_phone.text).isNotEmpty ||
         _note.text.trim().isNotEmpty ||
         _channel != Channel.counter;
 

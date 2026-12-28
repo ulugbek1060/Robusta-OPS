@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import { env } from '../config/env.js';
 import { Branch } from '../models/Branch.js';
 import { Worker, verifyPassword } from '../models/Worker.js';
-import { normalizePhone } from '../lib/phone.js';
+import { normalizePhone, phoneForms } from '../lib/phone.js';
 import {
   clearOwnerSession,
   clearStaffSession,
@@ -20,7 +20,7 @@ import {
 export function ownerLogin(req: Request, res: Response) {
   const body = req.body as { phone?: string; password?: string };
   const phone = normalizePhone(body.phone);
-  if (!phone || !body.password || phone !== env.ownerPhone || body.password !== env.ownerPassword) {
+  if (!phone || !body.password || !phoneForms(phone).includes(env.ownerPhone) || body.password !== env.ownerPassword) {
     res.status(401).json({ error: 'Phone number or password is incorrect.' });
     return;
   }
@@ -64,7 +64,9 @@ export async function staffLogin(req: Request, res: Response) {
     return;
   }
 
-  const worker = await Worker.findOne({ phone }).lean();
+  // The number as sent first, then the same one saved without its country code.
+  const [sent, other] = phoneForms(phone);
+  const worker = (await Worker.findOne({ phone: sent }).lean()) ?? (other ? await Worker.findOne({ phone: other }).lean() : null);
   if (!worker || !worker.active || !(await verifyPassword(password, worker.passwordHash))) {
     failed();
     return;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../data/models.dart';
 import '../../state/board.dart';
 import '../../theme/app_theme.dart';
@@ -113,7 +114,9 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
               ),
             ),
             Text(
-              o.customerPhone.isEmpty ? s.noPhone : o.customerPhone,
+              o.customerPhone.isEmpty
+                  ? s.noPhone
+                  : formatPhone(o.customerPhone),
               style: sans(
                 fontSize: AppFont.bodyMd,
                 color: context.colors.muted,

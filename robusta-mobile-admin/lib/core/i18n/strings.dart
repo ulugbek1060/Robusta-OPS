@@ -466,6 +466,11 @@ class S {
     'Ism va telefon majburiy.',
     'Имя и телефон обязательны.',
   );
+  String get phoneIncomplete => _t(
+    'Enter the whole phone number, 9 digits after +998.',
+    "Telefon raqamini to'liq kiriting: +998 dan keyin 9 ta raqam.",
+    'Введите номер полностью: 9 цифр после +998.',
+  );
   String get points => _t('Points', 'Ballar', 'Баллы');
   String get pointsDelta => _t('Points ±', 'Ballar ±', 'Баллы ±');
   String get apply => _t('Apply', "Qo'llash", 'Применить');

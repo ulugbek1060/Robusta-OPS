@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/phone_format.dart';
 import '../../core/support_info.dart';
 import '../../data/models/cart.dart';
 import '../../state/app_state.dart';
@@ -49,6 +49,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   final _nameField = GlobalKey();
   bool _placing = false;
   String? _nameError;
+  String? _phoneError;
 
   /// "When will you pick it up?" — now, in 15 min, or an exact slot.
   PickupSelection _pickup = PickupSelection.now;
@@ -58,7 +59,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     super.initState();
     final prefs = ref.read(prefsProvider);
     _name = TextEditingController(text: prefs.getString(_nameKey));
-    _phone = TextEditingController(text: prefs.getString(_phoneKey));
+    _phone = TextEditingController(
+      text: phoneFieldText(prefs.getString(_phoneKey)),
+    );
   }
 
   Future<void> _setQty(String id, int qty) async {
@@ -164,6 +167,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       }
       return;
     }
+    // Optional, but not half-typed.
+    final phone = phoneValue(_phone.text);
+    if (guest && phone.isNotEmpty && !isPhoneComplete(phone)) {
+      setState(() => _phoneError = context.s.phoneInvalid);
+      return;
+    }
     setState(() {
       _placing = true;
       _nameError = null;
@@ -174,7 +183,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           .placeOrder(
             note: _orderNote(),
             name: guest ? name : null,
-            phone: guest ? _phone.text : null,
+            phone: guest ? phone : null,
             pickup: _pickup.toJson(
               DateTime.now(),
               ref.read(cartProvider).value?.prepMinutes ?? 5,
@@ -185,7 +194,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         // Remembered on this device only, so the next order is one tap.
         final prefs = ref.read(prefsProvider);
         prefs.setString(_nameKey, name);
-        prefs.setString(_phoneKey, _phone.text.trim());
+        prefs.setString(_phoneKey, phone);
       }
       ref.invalidate(ordersProvider);
       if (!mounted) return;
@@ -311,14 +320,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         controller: _phone,
                         keyboardType: TextInputType.phone,
                         autofillHints: const [AutofillHints.telephoneNumber],
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(
-                            RegExp(r'[0-9+\s()-]'),
-                          ),
-                        ],
-                        decoration: const InputDecoration(
-                          hintText: '+998 90 123 45 67',
-                        ),
+                        inputFormatters: const [PhoneInputFormatter()],
+                        onChanged: (_) => setState(() => _phoneError = null),
+                        decoration: InputDecoration(errorText: _phoneError),
                       ),
                     ],
                   ),

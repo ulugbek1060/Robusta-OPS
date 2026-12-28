@@ -6,6 +6,7 @@ import type { Page } from '../../lib/paged';
 import type { AppUser } from '../../types/appUser';
 import AppUserDialog from './AppUserDialog';
 import { useT } from '../../i18n/I18nContext';
+import { formatPhone } from '../../lib/phone';
 import { intlLocale } from '../../i18n/lang';
 import Pagination from '../admin/Pagination';
 
@@ -106,7 +107,7 @@ export default function OwnerAppUsers() {
                 <td style={{ fontFamily: 'var(--font-heading)' }}>
                   {u.fullName || <span className="text-muted fs-13">{t('users.noProfile')}</span>}
                 </td>
-                <td className="num nowrap">+{u.phone}</td>
+                <td className="num nowrap">{formatPhone(u.phone)}</td>
                 <td className="nowrap">{u.birthDate ? date(`${u.birthDate}T00:00:00`) : '—'}</td>
                 <td className="nowrap">{date(u.createdAt)}</td>
                 <td className="text-right">{u.orders}</td>

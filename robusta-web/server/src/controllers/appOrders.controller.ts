@@ -8,7 +8,7 @@ import type { Shopper } from '../middleware/customerSession.js';
 import { ORDER_ACCEPT_WINDOW_MS } from '../config/orders.js';
 import { andFilters, paginate, readPageQuery } from '../lib/pagination.js';
 import { slugify, uniqueSlug } from '../lib/ids.js';
-import { isValidPhone, normalizePhone } from '../lib/phone.js';
+import { isValidPhone, normalizePhone, samePhone } from '../lib/phone.js';
 import { createWindowLimiter } from '../lib/rateLimit.js';
 import { cartView, storedFrom } from './appCart.controller.js';
 import { publishOrder } from '../lib/orderEvents.js';
@@ -89,8 +89,7 @@ async function branchNames(ids: string[]): Promise<Map<string, string>> {
  * customers. Matching ignores everything but the digits.
  */
 async function branchCustomerFor(branchId: string, name: string, digits: string) {
-  const asTyped = new RegExp(`^[^0-9]*${digits.split('').join('[^0-9]*')}[^0-9]*$`);
-  const existing = await Customer.findOne({ branchId, phone: asTyped });
+  const existing = await Customer.findOne({ branchId, phone: samePhone(digits) });
   if (existing) return existing;
 
   const id = await uniqueSlug(`${branchId}-${slugify(name)}`, (candidate) => Customer.exists({ id: candidate }).then(Boolean));

@@ -7,6 +7,7 @@ import CustomerDetailPanel from './CustomerDetailPanel';
 import type { CustomerRow } from '../../types/customer';
 import { sum } from '../../lib/format';
 import { useT } from '../../i18n/I18nContext';
+import { formatPhone } from '../../lib/phone';
 
 export default function AdminCustomers() {
   const { q, setQ } = useAdmin();
@@ -44,7 +45,7 @@ export default function AdminCustomers() {
                 return (
                   <tr key={c.id} onClick={() => setSelectedId(c.id)} className={`is-clickable${active ? ' is-selected' : ''}`}>
                     <td style={{ fontSize: 14, fontFamily: 'var(--font-heading)' }}>{c.name}</td>
-                    <td className="fs-13">{c.phone}</td>
+                    <td className="fs-13">{formatPhone(c.phone)}</td>
                     <td className="fs-13">{c.orderCount ?? 0}</td>
                     <td className="fs-13 nowrap">{sum(c.spent ?? 0)}</td>
                     <td>
