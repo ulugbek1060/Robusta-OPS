@@ -9,6 +9,15 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release signing: android/key.properties (not in git) names the upload keystore
+// and its passwords. Without it, release builds fall back to the debug key,
+// which Google Play rejects.
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val hasUploadKey = keystoreProps.getProperty("storeFile") != null
+
 // Yandex MapKit key: YANDEX_MAPKIT_API_KEY in android/local.properties (not in
 // git), or a -PYANDEX_MAPKIT_API_KEY=… Gradle property on CI. Empty means the
 // map shows no tiles, not a crash.
@@ -47,11 +56,20 @@ android {
         manifestPlaceholders["YANDEX_MAPKIT_API_KEY"] = mapKitApiKey
     }
 
+    signingConfigs {
+        if (hasUploadKey) {
+            create("upload") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasUploadKey) "upload" else "debug")
         }
     }
 }
