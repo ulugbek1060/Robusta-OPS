@@ -27,6 +27,7 @@ const en: LegalDoc = {
         'If you order as a guest, the name (and optional phone number) you enter at checkout. Guest phone numbers are not verified and are not used for loyalty points.',
       ],
       paragraphs: [
+        'If you tap “My location” on the branch map and allow it, the app uses your phone’s location to show where you are on the map while the map is open. This happens on your phone: we do not receive or store your location. You can turn this off at any time in your phone’s settings.',
         'We do not collect your location, contacts, photos or payment card details, and we do not show ads.',
       ],
     },
@@ -42,7 +43,7 @@ const en: LegalDoc = {
     {
       heading: 'Who we share it with',
       paragraphs: [
-        'We do not sell your personal data. We share it only with the services that make the app work: an SMS provider that delivers sign-in codes, and Google Firebase Cloud Messaging, which delivers push notifications. The branch map in the app is provided by Yandex MapKit: when you open it, your device loads map tiles from Yandex, which receives the technical data any such request carries (such as your IP address and device type) under the Yandex Maps terms of use. We do not send your location to Yandex. Staff at the branch that prepares your order see your name, phone number and order. We may also disclose data when the law of the Republic of Uzbekistan requires it.',
+        'We do not sell your personal data. We share it only with the services that make the app work: an SMS provider that delivers sign-in codes, and Google Firebase Cloud Messaging, which delivers push notifications. The branch map in the app is provided by Yandex MapKit: when you open it, your device loads map tiles from Yandex, which receives the technical data any such request carries (such as your IP address and device type) under the Yandex Maps terms of use. We do not send your location to Yandex, but it can see which area of the map is being loaded, including the area around you if you centre the map on yourself. Staff at the branch that prepares your order see your name, phone number and order. We may also disclose data when the law of the Republic of Uzbekistan requires it.',
       ],
     },
     {
@@ -109,6 +110,7 @@ const ru: LegalDoc = {
         'Если вы заказываете как гость — имя (и, по желанию, номер телефона), указанные при оформлении. Номер гостя не подтверждается и не используется для бонусных баллов.',
       ],
       paragraphs: [
+        'Если вы нажмёте «Моё местоположение» на карте филиалов и дадите разрешение, приложение использует геолокацию телефона, чтобы показывать вас на карте, пока она открыта. Это происходит на вашем телефоне: мы не получаем и не храним ваше местоположение. Отключить доступ можно в любой момент в настройках телефона.',
         'Мы не собираем ваше местоположение, контакты, фотографии или данные банковских карт и не показываем рекламу.',
       ],
     },
@@ -124,7 +126,7 @@ const ru: LegalDoc = {
     {
       heading: 'Кому мы их передаём',
       paragraphs: [
-        'Мы не продаём ваши персональные данные. Мы передаём их только сервисам, без которых приложение не работает: SMS-провайдеру, который доставляет коды входа, и Google Firebase Cloud Messaging, который доставляет push-уведомления. Карта филиалов в приложении работает на Yandex MapKit: при её открытии устройство загружает карту с серверов Яндекса, которые получают обычные технические данные такого запроса (например, IP-адрес и тип устройства) по условиям использования Яндекс Карт. Ваше местоположение мы Яндексу не передаём. Сотрудники филиала, готовящего ваш заказ, видят ваше имя, номер телефона и заказ. Мы также можем раскрыть данные, если этого требует законодательство Республики Узбекистан.',
+        'Мы не продаём ваши персональные данные. Мы передаём их только сервисам, без которых приложение не работает: SMS-провайдеру, который доставляет коды входа, и Google Firebase Cloud Messaging, который доставляет push-уведомления. Карта филиалов в приложении работает на Yandex MapKit: при её открытии устройство загружает карту с серверов Яндекса, которые получают обычные технические данные такого запроса (например, IP-адрес и тип устройства) по условиям использования Яндекс Карт. Ваше местоположение мы Яндексу не передаём, но ему видно, какой участок карты загружается, в том числе район вокруг вас, если вы центрируете карту на себе. Сотрудники филиала, готовящего ваш заказ, видят ваше имя, номер телефона и заказ. Мы также можем раскрыть данные, если этого требует законодательство Республики Узбекистан.',
       ],
     },
     {
@@ -191,6 +193,7 @@ const uz: LegalDoc = {
         "Agar mehmon sifatida buyurtma bersangiz — rasmiylashtirishda kiritgan ismingiz (va ixtiyoriy telefon raqamingiz). Mehmon raqami tasdiqlanmaydi va bonus ballar uchun ishlatilmaydi.",
       ],
       paragraphs: [
+        "Filiallar xaritasida «Mening joylashuvim» tugmasini bosib, ruxsat bersangiz, ilova xarita ochiq turganda sizni unda ko'rsatish uchun telefoningiz joylashuvidan foydalanadi. Bu telefoningizning o'zida bajariladi: biz joylashuvingizni olmaymiz va saqlamaymiz. Ruxsatni istalgan vaqtda telefon sozlamalarida o'chirishingiz mumkin.",
         "Biz joylashuvingiz, kontaktlaringiz, rasmlaringiz yoki bank kartangiz ma'lumotlarini to'plamaymiz va reklama ko'rsatmaymiz.",
       ],
     },
@@ -206,7 +209,7 @@ const uz: LegalDoc = {
     {
       heading: 'Kimlarga beramiz',
       paragraphs: [
-        "Biz shaxsiy ma'lumotlaringizni sotmaymiz. Ularni faqat ilova ishlashi uchun zarur xizmatlarga beramiz: kirish kodlarini yetkazadigan SMS-provayderga va push-bildirishnomalarni yetkazadigan Google Firebase Cloud Messaging'ga. Ilovadagi filiallar xaritasi Yandex MapKit asosida ishlaydi: uni ochganingizda qurilmangiz xaritani Yandex serverlaridan yuklaydi va ular bunday so'rovning odatiy texnik ma'lumotlarini (masalan, IP-manzil va qurilma turi) Yandex Xaritalari foydalanish shartlari asosida oladi. Joylashuvingizni Yandex'ga yubormaymiz. Buyurtmangizni tayyorlaydigan filial xodimlari ismingiz, telefon raqamingiz va buyurtmangizni ko'radi. O'zbekiston Respublikasi qonunchiligi talab qilganda ham ma'lumotlarni oshkor qilishimiz mumkin.",
+        "Biz shaxsiy ma'lumotlaringizni sotmaymiz. Ularni faqat ilova ishlashi uchun zarur xizmatlarga beramiz: kirish kodlarini yetkazadigan SMS-provayderga va push-bildirishnomalarni yetkazadigan Google Firebase Cloud Messaging'ga. Ilovadagi filiallar xaritasi Yandex MapKit asosida ishlaydi: uni ochganingizda qurilmangiz xaritani Yandex serverlaridan yuklaydi va ular bunday so'rovning odatiy texnik ma'lumotlarini (masalan, IP-manzil va qurilma turi) Yandex Xaritalari foydalanish shartlari asosida oladi. Joylashuvingizni Yandex'ga yubormaymiz, lekin xaritaning qaysi qismi yuklanayotgani, jumladan xaritani o'zingizga markazlashtirsangiz, atrofingizdagi hudud unga ko'rinadi. Buyurtmangizni tayyorlaydigan filial xodimlari ismingiz, telefon raqamingiz va buyurtmangizni ko'radi. O'zbekiston Respublikasi qonunchiligi talab qilganda ham ma'lumotlarni oshkor qilishimiz mumkin.",
       ],
     },
     {

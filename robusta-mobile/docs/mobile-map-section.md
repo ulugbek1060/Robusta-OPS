@@ -74,15 +74,20 @@ Each branch's pin is drawn in code (`lib/features/branches/branch_marker.dart`) 
 - **Directions:** opens `yandexmaps://maps.yandex.ru/?rtext=~{lat},{lng}&rtt=auto` when Yandex Maps is
   installed, otherwise `https://www.google.com/maps/dir/?api=1&destination={lat},{lng}`.
 - Dark theme: `nightModeEnabled` follows `AppColors.isDark`, so the map is Yandex's own dark map.
-- Pins are PNGs drawn at the screen's pixel density. Android shows a bitmap pixel for pixel and iOS
-  takes it as points, so on iOS the icon `scale` is `1 / devicePixelRatio`.
+- Pins are PNGs drawn at the screen's pixel density and shown pixel for pixel on both platforms, so the
+  icon `scale` is 1 (1.2 when selected).
 - The Yandex logo (required) sits bottom left, lifted above the branch card.
-- No location permission is requested. A "my location" button can come later.
+- **My location** (button under the top bar, `geolocator`): asks for permission on tap, then shows a blue
+  dot with its accuracy circle and centres on it. The dot follows the customer while the map is open. If
+  permission was given before, the dot shows on open without asking. The app sends the position nowhere.
+- iOS release builds: run with `BYPASS_PERMISSION_LOCATION_ALWAYS=1` (`BYPASS_PERMISSION_LOCATION_ALWAYS=1
+  flutter build ipa`), so `geolocator` leaves out background location, which the app doesn't use.
 - If no branch has coordinates, the screen shows "No branch has a location on the map yet."
 
 Strings (`lib/core/i18n/strings.dart`): `branchesOnMap`, `branchesOnMapSubtitle`, `directions`,
-`openBranchPage`, `mapNoBranches`, `showAllBranches`.
-Icons (`lib/core/app_icons.dart`): `map`, `directions`, `fitAll`.
+`openBranchPage`, `mapNoBranches`, `showAllBranches`, `myLocation`, `allowLocation`, `locationOff`,
+`locationNotFound`, `openSettings`.
+Icons (`lib/core/app_icons.dart`): `map`, `directions`, `fitAll`, `myLocation`.
 
 ## Setup
 

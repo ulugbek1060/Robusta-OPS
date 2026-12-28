@@ -1,4 +1,4 @@
-# Reply to App Review: Robusta App 1.0.0 (4)
+# Reply to App Review: Robusta App 1.0.0 (5)
 
 Guideline 2.1, Information Needed (New App Submission).
 
@@ -16,7 +16,7 @@ physical iPhone is attached.
 
 ## 1. Screen recording: shot list
 
-*Record on a real iPhone with build 4, newly installed. Switch the app to English first (step 2). Record while
+*Record on a real iPhone with build 5, newly installed. Switch the app to English first (step 2). Record while
 a branch is staffed, so an employee can accept the order within 2 minutes.*
 
 1. Tap the app icon and let the launch animation finish.
@@ -24,7 +24,8 @@ a branch is staffed, so an employee can accept the order within 2 minutes.*
 3. Tap **Terms** and **Privacy policy** to show that they open, returning to the app each time.
 4. Tap **Look around without an account**. The home screen opens with no sign-in.
 5. Scroll the menu, open a drink, choose its options and add it to the order.
-6. Tap the map button (top right on home), choose a branch, and show its hours, address and **Directions**.
+6. Tap the map button (top right on home), choose a branch, show its hours, address and **Directions**,
+   then tap **My location** and show the iOS location permission request.
 7. Open **Cart**, choose the pickup branch and pickup time, enter a name, and show **Pay at the branch**.
 8. Swipe **Place order**. Show the "waiting for the café" screen.
 9. Tap **Notify me** and show the iOS notification permission request.
@@ -85,7 +86,8 @@ loyalty record are kept by the store, as the confirmation message and our privac
 **Directions** opens Yandex Maps if installed, otherwise Google Maps, outside the app.
 
 The app has no payment processor, no third-party sign-in, no analytics or advertising SDK, no tracking and no AI
-features. It does not collect the user's location.
+features. If the user taps **My location** on the branch map and allows it, the app shows their position on the map.
+The position is used on the device only and is never sent to our server or stored.
 
 ## 5. Regional differences
 

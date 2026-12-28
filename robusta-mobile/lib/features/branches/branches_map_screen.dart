@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:yandex_mapkit/yandex_mapkit.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -16,6 +17,7 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import 'branch_marker.dart';
 import 'branch_screen.dart';
+import 'my_location_marker.dart';
 
 /// Opens the map of every branch (home header button, profile row).
 void openBranchesMap(BuildContext context) => Navigator.of(
@@ -43,6 +45,24 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
   String? _selectedId;
   List<Branch> _branches = const [];
   bool _fitted = false;
+
+  /// The customer's own position, once they allowed it. It stays on the phone.
+  Position? _me;
+  Uint8List? _meIcon;
+  StreamSubscription<Position>? _meUpdates;
+  bool _locating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _showMeIfAllowed();
+  }
+
+  @override
+  void dispose() {
+    _meUpdates?.cancel();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -72,10 +92,8 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
     if (factory == null) return;
     final branches = _branches;
     final markers = <MapObject>[];
-    // The pin bitmaps are drawn at the screen's pixel density. Android shows
-    // a bitmap pixel for pixel; iOS takes it as points, so it is scaled down.
-    final dpr = factory.devicePixelRatio;
-    final base = Platform.isIOS ? 1 / dpr : 1.0;
+    // The pin bitmaps are drawn at the screen's pixel density, and the map
+    // shows them pixel for pixel on both platforms: no scaling needed.
     for (final b in branches) {
       final selected = b.id == _selectedId;
       markers.add(
@@ -92,7 +110,7 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
                 await factory.forBranch(b, selected: selected),
               ),
               anchor: BranchMarkerFactory.anchor,
-              scale: base * (selected ? 1.2 : 1.0),
+              scale: selected ? 1.2 : 1.0,
             ),
           ),
         ),
@@ -128,6 +146,125 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
       CameraUpdate.newCameraPosition(at.copyWith(target: _pos(b))),
       animation: _move,
     );
+  }
+
+  static bool _allowed(LocationPermission p) =>
+      p == LocationPermission.whileInUse || p == LocationPermission.always;
+
+  /// Shows the dot straight away for someone who allowed it before. Never
+  /// asks: that only happens on the "my location" button.
+  Future<void> _showMeIfAllowed() async {
+    try {
+      if (_allowed(await Geolocator.checkPermission())) await _followMe();
+    } on Exception {
+      // No dot; the button says why when tapped.
+    }
+  }
+
+  /// Draws the dot and keeps it up to date while the map is open.
+  Future<void> _followMe() async {
+    if (!mounted) return;
+    final icon = _meIcon ??= await paintMyLocationMarker(
+      MediaQuery.devicePixelRatioOf(context),
+    );
+    if (!mounted || _meUpdates != null) return;
+    _meIcon = icon;
+    _meUpdates =
+        Geolocator.getPositionStream(
+          locationSettings: const LocationSettings(distanceFilter: 5),
+        ).listen(
+          (p) => setState(() => _me = p),
+          // Keeps the last known spot; the next tap starts again.
+          onError: (Object _) => _meUpdates = null,
+          cancelOnError: true,
+        );
+  }
+
+  /// The "my location" button: asks for permission if needed, then centres the
+  /// map on the customer.
+  Future<void> _goToMe() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        if (mounted) {
+          showMessage(
+            context,
+            context.s.locationOff,
+            actionLabel: context.s.openSettings,
+            onAction: Geolocator.openLocationSettings,
+          );
+        }
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (!_allowed(permission)) {
+        if (mounted) {
+          showMessage(
+            context,
+            context.s.allowLocation,
+            actionLabel: context.s.openSettings,
+            onAction: Geolocator.openAppSettings,
+          );
+        }
+        return;
+      }
+      await _followMe();
+      final me =
+          _me ??
+          await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              timeLimit: Duration(seconds: 12),
+            ),
+          );
+      if (!mounted) return;
+      setState(() => _me = me);
+      final map = await _controller.future;
+      await map.moveCamera(
+        CameraUpdate.newCameraPosition(
+          CameraPosition(
+            target: Point(latitude: me.latitude, longitude: me.longitude),
+            // Further out when the phone only shares a rough area.
+            zoom: me.accuracy > 1000 ? 12 : 15,
+          ),
+        ),
+        animation: _move,
+      );
+    } on Exception {
+      if (mounted) {
+        showMessage(context, context.s.locationNotFound, kind: SnackKind.error);
+      }
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  /// The dot and, round it, the area the phone may be off by.
+  List<MapObject> _meObjects() {
+    final me = _me, icon = _meIcon;
+    if (me == null || icon == null) return const [];
+    final at = Point(latitude: me.latitude, longitude: me.longitude);
+    return [
+      CircleMapObject(
+        mapId: const MapObjectId('me-accuracy'),
+        circle: Circle(center: at, radius: me.accuracy),
+        strokeWidth: 1,
+        strokeColor: myLocationColor.withValues(alpha: 0.35),
+        fillColor: myLocationColor.withValues(alpha: 0.12),
+      ),
+      PlacemarkMapObject(
+        mapId: const MapObjectId('me'),
+        point: at,
+        opacity: 1,
+        zIndex: 3,
+        icon: PlacemarkIcon.single(
+          PlacemarkIconStyle(image: BitmapDescriptor.fromBytes(icon)),
+        ),
+      ),
+    ];
   }
 
   /// Zooms to show every pin (or close in on the only one).
@@ -194,152 +331,197 @@ class _BranchesMapScreenState extends ConsumerState<BranchesMapScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.cream,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: YandexMap(
-              mapObjects: _markers,
-              // Yandex's own dark map, matching the app's dark theme.
-              nightModeEnabled: AppColors.isDark,
-              rotateGesturesEnabled: false,
-              tiltGesturesEnabled: false,
-              // Keeps the Yandex logo above the branch card.
-              logoAlignment: const MapAlignment(
-                horizontal: HorizontalAlignment.left,
-                vertical: VerticalAlignment.bottom,
-              ),
-              logoPadding: MapPadding(
-                horizontal: AppSpace.page.round(),
-                vertical: (selected == null ? bottomInset : 190 + bottomInset)
-                    .round(),
-              ),
-              onMapCreated: (c) async {
-                if (!_controller.isCompleted) _controller.complete(c);
-                // YandexMap has no initial camera: start over Tashkent (or
-                // the first branch) until the pins are fitted.
-                await c.moveCamera(
-                  CameraUpdate.newCameraPosition(
-                    CameraPosition(
-                      target: located.isEmpty ? _fallback : _pos(located.first),
-                      zoom: 12,
-                    ),
-                  ),
-                );
-              },
-              onMapTap: (_) {
-                if (_selectedId == null) return;
-                setState(() => _selectedId = null);
-                _rebuildMarkers();
-              },
-            ),
-          ),
-          // Top bar: back, title, fit-all.
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.page,
-                vertical: AppSpace.md,
-              ),
-              child: Row(
-                children: [
-                  RoundIconButton(
-                    icon: AppIcons.back,
-                    onTap: () => Navigator.of(context).maybePop(),
-                    color: AppColors.ink,
-                    size: AppSize.roundButton,
-                  ),
-                  const SizedBox(width: AppSpace.md),
-                  Expanded(
-                    child: Container(
-                      height: AppSize.roundButton,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.x3l,
+      // Scaffold lets its body shrink: without this the stack is only as tall
+      // as the top bar, and the map with it.
+      body: SizedBox.expand(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: YandexMap(
+                mapObjects: [..._markers, ..._meObjects()],
+                // Yandex's own dark map, matching the app's dark theme.
+                nightModeEnabled: AppColors.isDark,
+                rotateGesturesEnabled: false,
+                tiltGesturesEnabled: false,
+                // Keeps the Yandex logo above the branch card.
+                logoAlignment: const MapAlignment(
+                  horizontal: HorizontalAlignment.left,
+                  vertical: VerticalAlignment.bottom,
+                ),
+                logoPadding: MapPadding(
+                  horizontal: AppSpace.page.round(),
+                  vertical: (selected == null ? bottomInset : 190 + bottomInset)
+                      .round(),
+                ),
+                onMapCreated: (c) async {
+                  if (!_controller.isCompleted) _controller.complete(c);
+                  // YandexMap has no initial camera: start over Tashkent (or
+                  // the first branch) until the pins are fitted.
+                  await c.moveCamera(
+                    CameraUpdate.newCameraPosition(
+                      CameraPosition(
+                        target: located.isEmpty
+                            ? _fallback
+                            : _pos(located.first),
+                        zoom: 12,
                       ),
-                      alignment: Alignment.centerLeft,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AppColors.line),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.shadow.withValues(alpha: 0.08),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                    ),
+                  );
+                },
+                onMapTap: (_) {
+                  if (_selectedId == null) return;
+                  setState(() => _selectedId = null);
+                  _rebuildMarkers();
+                },
+              ),
+            ),
+            // Top bar: back, title, fit-all; "my location" under it.
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.page,
+                  vertical: AppSpace.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Row(
+                      children: [
+                        RoundIconButton(
+                          icon: AppIcons.back,
+                          onTap: () => Navigator.of(context).maybePop(),
+                          color: AppColors.ink,
+                          size: AppSize.roundButton,
+                        ),
+                        const SizedBox(width: AppSpace.md),
+                        Expanded(
+                          child: Container(
+                            height: AppSize.roundButton,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpace.x3l,
+                            ),
+                            alignment: Alignment.centerLeft,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: AppColors.line),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.shadow.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              context.s.branchesOnMap,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: display(
+                                AppFont.titleMd,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (located.length > 1) ...[
+                          const SizedBox(width: AppSpace.md),
+                          Semantics(
+                            label: context.s.showAllBranches,
+                            child: RoundIconButton(
+                              icon: AppIcons.fitAll,
+                              onTap: () => _fitAll(force: true),
+                              color: AppColors.green,
+                              size: AppSize.roundButton,
+                            ),
                           ),
                         ],
-                      ),
-                      child: Text(
-                        context.s.branchesOnMap,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: display(AppFont.titleMd, color: AppColors.ink),
-                      ),
+                      ],
                     ),
-                  ),
-                  if (located.length > 1) ...[
-                    const SizedBox(width: AppSpace.md),
+                    const SizedBox(height: AppSpace.md),
                     Semantics(
-                      label: context.s.showAllBranches,
-                      child: RoundIconButton(
-                        icon: AppIcons.fitAll,
-                        onTap: () => _fitAll(force: true),
-                        color: AppColors.green,
-                        size: AppSize.roundButton,
+                      label: context.s.myLocation,
+                      button: true,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          RoundIconButton(
+                            icon: AppIcons.myLocation,
+                            onTap: _goToMe,
+                            color: myLocationColor,
+                            size: AppSize.roundButton,
+                          ),
+                          if (_locating)
+                            const IgnorePointer(
+                              child: SizedBox.square(
+                                dimension: AppSize.roundButton - 4,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: myLocationColor,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          if (async.isLoading && all == null)
-            const Center(
-              child: CircularProgressIndicator(strokeCap: StrokeCap.round),
-            )
-          else if (async.hasError && all == null)
-            Center(
-              child: ErrorRetry(
-                error: async.error!,
-                onRetry: () => ref.invalidate(branchesProvider),
+            if (async.isLoading && all == null)
+              const Center(
+                child: CircularProgressIndicator(strokeCap: StrokeCap.round),
+              )
+            else if (async.hasError && all == null)
+              Center(
+                child: ErrorRetry(
+                  error: async.error!,
+                  onRetry: () => ref.invalidate(branchesProvider),
+                ),
+              )
+            else if (located.isEmpty)
+              Positioned(
+                left: AppSpace.page,
+                right: AppSpace.page,
+                bottom: AppSpace.page + bottomInset,
+                child: _Card(
+                  child: Text(
+                    context.s.mapNoBranches,
+                    textAlign: TextAlign.center,
+                    style: sans(
+                      fontSize: AppFont.bodyLg,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ),
               ),
-            )
-          else if (located.isEmpty)
+            // The chosen branch's card.
             Positioned(
               left: AppSpace.page,
               right: AppSpace.page,
               bottom: AppSpace.page + bottomInset,
-              child: _Card(
-                child: Text(
-                  context.s.mapNoBranches,
-                  textAlign: TextAlign.center,
-                  style: sans(fontSize: AppFont.bodyLg, color: AppColors.muted),
+              child: AnimatedSwitcher(
+                duration: Motion.medium,
+                switchInCurve: Curves.easeOutCubic,
+                transitionBuilder: (c, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, 0.25),
+                      end: Offset.zero,
+                    ).animate(a),
+                    child: c,
+                  ),
                 ),
+                child: selected == null
+                    ? const SizedBox.shrink()
+                    : _BranchCard(key: ValueKey(selected.id), branch: selected),
               ),
             ),
-          // The chosen branch's card.
-          Positioned(
-            left: AppSpace.page,
-            right: AppSpace.page,
-            bottom: AppSpace.page + bottomInset,
-            child: AnimatedSwitcher(
-              duration: Motion.medium,
-              switchInCurve: Curves.easeOutCubic,
-              transitionBuilder: (c, a) => FadeTransition(
-                opacity: a,
-                child: SlideTransition(
-                  position: Tween(
-                    begin: const Offset(0, 0.25),
-                    end: Offset.zero,
-                  ).animate(a),
-                  child: c,
-                ),
-              ),
-              child: selected == null
-                  ? const SizedBox.shrink()
-                  : _BranchCard(key: ValueKey(selected.id), branch: selected),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

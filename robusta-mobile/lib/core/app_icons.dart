@@ -139,6 +139,13 @@ abstract final class AppIcons {
 
   /// Map: zoom back out to every branch.
   static const IconData fitAll = IconData(
+    0xe1d0,
+    fontFamily: 'PhosphorBold',
+    fontPackage: 'phosphor_flutter',
+  );
+
+  /// Map: centre on where the customer is.
+  static const IconData myLocation = IconData(
     0xe1d6,
     fontFamily: 'PhosphorBold',
     fontPackage: 'phosphor_flutter',
