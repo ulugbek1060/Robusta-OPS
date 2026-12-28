@@ -50,4 +50,5 @@ Robusta — ваша любимая кофейня в телефоне. Выбе
 Доступно на узбекском, русском и английском языках.
 
 ## Screenshots (uploaded to the 6.1"/6.3" iPhone slot, 1206×2622 from store/appstore-6.3)
-panorama/01.png, panorama/02.png, 03.png, 04.png, 05.png, 06.png
+panorama/01.png to panorama/06.png, in this order: together they form one picture.
+For the 6.9" slot use the same files from store/appstore (1290×2796).

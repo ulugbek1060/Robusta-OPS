@@ -1,7 +1,7 @@
-"""Generate App Store and Google Play preview images from the raw screenshots.
+"""Generate Google Play and iPad preview images from the raw screenshots.
 
 Run:  python3 generate_store_previews.py [target ...]
-Output goes to ./store/appstore and ./store/playstore.
+Output goes to ./store/playstore and ./store/appstore-ipad-13.
 Theme colours mirror robusta-mobile/lib/theme/app_theme.dart; font is Onest.
 """
 import glob
@@ -37,10 +37,7 @@ SLIDES = [
 ]
 
 TARGETS = {
-    # App Store 6.9" (also accepted for 6.5")
-    "appstore": (1290, 2796),
-    # App Store 6.1"/6.3" (iPhone with Dynamic Island, medium display)
-    "appstore-6.3": (1206, 2622),
+    # iPhone (App Store) images come from generate_appstore_panorama.py.
     # Google Play phone (9:16)
     "playstore": (1080, 1920),
     # App Store 13" iPad (iPad Pro M4/M5, iPad Air 13"), portrait
@@ -154,7 +151,7 @@ def background(size, style, seed):
         bg = gradient(size, CARD, SAGE).convert("RGBA")
         doodle = GREEN + (40,)
         glow_col = (197, 217, 160, 120)
-    glow = Image.new("RGBA", size, (0, 0, 0, 0))
+    glow = Image.new("RGBA", size, glow_col[:3] + (0,))
     ImageDraw.Draw(glow).ellipse((int(w * 0.45), int(-h * 0.08), int(w * 1.35), int(h * 0.32)), fill=glow_col)
     bg.alpha_composite(glow.filter(ImageFilter.GaussianBlur(w * 0.12)))
 
