@@ -84,7 +84,13 @@ class NotificationService {
         // White silhouette of the logo: Android draws small icons from alpha only,
         // so the full-colour launcher icon would show as a grey blob.
         android: AndroidInitializationSettings('@drawable/ic_notification'),
-        iOS: DarwinInitializationSettings(),
+        // The plugin asks for permission here by default; [requestPermission]
+        // does that later, after the first order.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
       ),
       onDidReceiveNotificationResponse: _onLocalNotificationTap,
     );

@@ -230,8 +230,8 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   SettingsRow(
                     icon: AppIcons.payment,
-                    title: context.s.paymentMethod,
-                    subtitle: context.s.paymentSystem,
+                    title: context.s.payment,
+                    subtitle: context.s.payAtBranch,
                     onTap: () => showPaymentSheet(context),
                   ),
                   const _NotificationsRow(),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:robustamobile/app.dart';
 import 'package:robustamobile/core/api/token_storage.dart';
+import 'package:robustamobile/core/app_icons.dart';
 import 'package:robustamobile/features/cart/cart_screen.dart';
 import 'package:robustamobile/state/app_state.dart';
 import 'package:robustamobile/state/language_state.dart';
@@ -50,6 +51,15 @@ Future<void> pumpApp(
       child: const RobustaApp(),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Taps the first drink's "+" on home, scrolled clear of the floating nav.
+Future<void> tapFirstAdd(WidgetTester tester) async {
+  final add = find.byIcon(AppIcons.add).first;
+  await Scrollable.ensureVisible(tester.element(add), alignment: 0.5);
+  await tester.pumpAndSettle();
+  await tester.tap(add);
   await tester.pumpAndSettle();
 }
 

@@ -201,8 +201,8 @@ Registration and sign-in are the same flow: the first successful verification of
 }
 ```
 Send the person to the profile screen whenever `profileComplete` is `false` — not only when `isNewUser`
-is `true` (someone may have verified and quit before filling it in). `profileComplete` is `true` once both
-`fullName` and `birthDate` are set.
+is `true` (someone may have verified and quit before filling it in). `profileComplete` is `true` once
+`fullName` is set.
 
 Failures (all `400`): `OTP_INCORRECT` (with `attemptsLeft`), `OTP_EXPIRED` (expired, already used, or
 5 guesses spent — request a new code). A code is valid for 2 minutes, 5 guesses, once.
@@ -216,14 +216,14 @@ Revokes **every** token issued for this account, on all devices. → `{ "ok": tr
 Returns the profile object shown above.
 
 ### `PUT /me/profile`
-A **full replacement** of these fields: both are required.
+A **full replacement** of these fields: a `birthDate` left out is cleared.
 ```json
 { "fullName": "Aziza Karimova", "birthDate": "1998-05-14" }
 ```
 | Field | Rule |
 | --- | --- |
 | `fullName` | required, 2–80 characters |
-| `birthDate` | required, `YYYY-MM-DD`, a real past date, year ≥ 1900 |
+| `birthDate` | optional, `YYYY-MM-DD`, a real past date, year ≥ 1900 |
 
 The phone number cannot be changed here; a `phone` in the body is ignored. `gender`, `email` and
 `preferredBranchId` are no longer part of the profile (see [`mobile-profile-changes.md`](mobile-profile-changes.md));

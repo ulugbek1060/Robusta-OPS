@@ -9,7 +9,7 @@ import type { LegalDoc, LegalText } from './legalDoc';
  */
 
 /** Shown as "last updated"; bump it whenever the text below changes. */
-const UPDATED = '2026-11-17';
+const UPDATED = '2026-12-28';
 
 const en: LegalDoc = {
   title: 'Privacy policy',
@@ -21,7 +21,7 @@ const en: LegalDoc = {
       heading: 'What we collect',
       list: [
         'Phone number — to sign you in with a one-time SMS code and to link your orders to your loyalty points.',
-        'Full name and date of birth — entered on your profile so the barista can call your order and so we can congratulate you on your birthday.',
+        'Name — entered on your profile so the barista can call your order. Date of birth, if you choose to add it — so we can congratulate you on your birthday.',
         'Orders and cart — the items, branch, total, any note you add, and when the order was placed, accepted, ready and collected.',
         'Device information for notifications — a push token, a random device id, the platform (Android or iOS) and the app language, so we can tell you when your order is ready.',
         'If you order as a guest, the name (and optional phone number) you enter at checkout. Guest phone numbers are not verified and are not used for loyalty points.',
@@ -48,7 +48,7 @@ const en: LegalDoc = {
     {
       heading: 'How long we keep it',
       paragraphs: [
-        'Your account is kept until you delete it. Guest carts are removed after 30 days. Order records are kept as part of the branch’s sales history even after an account is deleted, because we need them for accounting.',
+        'Your account is kept until you delete it. Guest carts are removed after 30 days. Order records are kept as part of the branch’s sales history even after an account is deleted, because we need them for accounting. The branch’s loyalty record for your phone number (your name and points there) is kept with them; you can ask us to remove it using the contacts below.',
       ],
     },
     {
@@ -103,7 +103,7 @@ const ru: LegalDoc = {
       heading: 'Какие данные мы собираем',
       list: [
         'Номер телефона — чтобы вы могли войти по одноразовому SMS-коду и чтобы привязать заказы к вашим бонусным баллам.',
-        'Имя и дата рождения — указываются в профиле, чтобы бариста мог назвать ваш заказ и чтобы мы могли поздравить вас с днём рождения.',
+        'Имя — указывается в профиле, чтобы бариста мог назвать ваш заказ. Дата рождения, если вы решите её указать, — чтобы мы могли поздравить вас с днём рождения.',
         'Заказы и корзина — позиции, филиал, сумма, ваш комментарий и время, когда заказ оформлен, принят, готов и выдан.',
         'Данные устройства для уведомлений — push-токен, случайный идентификатор устройства, платформа (Android или iOS) и язык приложения, чтобы сообщить вам, что заказ готов.',
         'Если вы заказываете как гость — имя (и, по желанию, номер телефона), указанные при оформлении. Номер гостя не подтверждается и не используется для бонусных баллов.',
@@ -130,7 +130,7 @@ const ru: LegalDoc = {
     {
       heading: 'Сколько мы их храним',
       paragraphs: [
-        'Аккаунт хранится, пока вы его не удалите. Гостевые корзины удаляются через 30 дней. Записи о заказах остаются в истории продаж филиала и после удаления аккаунта, так как нужны нам для учёта.',
+        'Аккаунт хранится, пока вы его не удалите. Гостевые корзины удаляются через 30 дней. Записи о заказах остаются в истории продаж филиала и после удаления аккаунта, так как нужны нам для учёта. Вместе с ними остаётся бонусная запись филиала по вашему номеру (имя и баллы); вы можете попросить удалить её по контактам ниже.',
       ],
     },
     {
@@ -185,7 +185,7 @@ const uz: LegalDoc = {
       heading: "Qanday ma'lumotlarni to'playmiz",
       list: [
         "Telefon raqami — bir martalik SMS-kod orqali kirishingiz va buyurtmalaringizni bonus ballaringizga bog'lash uchun.",
-        "Ism va tug'ilgan sana — profilda kiritiladi, barista buyurtmangizni chaqira olishi va sizni tug'ilgan kuningiz bilan tabriklashimiz uchun.",
+        "Ism — profilda kiritiladi, barista buyurtmangizni chaqira olishi uchun. Tug'ilgan sana, agar uni ko'rsatsangiz, — sizni tug'ilgan kuningiz bilan tabriklashimiz uchun.",
         "Buyurtmalar va savat — mahsulotlar, filial, summa, qoldirgan izohingiz hamda buyurtma berilgan, qabul qilingan, tayyor bo'lgan va topshirilgan vaqt.",
         "Bildirishnomalar uchun qurilma ma'lumotlari — push-token, tasodifiy qurilma identifikatori, platforma (Android yoki iOS) va ilova tili, buyurtmangiz tayyor bo'lganini xabar qilish uchun.",
         "Agar mehmon sifatida buyurtma bersangiz — rasmiylashtirishda kiritgan ismingiz (va ixtiyoriy telefon raqamingiz). Mehmon raqami tasdiqlanmaydi va bonus ballar uchun ishlatilmaydi.",
@@ -212,7 +212,7 @@ const uz: LegalDoc = {
     {
       heading: 'Qancha vaqt saqlaymiz',
       paragraphs: [
-        "Akkaunt siz uni o'chirmaguningizcha saqlanadi. Mehmon savatlari 30 kundan keyin o'chiriladi. Buyurtma yozuvlari akkaunt o'chirilgandan keyin ham filialning savdo tarixida qoladi, chunki ular hisob-kitob uchun kerak.",
+        "Akkaunt siz uni o'chirmaguningizcha saqlanadi. Mehmon savatlari 30 kundan keyin o'chiriladi. Buyurtma yozuvlari akkaunt o'chirilgandan keyin ham filialning savdo tarixida qoladi, chunki ular hisob-kitob uchun kerak. Ular bilan birga filialdagi raqamingiz bo'yicha bonus yozuvi (ism va ballar) ham qoladi; uni o'chirishni quyidagi aloqa orqali so'rashingiz mumkin.",
       ],
     },
     {

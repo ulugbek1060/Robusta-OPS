@@ -25,10 +25,7 @@ void main() {
     // Start from the home tab (after an earlier checkout the cart is open).
     await tester.tap(find.byKey(const ValueKey('tab-0')));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(AppIcons.add).first);
-    await tester.pumpAndSettle();
+    await tapFirstAdd(tester);
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
     await swipeToOrder(tester);

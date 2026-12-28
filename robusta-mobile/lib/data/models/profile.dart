@@ -15,7 +15,7 @@ class Profile {
   final String phone;
   final String fullName;
 
-  /// `true` once both [fullName] and [birthDate] are set.
+  /// `true` once [fullName] is set; [birthDate] is optional.
   final bool profileComplete;
   final String? birthDate; // YYYY-MM-DD
   final DateTime? createdAt;
@@ -30,18 +30,18 @@ class Profile {
   );
 }
 
-/// Body for `PUT /me/profile`. Both fields are required; any other field sent is ignored.
+/// Body for `PUT /me/profile`. [birthDate] is optional; any other field sent is ignored.
 class ProfileInput {
-  const ProfileInput({required this.fullName, required this.birthDate});
+  const ProfileInput({required this.fullName, this.birthDate});
 
   final String fullName;
 
   /// `YYYY-MM-DD`, no time or time zone.
-  final String birthDate;
+  final String? birthDate;
 
   Map<String, dynamic> toJson() => {
     'fullName': fullName,
-    'birthDate': birthDate,
+    'birthDate': ?birthDate,
   };
 }
 

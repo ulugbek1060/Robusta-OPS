@@ -66,7 +66,7 @@ void main() {
     expect(prod.devCode, isNull);
   });
 
-  test('ProfileInput sends fullName and birthDate, both required', () {
+  test('ProfileInput sends fullName, and birthDate only when given', () {
     expect(
       const ProfileInput(
         fullName: 'Aziza Karimova',
@@ -74,6 +74,9 @@ void main() {
       ).toJson(),
       {'fullName': 'Aziza Karimova', 'birthDate': '1998-05-14'},
     );
+    expect(const ProfileInput(fullName: 'Aziza Karimova').toJson(), {
+      'fullName': 'Aziza Karimova',
+    });
   });
 
   test('MenuItem parses the documented shape, integer prices included', () {

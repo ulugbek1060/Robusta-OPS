@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:robustamobile/features/home/branch_carousel.dart';
 import 'package:robustamobile/core/api/token_storage.dart';
 
 import 'fake_api.dart';
@@ -19,15 +18,8 @@ void main() {
     expect(api.requests, contains('POST /auth/guest'));
     expect(await tokens.read(), 'guest-tok');
 
-    // The title rises word by word; it is read out as one sentence.
-    final semantics = tester.ensureSemantics();
-    await tester.pump();
-    expect(
-      find.bySemanticsLabel('Coffee that keeps its own pace'),
-      findsOneWidget,
-    );
-    semantics.dispose();
-    await tester.tap(find.text('Skip'));
+    expect(find.textContaining('right on time'), findsOneWidget);
+    await tester.tap(find.text('Look around without an account'));
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome'), findsOneWidget);
@@ -115,7 +107,7 @@ void main() {
   );
 
   testWidgets(
-    'a fresh sign-up must give a name and date of birth before it can shop',
+    'a fresh sign-up must give a name, but no date of birth, before it can shop',
     (tester) async {
       final api = FakeApi()..freshSignUp = true;
       await pumpApp(
@@ -147,17 +139,6 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Jamshid Tashkentov');
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      expect(find.text('Add your date of birth.'), findsOneWidget);
-      expect(api.requests, isNot(contains('PUT /me/profile')));
-
-      // Pick a date: the picker opens on a valid past date, so OK alone confirms it.
-      await tester.tap(find.byIcon(AppIcons.calendar));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
 
       expect(api.requests, contains('PUT /me/profile'));
       // Complete now: back on the app, still on the profile tab picked earlier.
@@ -176,10 +157,7 @@ void main() {
     final tokens = MemoryTokenStorage()..write('guest-tok');
     await pumpApp(tester, tokens: tokens, api: api, prefs: {'onboarded': true});
 
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(AppIcons.add).first);
-    await tester.pumpAndSettle();
+    await tapFirstAdd(tester);
     await tester.tap(find.text('View cart'));
     await tester.pumpAndSettle();
 
@@ -202,7 +180,11 @@ void main() {
     await tester.pumpAndSettle();
     await swipeToOrder(tester);
 
-    expect(api.orderBody, {'name': 'Jamshid', 'phone': '+998 90 555 00 11'});
+    expect(api.orderBody, {
+      'name': 'Jamshid',
+      'phone': '+998 90 555 00 11',
+      'pickup': {'mode': 'asap'},
+    });
     expect(find.text('ORDER PLACED'), findsOneWidget);
     expect(find.text('Sign up to earn points'), findsOneWidget);
 
@@ -246,23 +228,13 @@ void main() {
 
     expect(find.text('Mira'), findsOneWidget);
     expect(find.text('Flat White'), findsWidgets);
-    // Nothing in the cart yet, so no branch is picked: Old Town shows only
-    // among the branch cards, not as the order's branch.
-    expect(find.text('Old Town'), findsOneWidget);
+    // Nothing in the cart yet, so no branch is picked, and the branch row is
+    // hidden while there is only one branch.
+    expect(find.text('Old Town'), findsNothing);
     expect(find.text('Your pickup'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byType(BranchCarousel),
-        matching: find.text('Old Town'),
-      ),
-      findsOneWidget,
-    );
 
     // Scroll the drink list clear of the branch cards and the floating nav before tapping.
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(AppIcons.add).first);
-    await tester.pumpAndSettle();
+    await tapFirstAdd(tester);
 
     expect(api.cartLines, {'flat-white': 1});
     expect(find.text('Added Flat White'), findsOneWidget);
@@ -280,8 +252,10 @@ void main() {
     // Checkout: the ticket opens on its tracking screen.
     await swipeToOrder(tester);
     expect(api.requests, contains('POST /orders'));
-    // A customer sends nothing extra and is not asked to sign up.
-    expect(api.orderBody, isEmpty);
+    // A customer sends only the pickup time and is not asked to sign up.
+    expect(api.orderBody, {
+      'pickup': {'mode': 'asap'},
+    });
     expect(find.text('Sign up to earn points'), findsNothing);
     expect(find.text('ORDER PLACED'), findsOneWidget);
     expect(find.text('Order #1271'), findsOneWidget);

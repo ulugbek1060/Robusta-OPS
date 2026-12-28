@@ -857,7 +857,7 @@ class _CheckoutPanel extends ConsumerWidget {
                 children: [
                   _PanelChip(
                     icon: AppIcons.payment,
-                    label: s.paymentSystem,
+                    label: s.payAtBranch,
                     active: true,
                     onTap: () => showPaymentSheet(context),
                   ),

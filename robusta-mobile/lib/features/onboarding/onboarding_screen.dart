@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/app_icons.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/support_info.dart';
 import '../../state/app_state.dart';
 import '../../state/language_state.dart';
 import '../../state/session.dart';
@@ -14,6 +16,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../auth/sign_up_nudge.dart';
+import '../profile/profile_sheets.dart' show openLink;
 import 'onboarding_video.dart';
 
 /// The first screen: one page over the looping roaster video, no slides.
@@ -430,9 +433,25 @@ class _Terms extends StatelessWidget {
         TextSpan(
           children: [
             TextSpan(text: pre),
-            TextSpan(text: terms, style: strong),
+            TextSpan(
+              text: terms,
+              style: strong,
+              recognizer: TapGestureRecognizer()
+                ..onTap = () => openLink(
+                  context,
+                  SupportInfo.termsUrlFor(context.lang.code),
+                ),
+            ),
             TextSpan(text: mid),
-            TextSpan(text: privacy, style: strong),
+            TextSpan(
+              text: privacy,
+              style: strong,
+              recognizer: TapGestureRecognizer()
+                ..onTap = () => openLink(
+                  context,
+                  SupportInfo.privacyUrlFor(context.lang.code),
+                ),
+            ),
             TextSpan(text: post),
           ],
         ),

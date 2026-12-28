@@ -121,7 +121,7 @@ export async function requireCustomer(req: Request, res: Response, next: NextFun
 }
 
 /**
- * A signed-in customer must finish the profile screen (name and date of birth) before ordering, so
+ * A signed-in customer must finish the profile screen (their name) before ordering, so
  * their ticket carries a name. Guests give a name at checkout instead.
  */
 export function requireProfile(req: Request, res: Response, next: NextFunction) {

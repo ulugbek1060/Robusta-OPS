@@ -10,8 +10,8 @@ limits) is [`mobile-api.md`](mobile-api.md). The latest changes are described in
 | Change | What the app should see |
 | --- | --- |
 | One branch only | `GET /branches` returns just `mill-lane` (Mill Lane). `old-town` and `airport-t2` no longer exist, and using them gives `400` |
-| Profile = phone + name + date of birth | `email`, `gender` and `preferredBranchId` are gone from the profile. `birthDate` is **required** |
-| `profileComplete` | `true` only when `fullName` **and** `birthDate` are set |
+| Profile = phone + name + date of birth | `email`, `gender` and `preferredBranchId` are gone from the profile. `birthDate` is optional |
+| `profileComplete` | `true` once `fullName` is set |
 | OTP code in the response (dev only) | `POST /auth/otp/request` returns `devCode`. It is never sent in production |
 
 ## Setup
@@ -255,7 +255,7 @@ The cart is emptied on success. Errors:
 | 409 | `code: "BRANCH_CLOSED"` | The branch is switched to closed in the staff app |
 | 409 | `code: "BRANCH_UNAVAILABLE"` | The branch was archived |
 | 429 | `Retry-After` header | Guest: more than 5 orders an hour |
-| 403 | `code: "PROFILE_INCOMPLETE"` | Signed-in customer without name and date of birth |
+| 403 | `code: "PROFILE_INCOMPLETE"` | Signed-in customer without a name |
 
 ### 4.2 `GET /orders?status=&page=&limit=`
 
@@ -338,7 +338,7 @@ Until the profile is complete, cart and order calls answer:
 
 ## 6. Profile
 
-### 6.1 `PUT /me/profile` — name and date of birth, both required
+### 6.1 `PUT /me/profile` — name (required) and date of birth (optional)
 
 ```bash
 curl -s -X PUT $API/me/profile -H "authorization: Bearer $TOKEN" -H "$J" \
@@ -351,7 +351,7 @@ curl -s -X PUT $API/me/profile -H "authorization: Bearer $TOKEN" -H "$J" \
   "profileComplete": true, "createdAt": "2026-09-23T18:18:34.600Z" }
 ```
 
-Without a birth date (or with a future one):
+With a badly formatted or future birth date:
 
 ```json
 400 { "error": "Birth date must be a past date written as YYYY-MM-DD." }

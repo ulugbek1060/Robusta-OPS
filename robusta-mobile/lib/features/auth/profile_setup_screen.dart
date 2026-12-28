@@ -52,14 +52,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   Future<void> _save() async {
     final name = _name.text.trim();
-    final birthDate = _birthDate;
-    String? problem;
     if (name.length < 2 || name.length > 80) {
-      problem = context.s.nameLength;
-    } else if (birthDate == null) {
-      problem = context.s.addBirthDate;
+      return setState(() => _error = context.s.nameLength);
     }
-    if (problem != null) return setState(() => _error = problem);
 
     setState(() {
       _busy = true;
@@ -68,7 +63,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     try {
       await ref
           .read(sessionProvider.notifier)
-          .saveProfile(ProfileInput(fullName: name, birthDate: birthDate!));
+          .saveProfile(ProfileInput(fullName: name, birthDate: _birthDate));
       if (mounted && widget.editing) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e, context.s));

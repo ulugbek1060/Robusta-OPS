@@ -7,7 +7,7 @@ import type { LegalDoc, LegalText } from './legalDoc';
  */
 
 /** Shown as "last updated"; bump it whenever the text below changes. */
-const UPDATED = '2026-11-17';
+const UPDATED = '2026-12-28';
 
 const en: LegalDoc = {
   title: 'Terms of use',
@@ -25,7 +25,7 @@ const en: LegalDoc = {
       heading: 'Your account',
       list: [
         'You can order as a guest, or sign in with your phone number and a one-time SMS code.',
-        'Give your real name and date of birth in your profile; the barista uses your name to hand over the order.',
+        'Give your real name in your profile; the date of birth is optional. The barista uses your name to hand over the order.',
         'Keep your phone and sign-in codes to yourself. Orders placed from your account are treated as yours.',
         'You must be at least 13 years old to create an account.',
         'You can delete your account at any time under Profile → Delete account.',
@@ -118,7 +118,7 @@ const ru: LegalDoc = {
       heading: 'Ваш аккаунт',
       list: [
         'Заказывать можно как гость или войдя по номеру телефона и одноразовому SMS-коду.',
-        'Указывайте в профиле настоящие имя и дату рождения; по имени бариста выдаёт заказ.',
+        'Указывайте в профиле настоящее имя; дата рождения необязательна. По имени бариста выдаёт заказ.',
         'Не передавайте свой телефон и коды входа другим. Заказы, сделанные из вашего аккаунта, считаются вашими.',
         'Создать аккаунт можно с 13 лет.',
         'Удалить аккаунт можно в любой момент: Профиль → Удалить аккаунт.',
@@ -209,7 +209,7 @@ const uz: LegalDoc = {
       heading: 'Akkauntingiz',
       list: [
         "Mehmon sifatida yoki telefon raqamingiz va bir martalik SMS-kod orqali kirib buyurtma berishingiz mumkin.",
-        "Profilda haqiqiy ismingiz va tug'ilgan sanangizni kiriting; barista buyurtmani ismingiz bo'yicha topshiradi.",
+        "Profilda haqiqiy ismingizni kiriting; tug'ilgan sana ixtiyoriy. Barista buyurtmani ismingiz bo'yicha topshiradi.",
         "Telefoningiz va kirish kodlaringizni boshqalarga bermang. Akkauntingizdan berilgan buyurtmalar sizniki hisoblanadi.",
         "Akkaunt yaratish uchun kamida 13 yoshda bo'lishingiz kerak.",
         "Akkauntingizni istalgan vaqtda o'chirishingiz mumkin: Profil → Akkauntni o'chirish.",

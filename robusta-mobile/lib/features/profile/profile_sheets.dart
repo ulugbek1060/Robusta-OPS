@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/support_info.dart';
-import '../../state/app_state.dart';
 import '../../state/language_state.dart';
 import '../../state/theme_state.dart';
 import '../../theme/app_theme.dart';
@@ -13,31 +12,6 @@ import '../../widgets/common.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/settings.dart';
 import '../../core/app_icons.dart';
-
-/// How the customer pays by default. The API takes no payment yet, so this
-/// is a device preference; payment systems is the only method for now.
-enum PaymentMethod { paymentSystems }
-
-class PaymentMethodController extends Notifier<PaymentMethod> {
-  static const _key = 'payment_method';
-
-  @override
-  PaymentMethod build() {
-    final saved = ref.read(prefsProvider).getString(_key);
-    return PaymentMethod.values.where((m) => m.name == saved).firstOrNull ??
-        PaymentMethod.paymentSystems;
-  }
-
-  void set(PaymentMethod m) {
-    state = m;
-    ref.read(prefsProvider).setString(_key, m.name);
-  }
-}
-
-final paymentMethodProvider =
-    NotifierProvider<PaymentMethodController, PaymentMethod>(
-      PaymentMethodController.new,
-    );
 
 /// The shared frame of the profile's sheets: white, rounded, a drag handle
 /// (from the theme), and the content sliding up into place.
@@ -142,137 +116,27 @@ Future<void> showThemeSheet(BuildContext context, WidgetRef ref) async {
 
 // ---- Payment -----------------------------------------------------------------
 
-/// docs/ui/payment_bottom_sheet.jpg.
-Future<void> showPaymentSheet(BuildContext context) =>
-    _showSheet<void>(context, (ctx) => const _PaymentSheet());
-
-class _PaymentSheet extends ConsumerWidget {
-  const _PaymentSheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final method = ref.watch(paymentMethodProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SheetHeader(context.s.paymentMethods, closable: true),
-        const SizedBox(height: AppSpace.xl),
-        Text(
-          context.s.paymentHint,
-          style: sans(fontSize: AppFont.bodyMd, color: AppColors.muted),
-        ),
-        const SizedBox(height: AppSpace.xl),
-        _PaymentOption(
-          selected: method == PaymentMethod.paymentSystems,
-          title: context.s.viaPaymentSystems,
-          subtitle: context.s.paymentSystemsBody,
-          onTap: () => ref
-              .read(paymentMethodProvider.notifier)
-              .set(PaymentMethod.paymentSystems),
-        ),
-        const SizedBox(height: AppSpace.md),
-        Center(
-          child: TextButton.icon(
-            onPressed: () => _closeAndSay(context, context.s.cardsSoon),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.green,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpace.page,
-                vertical: AppSpace.xl,
-              ),
-            ),
-            icon: const Icon(AppIcons.add, size: AppIcon.lg),
-            label: Text(
-              context.s.addNewCard,
-              style: sans(
-                fontSize: AppFont.titleMd,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PaymentOption extends StatelessWidget {
-  const _PaymentOption({
-    required this.selected,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final bool selected;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-    scale: 0.98,
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: Motion.medium,
-      curve: Motion.curve,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.x3l,
-        AppSpace.x2l,
-        AppSpace.x3l,
-        AppSpace.x2l,
-      ),
-      decoration: BoxDecoration(
-        color: selected ? AppColors.sage : AppColors.card,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: selected ? AppColors.green : AppColors.line,
-          width: selected ? 2 : 1,
-        ),
-      ),
-      child: Row(
+/// How paying works: at the branch, on pickup. The app takes no payment.
+Future<void> showPaymentSheet(BuildContext context) => _showSheet<void>(
+  context,
+  (ctx) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SheetHeader(ctx.s.payment, closable: true),
+      const SizedBox(height: AppSpace.x3l),
+      SettingsGroup(
         children: [
-          Container(
-            width: 72,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.ink,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              AppIcons.payment,
-              color: Colors.white,
-              size: AppIcon.md,
-            ),
-          ),
-          const SizedBox(width: AppSpace.x2l),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: sans(
-                    fontSize: AppFont.titleLg,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: AppSpace.hair),
-                Text(
-                  subtitle,
-                  style: sans(fontSize: AppFont.bodyMd, color: AppColors.muted),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.lg),
-          ChoiceMark(selected: selected, radio: true),
+          SettingsRow(icon: AppIcons.branch, title: ctx.s.payAtBranch),
         ],
       ),
-    ),
-  );
-}
+      const SizedBox(height: AppSpace.xl),
+      Text(
+        ctx.s.payAtBranchBody,
+        style: sans(fontSize: AppFont.bodyMd, color: AppColors.muted),
+      ),
+    ],
+  ),
+);
 
 // ---- Help --------------------------------------------------------------------
 

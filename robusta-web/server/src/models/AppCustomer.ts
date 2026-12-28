@@ -14,10 +14,10 @@ const appCustomerSchema = new Schema(
     id: { type: String, required: true, unique: true },
     // Digits only, the same canonical form as `normalizePhone`.
     phone: { type: String, required: true, unique: true },
-    // Both empty until the person fills in the profile screen that follows
-    // their first verification. `profileComplete` is derived from them.
+    // Empty until the person fills in the profile screen that follows their
+    // first verification. `profileComplete` is derived from it.
     fullName: { type: String, default: '' },
-    // 'YYYY-MM-DD'. A plain string, not a Date, so a birthday never shifts a
+    // Optional. 'YYYY-MM-DD'. A plain string, not a Date, so a birthday never shifts a
     // day across time zones.
     birthDate: { type: String, default: '' },
     // Bumped on logout. Tokens carry the version they were issued at, so a
@@ -39,9 +39,9 @@ appCustomerSchema.plugin(mongoosePaginate);
 
 export type AppCustomerDoc = InferSchemaType<typeof appCustomerSchema>;
 
-/** The profile screen asks for exactly these; ordering waits until both are set. */
-export function isProfileComplete(c: Pick<AppCustomerDoc, 'fullName' | 'birthDate'>): boolean {
-  return Boolean(c.fullName && c.birthDate);
+/** Ordering waits for the name, which goes on the ticket; the date of birth is optional. */
+export function isProfileComplete(c: Pick<AppCustomerDoc, 'fullName'>): boolean {
+  return Boolean(c.fullName);
 }
 
 export const AppCustomer = model('AppCustomer', appCustomerSchema);

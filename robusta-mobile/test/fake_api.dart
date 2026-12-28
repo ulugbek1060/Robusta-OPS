@@ -394,8 +394,7 @@ class FakeApi implements HttpClientAdapter {
         _newProfile['fullName'] = data['fullName'];
         _newProfile['birthDate'] = data['birthDate'];
         _newProfile['profileComplete'] =
-            (data['fullName'] as String?)?.trim().isNotEmpty == true &&
-            data['birthDate'] != null;
+            (data['fullName'] as String?)?.trim().isNotEmpty == true;
         out = _newProfile;
       case 'GET /branches':
         out = {

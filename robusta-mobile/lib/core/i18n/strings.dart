@@ -742,33 +742,13 @@ class S {
     "Qahva tayyor bo'lganda",
     'Когда кофе готов',
   );
-  String get paymentMethod =>
-      _t('Payment method', "To'lov usuli", 'Способ оплаты');
-  String get paymentSystem =>
-      _t('Payment systems', "To'lov tizimi", 'Платёжные системы');
-  String get paymentMethods =>
-      _t('Payment methods', "To'lov usullari", 'Способы оплаты');
-  String get paymentHint => _t(
-    'Pick your default — the cart chooses it for you',
-    "Asosiy usulni belgilang — savatda u o'zi tanlanadi",
-    'Выберите основной способ — в корзине он выберется сам',
-  );
-  String get viaPaymentSystems => _t(
-    'Via payment systems',
-    "To'lov tizimlari orqali",
-    'Через платёжные системы',
-  );
-  String get paymentSystemsBody => _t(
-    'Default · Click, Payme, Uzum, Paynet and more',
-    'Asosiy · Click, Payme, Uzum, Paynet va boshqalar',
-    'Основной · Click, Payme, Uzum, Paynet и другие',
-  );
-  String get addNewCard =>
-      _t('Add a new card', "Yangi karta qo'shish", 'Добавить новую карту');
-  String get cardsSoon => _t(
-    'Saving cards is coming soon.',
-    "Karta saqlash tez orada qo'shiladi.",
-    'Сохранение карт скоро появится.',
+  String get payment => _t('Payment', "To'lov", 'Оплата');
+  String get payAtBranch =>
+      _t('Pay at the branch', "Filialda to'laysiz", 'Оплата в кофейне');
+  String get payAtBranchBody => _t(
+    'You pay when you collect your order. The app does not take payments.',
+    "Buyurtmani olib ketayotganda to'laysiz. Ilova to'lov qabul qilmaydi.",
+    'Вы платите, когда забираете заказ. Приложение не принимает оплату.',
   );
   String get help => _t('Help', 'Yordam', 'Помощь');
   String get helpSubtitle => _t(
@@ -817,9 +797,9 @@ class S {
     'Удалить аккаунт?',
   );
   String get deleteBody => _t(
-    'Your profile and cart are removed and this cannot be undone. Orders you already placed stay with the store.',
-    "Profilingiz va savatingiz o'chiriladi, buni qaytarib bo'lmaydi. Berilgan buyurtmalar filialda saqlanib qoladi.",
-    'Профиль и корзина будут удалены без возможности восстановления. Уже оформленные заказы останутся в кофейне.',
+    'Your profile and cart are removed and this cannot be undone. Orders you already placed and your points record stay with the store.',
+    "Profilingiz va savatingiz o'chiriladi, buni qaytarib bo'lmaydi. Berilgan buyurtmalar va ballaringiz yozuvi filialda saqlanib qoladi.",
+    'Профиль и корзина будут удалены без возможности восстановления. Уже оформленные заказы и запись о ваших баллах останутся в кофейне.',
   );
   String get delete => _t('Delete', "O'chirish", 'Удалить');
 
@@ -899,12 +879,10 @@ class S {
   String get name => _t('Name', 'Ism', 'Имя');
   String get nameExample =>
       _t('Aziza Karimova', 'Aziza Karimova', 'Азиза Каримова');
-  String get dateOfBirth =>
-      _t('Date of birth', "Tug'ilgan sana", 'Дата рождения');
-  String get addBirthDate => _t(
-    'Add your date of birth.',
-    "Tug'ilgan sanangizni kiriting.",
-    'Укажите дату рождения.',
+  String get dateOfBirth => _t(
+    'Date of birth (optional)',
+    "Tug'ilgan sana (ixtiyoriy)",
+    'Дата рождения (необязательно)',
   );
   String get save => _t('Save', 'Saqlash', 'Сохранить');
   String get continueLabel => _t('Continue', 'Davom etish', 'Продолжить');

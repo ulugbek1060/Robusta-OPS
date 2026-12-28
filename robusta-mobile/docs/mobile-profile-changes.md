@@ -1,5 +1,8 @@
 # Mobile app: profile and sign-up changes
 
+> **Update 2026-12-28:** date of birth is **optional** again. `profileComplete` needs only `fullName`, and
+> `birthDate` may be left out of `PUT /me/profile`. Where this page says it is required, this note wins.
+
 **Date:** 2026-09-23 · **Affects:** `POST /auth/otp/request`, `POST /auth/otp/verify`, `GET /me`, `GET /session`,
 `PUT /me/profile`, and the `PROFILE_INCOMPLETE` check on `/cart` and `/orders`.
 
